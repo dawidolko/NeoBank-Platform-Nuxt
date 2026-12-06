@@ -514,8 +514,11 @@ const preview = {
   }
 }
 
-/* On phones the page end clears the floating support and accessibility buttons. */
-@media (max-width: 767px) {
+/*
+ * Until the content column leaves a wide enough margin (1400px), the page end
+ * clears the floating support and accessibility buttons in the bottom-left corner.
+ */
+@media (max-width: 1399px) {
   .landing-footer { padding-bottom: 136px; }
 }
 
