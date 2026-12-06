@@ -220,6 +220,9 @@ const preview = {
     </main>
 
     <footer class="landing-footer">
+      <div class="container footer-support">
+        <SupportLinks />
+      </div>
       <div class="container row-between">
         <span class="tiny muted">NeoBank — demo project. No real funds are involved.</span>
         <span class="tiny muted">© 2026 Dawid Olko</span>
@@ -483,6 +486,10 @@ const preview = {
   padding: var(--space-5) 0;
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+
+.footer-support {
+  margin-bottom: var(--space-5);
 }
 
 @media (max-width: 900px) {

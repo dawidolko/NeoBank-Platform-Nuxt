@@ -93,6 +93,9 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
     </main>
 
     <footer class="footer">
+      <div class="container footer-support">
+        <SupportLinks />
+      </div>
       <div class="container row-between">
         <span class="tiny muted">NeoBank — demo banking platform. No real funds are involved.</span>
         <span class="tiny muted">Built with Nuxt 4 · Prisma · PostgreSQL</span>
@@ -224,6 +227,10 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
   border-top: 1px solid var(--border);
   background: var(--surface);
   padding: 16px 0;
+}
+
+.footer-support {
+  margin-bottom: var(--space-4);
 }
 
 @media (max-width: 900px) {
