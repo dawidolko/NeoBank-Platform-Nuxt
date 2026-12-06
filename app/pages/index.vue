@@ -66,6 +66,7 @@ const preview = {
         </span>
 
         <nav class="row" aria-label="Account">
+          <NavSupport />
           <ThemeToggle />
           <NuxtLink v-if="isAuthenticated" to="/dashboard" class="btn btn-sm">
             Go to dashboard
@@ -486,6 +487,36 @@ const preview = {
   padding: var(--space-5) 0;
   border-top: 1px solid var(--border);
   background: var(--surface);
+}
+
+/*
+ * On narrow phones the support entry shows only its heart, and below 480px
+ * it leaves the header (the footer block and the floating button stay).
+ */
+@media (max-width: 479px) {
+  .landing-header :deep(.nsup) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-header :deep(.nsup__btn) {
+    padding: 6px;
+  }
+
+  .landing-header :deep(.nsup__label) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* On phones the page end clears the floating support and accessibility buttons. */
+@media (max-width: 767px) {
+  .landing-footer { padding-bottom: 136px; }
 }
 
 .footer-support {

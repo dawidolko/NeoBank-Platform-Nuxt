@@ -105,6 +105,7 @@ export default defineNuxtConfig({
           tagPosition: 'head',
         },
         { src: '/a11y/a11y-panel.js', defer: true, 'data-accent': '#3b5bfd' },
+        { src: '/support/support-button.js', defer: true },
       ],
     },
     pageTransition: { name: 'page', mode: 'out-in' },

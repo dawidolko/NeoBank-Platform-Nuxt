@@ -51,6 +51,7 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
             <AppIcon :name="link.icon as never" :size="16" />
             {{ link.label }}
           </NuxtLink>
+          <NavSupport menu class="nav-support-menu" />
         </nav>
 
         <div class="topbar-actions">
@@ -61,6 +62,7 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
               <span class="tiny muted">{{ isAdmin ? 'Administrator' : 'Customer' }}</span>
             </span>
           </NuxtLink>
+          <NavSupport class="nav-support" />
           <NotificationBell />
           <ThemeToggle />
           <button
@@ -229,6 +231,25 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
   padding: 16px 0;
 }
 
+.nav-support-menu {
+  display: none;
+}
+
+/*
+ * The topbar already runs out of room between the phone menu breakpoint and
+ * about 1400px, so the support entry only joins it on wide screens; below
+ * that the footer block and the floating button carry it, and the phone
+ * menu lists both options.
+ */
+@media (max-width: 1399px) {
+  .nav-support { display: none; }
+}
+
+/* On phones the page end clears the floating support and accessibility buttons. */
+@media (max-width: 767px) {
+  .footer { padding-bottom: 136px; }
+}
+
 .footer-support {
   margin-bottom: var(--space-4);
 }
@@ -239,6 +260,7 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
 
 @media (max-width: 820px) {
   .menu-toggle { display: inline-flex; }
+  .nav-open .nav-support-menu { display: flex; }
 
   .nav {
     display: none;

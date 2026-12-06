@@ -42,7 +42,7 @@
   font-family: inherit;
 }
 
-.sk-support__lead {
+.sk-support .sk-support__lead {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
@@ -50,18 +50,21 @@
   color: var(--sk-fg);
 }
 
-.sk-support__actions {
+.sk-support .sk-support__actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 8px;
+  margin: 0;
+  padding: 0;
 }
 
-.sk-btn {
+.sk-support .sk-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
+  margin: 0;
   padding: 8px 16px;
   border: 1px solid var(--sk-border);
   border-radius: var(--sk-radius);
@@ -71,38 +74,41 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
+  letter-spacing: normal;
   text-align: center;
   text-decoration: none;
+  text-transform: none;
   white-space: nowrap;
+  box-shadow: none;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.sk-btn:hover {
+.sk-support .sk-btn:hover {
   border-color: var(--sk-accent);
   background: var(--sk-bg-hover, var(--sk-bg));
   color: var(--sk-fg);
   text-decoration: none;
 }
 
-.sk-btn:focus-visible {
+.sk-support .sk-btn:focus-visible {
   outline: 2px solid var(--sk-focus, var(--sk-accent));
   outline-offset: 2px;
 }
 
-.sk-btn svg {
+.sk-support .sk-btn svg {
   flex: none;
   width: 18px;
   height: 18px;
 }
 
-.sk-btn .sk-heart {
+.sk-support .sk-btn .sk-heart {
   width: 14px;
   height: 14px;
   color: #db61a2;
 }
 
-.sk-sr {
+.sk-support .sk-sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -114,15 +120,10 @@
   border: 0;
 }
 
-@media (max-width: 400px) {
-  .sk-support__actions {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sk-btn {
+  .sk-support .sk-btn {
     transition: none;
   }
 }
+
 </style>
