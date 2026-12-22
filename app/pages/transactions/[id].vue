@@ -3,10 +3,12 @@ const route = useRoute()
 const { money, signedMoney, dateTime, iban: formatIban } = useFormat()
 const { forEntry } = useCounterparty()
 const toast = useToast()
+const ledger = useLedger()
 
 interface TransactionDetail {
   entry: {
     id: string
+    transferId: string
     direction: 'DEBIT' | 'CREDIT'
     amountCents: string
     balanceAfterCents: string
@@ -36,9 +38,10 @@ const { data, pending, error } = await useFetch<TransactionDetail>(
 const entry = computed(() => data.value?.entry)
 const transfer = computed(() => entry.value?.transfer)
 
-useHead({ title: () => `${transfer.value?.title ?? 'Transaction'} — NeoBank` })
+useHead({ title: () => `${transfer.value?.title ?? 'Transaction'} | NeoBank demo` })
 
 const isCredit = computed(() => entry.value?.direction === 'CREDIT')
+const printPage = () => window.print()
 const counterparty = computed(() =>
   entry.value ? forEntry(entry.value.transfer, entry.value.direction) : '',
 )
@@ -91,9 +94,19 @@ async function copyReference() {
 
   <div v-else class="stack detail-page">
     <div>
-      <NuxtLink to="/transactions" class="small">← All transactions</NuxtLink>
+      <NuxtLink to="/transactions" class="small back no-print">← All transactions</NuxtLink>
+      <p class="print-only">NeoBank demonstration: transfer confirmation. Not a bank document.</p>
       <h1>{{ transfer.title }}</h1>
       <p class="muted small">{{ dateTime(entry.bookedAt) }}</p>
+    </div>
+
+    <div class="row actions no-print">
+      <button class="btn" type="button" @click="ledger.openTransfer(entry.transferId)">
+        <AppIcon name="receipt" :size="16" /> Show the ledger
+      </button>
+      <button class="btn btn-secondary" type="button" @click="printPage">
+        <AppIcon name="download" :size="16" /> Print or save confirmation
+      </button>
     </div>
 
     <section class="card receipt">
@@ -162,6 +175,11 @@ async function copyReference() {
 </template>
 
 <style scoped>
+.actions { flex-wrap: wrap; }
+.back { display: inline-flex; align-items: center; min-height: 44px; }
+.print-only { display: none; }
+@media print { .print-only { display: block; font-weight: var(--weight-semibold); } }
+
 .detail-page { max-width: 680px; }
 
 .receipt-head {
