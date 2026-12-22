@@ -1,8 +1,11 @@
-import { randomBytes } from 'node:crypto'
-import { Prisma, type Currency, type TransferType } from '@prisma/client'
+// The ledger: the only place money moves. Every balance change writes its entry here.
+import { randomBytes, randomUUID } from 'node:crypto'
+import { Prisma, type Currency, type Transfer, type TransferType } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { centsToDecimalString, hasSufficientFunds } from '../utils/money'
-import { isValidIban, normalizeIban } from '../utils/iban'
+import { generateIban, isValidIban, normalizeIban } from '../utils/iban'
+import { convertCents } from '../utils/fx'
+import { budgetState, cardDeclineReason, depositShareCents, roundUpCents } from '../utils/moneyRules'
 import { categorize } from '../utils/categorize'
 import { checkLowBalance, notify } from './notifications'
 import { recordAudit } from './audit'
@@ -32,6 +35,10 @@ export interface TransferInput {
   destinationIban: string
   /** Shown on the statement when the destination is outside NeoBank. */
   externalName?: string
+  /** Present for card payments: the card's controls are enforced under the lock. */
+  card?: { cardId: string; online: boolean }
+  /** Runs inside the same transaction; throwing rolls the payment back. */
+  afterBooking?: (tx: Prisma.TransactionClient, transfer: Transfer) => Promise<void>
 }
 
 /** Human-facing reference, e.g. 'NB-3F8A21C4'. */
@@ -95,6 +102,134 @@ async function withSerializableRetry<T>(
   )
 }
 
+const SERIALIZABLE = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+  timeout: 10_000,
+}
+
+/** Lock every touched row in a stable order to avoid deadlocks. */
+async function lockAccounts(tx: Prisma.TransactionClient, ids: string[]) {
+  const ordered = [...new Set(ids)].sort()
+
+  await tx.$queryRaw`SELECT id FROM accounts WHERE id = ANY(${ordered}::text[]) ORDER BY id FOR UPDATE`
+}
+
+/** Move a locked account's balance and write the matching entry, never one without the other. */
+async function postEntry(
+  tx: Prisma.TransactionClient,
+  accountId: string,
+  transferId: string,
+  signedCents: bigint,
+  bookedAt = new Date(),
+) {
+  const account = await tx.account.update({
+    where: { id: accountId },
+    data: { balanceCents: { increment: signedCents } },
+  })
+
+  await tx.entry.create({
+    data: {
+      accountId,
+      transferId,
+      direction: signedCents < 0n ? 'DEBIT' : 'CREDIT',
+      amountCents: signedCents,
+      balanceAfterCents: account.balanceCents,
+      bookedAt,
+    },
+  })
+
+  return account
+}
+
+/** Active rules of one kind whose savings pot can receive this currency. */
+function rulesFor(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  sourceAccountId: string,
+  currency: Currency,
+  kind: 'ROUND_UP' | 'DEPOSIT_SHARE',
+) {
+  return tx.automationRule.findMany({
+    where: {
+      userId,
+      sourceAccountId,
+      kind,
+      goal: { account: { userId, currency, status: 'ACTIVE', id: { not: sourceAccountId } } },
+    },
+    include: { goal: true },
+    orderBy: { createdAt: 'asc' },
+  })
+}
+
+/** A rule's own transfer into a savings pot. Skipped, never overdrawn, when money is short. */
+async function saveIntoPot(
+  tx: Prisma.TransactionClient,
+  options: { sourceId: string; potId: string; amountCents: bigint; currency: Currency; title: string; after: Date },
+) {
+  if (options.amountCents <= 0n) return
+
+  const source = await tx.account.findUniqueOrThrow({ where: { id: options.sourceId } })
+
+  if (!hasSufficientFunds(source.balanceCents, 0n, options.amountCents)) return
+
+  const transfer = await tx.transfer.create({
+    data: {
+      reference: generateReference(),
+      type: 'INTERNAL',
+      status: 'COMPLETED',
+      amountCents: options.amountCents,
+      currency: options.currency,
+      title: options.title,
+      category: 'TRANSFER',
+      sourceAccountId: options.sourceId,
+      destinationAccountId: options.potId,
+    },
+  })
+  const bookedAt = new Date(options.after.getTime() + 1)
+
+  await postEntry(tx, options.sourceId, transfer.id, -options.amountCents, bookedAt)
+  await postEntry(tx, options.potId, transfer.id, options.amountCents, bookedAt)
+}
+
+/** Warn once when a payment carries a monthly budget past 80% and past 100%. */
+async function checkBudget(tx: Prisma.TransactionClient, userId: string, transfer: Transfer) {
+  const budget = await tx.budget.findUnique({
+    where: { userId_category_currency: { userId, category: transfer.category, currency: transfer.currency } },
+  })
+
+  if (!budget) return
+
+  const monthStart = new Date()
+  monthStart.setDate(1)
+  monthStart.setHours(0, 0, 0, 0)
+
+  const { _sum } = await tx.transfer.aggregate({
+    _sum: { amountCents: true },
+    where: {
+      sourceAccount: { userId },
+      type: { in: ['EXTERNAL', 'WITHDRAWAL'] },
+      status: 'COMPLETED',
+      category: transfer.category,
+      currency: transfer.currency,
+      createdAt: { gte: monthStart },
+    },
+  })
+  const after = _sum.amountCents ?? 0n
+  const state = budgetState(after, budget.limitCents)
+
+  if (state === 'ok' || state === budgetState(after - transfer.amountCents, budget.limitCents)) return
+
+  const name = transfer.category.toLowerCase()
+
+  await notify(tx, {
+    userId,
+    kind: 'BUDGET',
+    title: state === 'over' ? `Over your ${name} budget` : `80% of your ${name} budget used`,
+    body: `${centsToDecimalString(after)} of ${centsToDecimalString(budget.limitCents)} ${transfer.currency} this month.`,
+    link: '/budgets',
+  })
+}
+
 /** Internals exposed for unit tests only — not part of the service API. */
 export const __testing = { isRetryableConflict }
 
@@ -152,25 +287,29 @@ export async function executeTransfer(input: TransferInput) {
         // frozen" or "that account is in EUR" would confirm the IBAN belongs to
         // NeoBank and disclose its state, turning transfers into an account
         // enumeration oracle. Only the owner's own accounts get a real message.
-        const usable = match !== null && match.status === 'ACTIVE' && match.currency === source.currency
+        const usable =
+          match !== null && !match.system && match.status === 'ACTIVE' && match.currency === source.currency
 
         if (match && !usable && match.userId === userId) {
           throw new TransferError(
             match.status !== 'ACTIVE'
               ? `Your ${match.name} account is ${match.status.toLowerCase()} and cannot receive transfers`
-              : `Your ${match.name} account is in ${match.currency}; NeoBank does not convert currency`,
+              : `Your ${match.name} account is in ${match.currency}; a transfer does not convert currency. Use Exchange instead`,
           )
         }
 
         const destination = usable ? match : null
         const isInternal = destination !== null
 
-        // Lock every touched row in a stable order to avoid deadlocks.
-        const lockIds = [source.id, destination?.id]
-          .filter((id): id is string => Boolean(id))
-          .sort()
+        const roundUps = input.card
+          ? await rulesFor(tx, userId, source.id, source.currency, 'ROUND_UP')
+          : []
 
-        await tx.$queryRaw`SELECT id FROM accounts WHERE id = ANY(${lockIds}::text[]) ORDER BY id FOR UPDATE`
+        await lockAccounts(tx, [
+          source.id,
+          ...(destination ? [destination.id] : []),
+          ...roundUps.map((rule) => rule.goal.accountId),
+        ])
 
         // Re-read post-lock: this is the balance the decision is actually made on.
         const lockedSource = await tx.account.findUniqueOrThrow({
@@ -185,6 +324,32 @@ export async function executeTransfer(input: TransferInput) {
           )
         ) {
           throw new TransferError('Insufficient funds')
+        }
+
+        if (input.card) {
+          const card = await tx.card.findFirst({
+            where: { id: input.card.cardId, accountId: source.id },
+          })
+
+          if (!card) throw new TransferError('Card not found', 404)
+
+          const now = new Date()
+          const { _sum } = await tx.transfer.aggregate({
+            _sum: { amountCents: true },
+            where: {
+              cardId: card.id,
+              status: 'COMPLETED',
+              createdAt: { gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()) },
+            },
+          })
+          const reason = cardDeclineReason(card, {
+            amountCents,
+            online: input.card.online,
+            spentTodayCents: _sum.amountCents ?? 0n,
+            now,
+          })
+
+          if (reason) throw new TransferError(`Payment declined: ${reason}`)
         }
 
         const type: TransferType = isInternal ? 'INTERNAL' : 'EXTERNAL'
@@ -203,48 +368,30 @@ export async function executeTransfer(input: TransferInput) {
               ? null
               : input.externalName?.trim() || 'External recipient',
             category: categorize(title, type),
+            cardId: input.card?.cardId ?? null,
           },
         })
 
-        // --- Debit leg ---
-        const sourceBalanceAfter = lockedSource.balanceCents - amountCents
+        const bookedAt = new Date()
+        const { balanceCents: sourceBalanceAfter } = await postEntry(tx, source.id, transfer.id, -amountCents, bookedAt)
 
-        await tx.account.update({
-          where: { id: source.id },
-          data: { balanceCents: sourceBalanceAfter },
-        })
-        await tx.entry.create({
-          data: {
-            accountId: source.id,
-            transferId: transfer.id,
-            direction: 'DEBIT',
-            amountCents: -amountCents,
-            balanceAfterCents: sourceBalanceAfter,
-          },
-        })
-
-        // --- Credit leg (only when the money stays inside NeoBank) ---
+        // The credit leg only exists when the money stays inside NeoBank.
         if (destination) {
-          const lockedDestination = await tx.account.findUniqueOrThrow({
-            where: { id: destination.id },
-          })
-          const destinationBalanceAfter =
-            lockedDestination.balanceCents + amountCents
+          await postEntry(tx, destination.id, transfer.id, amountCents, bookedAt)
+        }
 
-          await tx.account.update({
-            where: { id: destination.id },
-            data: { balanceCents: destinationBalanceAfter },
-          })
-          await tx.entry.create({
-            data: {
-              accountId: destination.id,
-              transferId: transfer.id,
-              direction: 'CREDIT',
-              amountCents,
-              balanceAfterCents: destinationBalanceAfter,
-            },
+        for (const rule of roundUps) {
+          await saveIntoPot(tx, {
+            sourceId: source.id,
+            potId: rule.goal.accountId,
+            amountCents: roundUpCents(amountCents, rule.roundToCents ?? 0n),
+            currency: source.currency,
+            title: `Round-up for ${rule.goal.name}`,
+            after: bookedAt,
           })
         }
+
+        if (type === 'EXTERNAL') await checkBudget(tx, userId, transfer)
 
         await checkLowBalance(tx, {
           accountId: source.id,
@@ -278,12 +425,11 @@ export async function executeTransfer(input: TransferInput) {
           },
         })
 
+        await input.afterBooking?.(tx, transfer)
+
         return transfer
       },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        timeout: 10_000,
-      },
+      SERIALIZABLE,
     ),
   )
 }
@@ -321,12 +467,9 @@ export async function executeDeposit(params: {
         if (account.status !== 'ACTIVE')
           throw new TransferError('Account is not active')
 
-        await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${account.id} FOR UPDATE`
+        const shares = await rulesFor(tx, params.userId, account.id, account.currency, 'DEPOSIT_SHARE')
 
-        const locked = await tx.account.findUniqueOrThrow({
-          where: { id: account.id },
-        })
-        const balanceAfter = locked.balanceCents + params.amountCents
+        await lockAccounts(tx, [account.id, ...shares.map((rule) => rule.goal.accountId)])
 
         const transfer = await tx.transfer.create({
           data: {
@@ -339,20 +482,20 @@ export async function executeDeposit(params: {
             destinationAccountId: account.id,
           },
         })
+        const bookedAt = new Date()
 
-        await tx.account.update({
-          where: { id: account.id },
-          data: { balanceCents: balanceAfter },
-        })
-        await tx.entry.create({
-          data: {
-            accountId: account.id,
-            transferId: transfer.id,
-            direction: 'CREDIT',
-            amountCents: params.amountCents,
-            balanceAfterCents: balanceAfter,
-          },
-        })
+        await postEntry(tx, account.id, transfer.id, params.amountCents, bookedAt)
+
+        for (const rule of shares) {
+          await saveIntoPot(tx, {
+            sourceId: account.id,
+            potId: rule.goal.accountId,
+            amountCents: depositShareCents(params.amountCents, rule.percent ?? 0),
+            currency: account.currency,
+            title: `${rule.percent}% of a deposit for ${rule.goal.name}`,
+            after: bookedAt,
+          })
+        }
 
         await recordAudit(tx, {
           userId: params.userId,
@@ -367,10 +510,128 @@ export async function executeDeposit(params: {
 
         return transfer
       },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        timeout: 10_000,
-      },
+      SERIALIZABLE,
     ),
+  )
+}
+
+/** The bank's side of an exchange. It can never sign in and is never a payment destination. */
+export const TREASURY_EMAIL = 'treasury@neobank.invalid'
+
+async function treasuryAccount(tx: Prisma.TransactionClient, currency: Currency) {
+  const treasury = await tx.user.upsert({
+    where: { email: TREASURY_EMAIL },
+    update: {},
+    create: {
+      email: TREASURY_EMAIL,
+      passwordHash: '!',
+      firstName: 'NeoBank',
+      lastName: 'Treasury',
+      status: 'SUSPENDED',
+    },
+  })
+  const existing = await tx.account.findFirst({ where: { userId: treasury.id, currency, system: true } })
+
+  return (
+    existing ??
+    tx.account.create({
+      data: {
+        userId: treasury.id,
+        iban: generateIban(),
+        name: `${currency} exchange position`,
+        currency,
+        system: true,
+        // A position account is short whichever currency customers are buying.
+        overdraftCents: 1_000_000_000_000_000n,
+      },
+    })
+  )
+}
+
+/**
+ * Exchange between two of the caller's own accounts.
+ *
+ * Money never changes currency on a ledger line: the customer pays the bank's
+ * position in one currency and is paid from its position in the other, so each
+ * currency sums to zero on its own.
+ */
+export async function executeExchange(params: {
+  userId: string
+  fromAccountId: string
+  toAccountId: string
+  amountCents: bigint
+}) {
+  const { userId, amountCents } = params
+
+  if (amountCents <= 0n) throw new TransferError('Amount must be greater than zero')
+  if (amountCents > MAX_TRANSFER_CENTS) {
+    throw new TransferError(`Exchanges are limited to ${centsToDecimalString(MAX_TRANSFER_CENTS)} per transaction`)
+  }
+
+  return withSerializableRetry(() =>
+    prisma.$transaction(async (tx) => {
+      const from = await tx.account.findFirst({ where: { id: params.fromAccountId, userId } })
+      const to = await tx.account.findFirst({ where: { id: params.toAccountId, userId } })
+
+      if (!from || !to) throw new TransferError('Account not found', 404)
+      if (from.status !== 'ACTIVE' || to.status !== 'ACTIVE') throw new TransferError('Both accounts must be active')
+      if (from.currency === to.currency) throw new TransferError('Choose accounts in two different currencies')
+
+      const converted = convertCents(amountCents, from.currency, to.currency)
+
+      if (converted <= 0n) throw new TransferError('That amount is too small to exchange')
+
+      const sold = await treasuryAccount(tx, from.currency)
+      const bought = await treasuryAccount(tx, to.currency)
+
+      await lockAccounts(tx, [from.id, to.id, sold.id, bought.id])
+
+      const locked = await tx.account.findUniqueOrThrow({ where: { id: from.id } })
+
+      // Borrowed money is never exchanged, so the overdraft does not count.
+      if (!hasSufficientFunds(locked.balanceCents, 0n, amountCents)) throw new TransferError('Insufficient funds')
+
+      const groupId = randomUUID()
+      const bookedAt = new Date()
+      const legs = [
+        { source: from.id, destination: sold.id, cents: amountCents, currency: from.currency },
+        { source: bought.id, destination: to.id, cents: converted, currency: to.currency },
+      ]
+      const transfers: Transfer[] = []
+
+      for (const leg of legs) {
+        const transfer = await tx.transfer.create({
+          data: {
+            reference: generateReference(),
+            type: 'INTERNAL',
+            status: 'COMPLETED',
+            amountCents: leg.cents,
+            currency: leg.currency,
+            title: `Exchange ${from.currency} to ${to.currency} at demo rate`,
+            category: 'TRANSFER',
+            sourceAccountId: leg.source,
+            destinationAccountId: leg.destination,
+            groupId,
+          },
+        })
+
+        await postEntry(tx, leg.source, transfer.id, -leg.cents, bookedAt)
+        await postEntry(tx, leg.destination, transfer.id, leg.cents, bookedAt)
+        transfers.push(transfer)
+      }
+
+      await recordAudit(tx, {
+        userId,
+        action: 'exchange.executed',
+        entityType: 'Transfer',
+        entityId: transfers[0]!.id,
+        metadata: {
+          from: `${amountCents} ${from.currency}`,
+          to: `${converted} ${to.currency}`,
+        },
+      })
+
+      return { transfers, convertedCents: converted }
+    }, SERIALIZABLE),
   )
 }

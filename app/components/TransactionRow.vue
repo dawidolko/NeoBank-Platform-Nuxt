@@ -1,6 +1,8 @@
+<!-- One statement line; the amount opens the ledger behind it. -->
 <script setup lang="ts">
 interface EntryLike {
   id: string
+  transferId?: string
   direction: 'DEBIT' | 'CREDIT'
   amountCents: string
   bookedAt: string
@@ -33,23 +35,20 @@ const { forEntry } = useCounterparty()
 
 const isCredit = computed(() => props.entry.direction === 'CREDIT')
 const currency = computed(() => props.entry.account?.currency ?? props.currency ?? 'PLN')
+const ledger = useLedger()
 const counterparty = computed(() => forEntry(props.entry.transfer, props.entry.direction))
 </script>
 
 <template>
-  <component
-    :is="to ? 'NuxtLink' : 'div'"
-    :to="to"
-    class="tx-row"
-    :class="{ 'tx-link': to }"
-  >
+  <div class="tx-row" :class="{ 'tx-link': to }">
     <span class="tx-icon" :class="isCredit ? 'tx-in' : 'tx-out'">
       <AppIcon :name="isCredit ? 'arrow-down-left' : 'arrow-up-right'" :size="16" />
     </span>
     <span class="visually-hidden">{{ isCredit ? 'Money in' : 'Money out' }}</span>
 
     <div class="tx-body">
-      <p class="tx-title truncate">{{ entry.transfer.title }}</p>
+      <NuxtLink v-if="to" :to="to" class="tx-title truncate">{{ entry.transfer.title }}</NuxtLink>
+      <p v-else class="tx-title truncate">{{ entry.transfer.title }}</p>
       <p class="tiny muted truncate">
         {{ counterparty }}
         <template v-if="showAccount && entry.account?.name"> · {{ entry.account.name }}</template>
@@ -58,12 +57,22 @@ const counterparty = computed(() => forEntry(props.entry.transfer, props.entry.d
     </div>
 
     <div class="tx-amount">
-      <p class="numeric" :class="isCredit ? 'amount-positive' : 'amount-negative'">
+      <button
+        v-if="entry.transferId"
+        type="button"
+        class="ledger-link money"
+        :class="isCredit ? 'amount-positive' : 'amount-negative'"
+        :aria-label="`${signedMoney(entry.amountCents, currency)}, show the ledger`"
+        @click="ledger.openTransfer(entry.transferId)"
+      >
+        {{ signedMoney(entry.amountCents, currency) }}
+      </button>
+      <p v-else class="money" :class="isCredit ? 'amount-positive' : 'amount-negative'">
         {{ signedMoney(entry.amountCents, currency) }}
       </p>
-      <p class="tiny muted mono">{{ entry.transfer.reference }}</p>
+      <p class="tiny muted mono reference">{{ entry.transfer.reference }}</p>
     </div>
-  </component>
+  </div>
 </template>
 
 <style scoped>
@@ -79,15 +88,14 @@ const counterparty = computed(() => forEntry(props.entry.transfer, props.entry.d
 
 .tx-row:last-child { border-bottom: none; }
 
-.tx-link { cursor: pointer; }
+.tx-row { position: relative; min-height: 60px; }
+.tx-link a.tx-title { display: block; color: inherit; }
+/* The title link covers the whole row; the amount button sits above it. */
+.tx-link a.tx-title::after { content: ''; position: absolute; inset: 0; }
+.tx-amount .ledger-link { position: relative; z-index: 1; }
+@media (max-width: 420px) { .reference { display: none; } }
 
-.tx-link:hover {
-  text-decoration: none;
-  background: var(--surface-muted);
-  margin: 0 -10px;
-  padding-inline: 10px;
-  border-radius: var(--radius-sm);
-}
+.tx-link:hover { background: var(--surface-muted); }
 
 .tx-icon {
   width: 34px;
@@ -104,7 +112,7 @@ const counterparty = computed(() => forEntry(props.entry.transfer, props.entry.d
 .tx-out { background: var(--surface-muted); color: var(--text-muted); }
 
 .tx-body { flex: 1; min-width: 0; }
-.tx-title { font-weight: 570; font-size: 0.9rem; }
+.tx-title { font-weight: var(--weight-semibold); font-size: var(--text-sm); }
 
 .tx-amount { text-align: right; flex-shrink: 0; }
 </style>

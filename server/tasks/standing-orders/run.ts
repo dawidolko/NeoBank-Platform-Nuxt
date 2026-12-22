@@ -1,4 +1,4 @@
-import { runDueStandingOrders } from '../services/standingOrders'
+import { runDueStandingOrders } from '../../services/standingOrders'
 
 /**
  * Nitro scheduled task: pay every standing order that has fallen due.

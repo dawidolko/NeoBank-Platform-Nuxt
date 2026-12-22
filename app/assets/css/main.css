@@ -695,3 +695,54 @@ a:hover { color: var(--primary-dark); }
   }
   .card { box-shadow: none; break-inside: avoid; }
 }
+
+/* --- The vault: a dark ground that stays dark in both themes --------------- */
+
+.vault {
+  --bg: var(--vault);
+  --surface: var(--vault-2);
+  --surface-muted: #143c2f;
+  --surface-sunken: #06170f;
+  --border: var(--vault-line);
+  --border-strong: #326650;
+  --text: var(--vault-text);
+  --text-muted: var(--vault-muted);
+  --text-subtle: var(--vault-muted);
+  --primary: var(--brass);
+  --primary-dark: #f7cb75;
+  --primary-contrast: #1b1303;
+  --primary-soft: #332c13;
+  --danger: var(--coral);
+  --success: var(--mint);
+  background-color: var(--vault);
+  color: var(--vault-text);
+}
+
+/* --- Public article pages -------------------------------------------------- */
+
+.page-hero { padding: var(--space-12) 0 var(--space-10); }
+.page-hero h1 { font-size: clamp(2rem, 5.4vw, 3.4rem); font-stretch: var(--stretch-display); font-weight: var(--weight-display); max-width: 20ch; line-height: 1.04; }
+.page-hero p { margin-top: var(--space-4); max-width: 62ch; font-size: var(--text-lg); color: var(--text-muted); }
+.crumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); font-size: var(--text-sm); }
+.crumbs a { display: inline-flex; align-items: center; min-height: 28px; text-decoration: underline; }
+
+.prose { padding-top: var(--space-10); padding-bottom: var(--space-16); max-width: 820px; font-size: var(--text-md); }
+.prose > * + * { margin-top: var(--space-4); }
+.prose h2 { margin-top: var(--space-12); font-size: clamp(1.35rem, 3vw, 1.8rem); }
+.prose h3 { margin-top: var(--space-6); font-size: var(--text-lg); }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose li + li { margin-top: var(--space-2); }
+.prose a { text-decoration: underline; }
+.prose a.btn { text-decoration: none; }
+.prose pre { overflow-x: auto; padding: var(--space-4); border-radius: var(--radius); background: var(--vault); color: var(--vault-text); font-family: var(--mono); font-size: var(--text-sm); line-height: 1.6; }
+.prose code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
+
+.faq details { border-bottom: 1px solid var(--border); }
+.faq summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font-weight: var(--weight-semibold); }
+.faq details p { padding-bottom: var(--space-4); color: var(--text-muted); }
+
+/* The shared floating buttons stay above the phone tab bar. */
+@media (max-width: 960px) {
+  html body:has(.tabs) .a11yp { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html body:has(.tabs) .supb { bottom: calc(136px + env(safe-area-inset-bottom)); }
+}

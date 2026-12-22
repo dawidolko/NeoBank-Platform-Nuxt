@@ -1,114 +1,35 @@
+<!-- Sign-in and registration: the form beside the living ledger. -->
 <template>
   <div class="auth-shell">
     <a href="#main" class="skip-link">Skip to content</a>
     <main id="main" class="auth-panel">
       <NuxtLink to="/" class="brand">
-        <span class="brand-mark">N</span>
+        <img src="/favicon.svg" alt="" width="36" height="36">
         <span>NeoBank</span>
       </NuxtLink>
       <slot />
+      <p class="tiny muted">Demonstration only. NeoBank is not a real bank and holds no real money.</p>
     </main>
 
-    <aside class="auth-aside">
+    <aside class="auth-aside vault" aria-label="How the ledger works">
       <div class="aside-content">
-        <h2 class="aside-title">Banking that keeps up with you</h2>
-        <p class="aside-text">
-          Multi-currency accounts, instant transfers between NeoBank customers and a
-          complete, searchable history of every transaction.
-        </p>
-        <ul class="aside-list">
-          <li>Double-entry ledger — every balance is provable</li>
-          <li>Multi-currency accounts in PLN, EUR, USD and GBP</li>
-          <li>Instant internal transfers, SEPA-style external payouts</li>
-          <li>Full audit trail on every account action</li>
-        </ul>
+        <p class="aside-title">Every złoty has two sides</p>
+        <LivingLedger />
       </div>
     </aside>
   </div>
 </template>
 
 <style scoped>
-.auth-shell {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.auth-panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 26px;
-  padding: 40px clamp(20px, 6vw, 76px);
-  background: var(--surface);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.brand:hover { text-decoration: none; }
-
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: var(--primary);
-  color: #fff;
-  font-weight: 700;
-}
-
-.auth-aside {
-  display: flex;
-  align-items: center;
-  padding: 40px clamp(20px, 5vw, 60px);
-  background: linear-gradient(150deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: #fff;
-}
-
-.aside-content { max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
-.aside-title { font-size: 1.75rem; color: #fff; }
-.aside-text { opacity: 0.9; font-size: 0.95rem; }
-
-.aside-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  font-size: 0.9rem;
-}
-
-.aside-list li {
-  padding-left: 26px;
-  position: relative;
-  opacity: 0.94;
-}
-
-.aside-list li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.5em;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentcolor;
-  opacity: 0.85;
-}
+.auth-shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.auth-panel { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--space-6); padding: var(--space-10) clamp(20px, 6vw, 76px) 140px; background: var(--surface); }
+.brand { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; color: var(--text); font-size: var(--text-lg); font-weight: var(--weight-display); font-stretch: var(--stretch-display); }
+.auth-aside { display: flex; align-items: center; justify-content: center; padding: var(--space-10); background-image: radial-gradient(60% 55% at 50% 50%, rgb(237 181 75 / 22%), transparent 70%); }
+.aside-content { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: var(--space-5); }
+.aside-title { font-size: var(--text-2xl); font-weight: var(--weight-display); font-stretch: var(--stretch-display); line-height: 1.1; }
 
 @media (max-width: 900px) {
-  .auth-shell { grid-template-columns: 1fr; }
+  .auth-shell { grid-template-columns: minmax(0, 1fr); }
   .auth-aside { display: none; }
-  .auth-panel { min-height: 100dvh; }
 }
 </style>

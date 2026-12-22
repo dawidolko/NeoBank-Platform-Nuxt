@@ -190,3 +190,75 @@ export function parseOrThrow<T extends z.ZodTypeAny>(schema: T, payload: unknown
 
   return result.data
 }
+
+const uuid = (message: string) => z.string().uuid(message)
+const currencyCode = z.enum(['PLN', 'EUR', 'USD', 'GBP'])
+const email = z.string().trim().toLowerCase().email('Enter a valid email address')
+
+export const goalSchema = z.object({
+  name: z.string().trim().min(2, 'Name the goal').max(60),
+  target: amountSchema,
+  currency: currencyCode.default('PLN'),
+})
+
+export const ruleSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('ROUND_UP'),
+    sourceAccountId: uuid('Select an account'),
+    roundTo: z.enum(['1', '5', '10']),
+  }),
+  z.object({
+    kind: z.literal('DEPOSIT_SHARE'),
+    sourceAccountId: uuid('Select an account'),
+    percent: z.coerce.number().int().min(1, 'From 1 to 50 percent').max(50, 'From 1 to 50 percent'),
+  }),
+])
+
+export const budgetSchema = z.object({
+  category: z.enum(['GROCERIES', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'BILLS', 'HEALTH', 'TRAVEL', 'OTHER']),
+  currency: currencyCode.default('PLN'),
+  limit: amountSchema,
+})
+
+export const cardControlsSchema = z.object({
+  frozen: z.boolean().optional(),
+  onlinePayments: z.boolean().optional(),
+  /** Null removes the limit. */
+  perPaymentLimit: amountSchema.nullable().optional(),
+  dailyLimit: amountSchema.nullable().optional(),
+  cancel: z.boolean().optional(),
+})
+
+export const virtualCardSchema = z.object({ accountId: uuid('Select an account') })
+
+export const cardPaymentSchema = z.object({
+  merchant: z.string().trim().min(2).max(60),
+  amount: amountSchema,
+  online: z.boolean(),
+})
+
+export const exchangeSchema = z.object({
+  fromAccountId: uuid('Select the account to sell from'),
+  toAccountId: uuid('Select the account to receive into'),
+  amount: amountSchema,
+})
+
+export const paymentRequestSchema = z.object({
+  accountId: uuid('Select the account to be paid into'),
+  amount: amountSchema,
+  title: z.string().trim().min(3, 'Say what it is for').max(140),
+  /** One address is a request; several split the amount with you. */
+  emails: z.array(email).min(1, 'Add at least one email').max(10, 'Ten people at most'),
+  split: z.boolean().default(false),
+})
+
+export const requestActionSchema = z.object({
+  action: z.enum(['pay', 'decline', 'cancel']),
+  accountId: uuid('Select an account to pay from').optional(),
+})
+
+export const statementQuerySchema = z.object({
+  accountId: uuid('Select an account'),
+  from: z.string().date().optional(),
+  to: z.string().date().optional(),
+})

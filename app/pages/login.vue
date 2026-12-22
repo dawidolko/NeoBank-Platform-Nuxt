@@ -1,11 +1,13 @@
+<!-- Sign-in form with one-click demo entry. -->
 <script setup lang="ts">
 definePageMeta({ layout: 'auth' })
 
 usePublicSeo({
   path: '/login',
-  title: 'Sign in to your account — NeoBank',
+  title: 'Sign in to the NeoBank demo bank',
   description:
-    'Sign in to NeoBank to see your multi-currency accounts, send instant transfers and search the history of every transaction.',
+    'Sign in to the NeoBank demo bank, or enter as a demo customer or administrator with one button. No real money is involved.',
+  crumb: 'Sign in',
 })
 
 const { login } = useAuth()
@@ -34,17 +36,12 @@ async function onSubmit() {
   await navigateTo(target)
 }
 
-/** One click to fill the seeded demo accounts. */
-function useDemo(role: 'customer' | 'admin') {
-  form.email = role === 'admin' ? 'admin@neobank.dev' : 'anna.kowalska@example.com'
-  form.password = role === 'admin' ? 'Admin12345!' : 'Customer12345!'
-}
 </script>
 
 <template>
   <div class="stack form-wrap">
     <div>
-      <h1>Welcome back</h1>
+      <h1>Sign in to the demo bank</h1>
       <p class="muted small">Sign in to your NeoBank account.</p>
     </div>
 
@@ -85,16 +82,9 @@ function useDemo(role: 'customer' | 'admin') {
       </button>
     </form>
 
-    <div class="demo card">
-      <p class="label">Demo accounts</p>
-      <div class="row demo-actions">
-        <button class="btn btn-secondary btn-sm" type="button" @click="useDemo('customer')">
-          Customer
-        </button>
-        <button class="btn btn-secondary btn-sm" type="button" @click="useDemo('admin')">
-          Administrator
-        </button>
-      </div>
+    <div class="demo">
+      <p class="label">Or skip the typing</p>
+      <DemoButtons />
     </div>
 
     <p class="small muted">
@@ -105,6 +95,6 @@ function useDemo(role: 'customer' | 'admin') {
 
 <style scoped>
 .form-wrap { max-width: 380px; width: 100%; }
-.demo { padding: 14px; display: flex; flex-direction: column; gap: 9px; }
-.demo-actions { flex-wrap: wrap; }
+.demo { display: flex; flex-direction: column; gap: var(--space-3); }
+.demo :deep(.btn) { width: 100%; }
 </style>

@@ -1,4 +1,14 @@
-const PUBLIC_ROUTES = new Set(['/', '/login', '/register'])
+// Route guard: public pages are open, everything else needs a session.
+const PUBLIC_ROUTES = new Set([
+  '/',
+  '/login',
+  '/register',
+  '/features',
+  '/security',
+  '/how-the-ledger-works',
+  '/iban-checker',
+  '/guide/double-entry-bookkeeping',
+])
 
 /**
  * Guards every navigation.
@@ -19,7 +29,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
    */
   if (to.matched.length === 0) return
 
-  const isPublic = PUBLIC_ROUTES.has(to.path)
+  const isPublic = PUBLIC_ROUTES.has(to.path.replace(/(.)\/$/, '$1'))
 
   if (!user.value && !isPublic) {
     return navigateTo(`/login?redirect=${encodeURIComponent(to.fullPath)}`)

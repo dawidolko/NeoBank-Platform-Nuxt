@@ -1,11 +1,13 @@
+<!-- Registration form for a new demo customer. -->
 <script setup lang="ts">
 definePageMeta({ layout: 'auth' })
 
 usePublicSeo({
   path: '/register',
-  title: 'Open a multi-currency account — NeoBank',
+  title: 'Open a free demo bank account | NeoBank',
   description:
-    'Open a NeoBank account with PLN, EUR, USD and GBP balances, instant transfers between customers and a complete, searchable history.',
+    'Create a free NeoBank demo account with PLN, EUR, USD and GBP balances. It is a practice bank: no real money, no real payments.',
+  crumb: 'Open a demo account',
 })
 
 const { register } = useAuth()

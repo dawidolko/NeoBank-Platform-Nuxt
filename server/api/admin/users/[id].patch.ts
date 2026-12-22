@@ -9,6 +9,9 @@ const updateSchema = z.object({
   role: z.enum(['CUSTOMER', 'ADMIN']).optional(),
 })
 
+// The treasury owns the bank's exchange positions and is not an editable person.
+const TREASURY_EMAIL = 'treasury@neobank.invalid'
+
 export default defineEventHandler(async (event) => {
   const admin = requireRole(event, 'ADMIN')
   const id = getRouterParam(event, 'id')
@@ -29,7 +32,7 @@ export default defineEventHandler(async (event) => {
 
   const target = await prisma.user.findUnique({ where: { id } })
 
-  if (!target) {
+  if (!target || target.email === TREASURY_EMAIL) {
     throw createError({ statusCode: 404, statusMessage: 'User not found' })
   }
 

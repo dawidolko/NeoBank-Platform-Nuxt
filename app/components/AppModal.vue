@@ -1,3 +1,4 @@
+<!-- Accessible dialog: focus trap, Escape to close, bottom sheet on phones. -->
 <script setup lang="ts">
 const props = withDefaults(
   defineProps<{
@@ -112,7 +113,8 @@ onUnmounted(() => {
   border-radius: var(--radius);
   box-shadow: var(--shadow-xl);
   padding: var(--space-6);
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overscroll-behavior: contain;
   overflow-y: auto;
 }
 
@@ -136,7 +138,11 @@ onUnmounted(() => {
   cursor: pointer;
   display: grid;
   place-items: center;
-  padding: var(--space-1);
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin: -10px -10px 0 0;
+  padding: 0;
   border-radius: var(--radius-xs);
 }
 
@@ -171,5 +177,13 @@ onUnmounted(() => {
   .modal-leave-active,
   .modal-enter-active .modal,
   .modal-leave-active .modal { transition: none; }
+}
+
+/* On a phone every dialog is a bottom sheet, within thumb reach. */
+@media (max-width: 640px) {
+  .modal-backdrop { padding: 0; place-items: end stretch; }
+  .modal { max-width: none; max-height: 88dvh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding: var(--space-5) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom)); }
+  .modal-enter-from .modal, .modal-leave-to .modal { transform: translateY(100%); }
+  .modal-footer .btn { flex: 1; }
 }
 </style>

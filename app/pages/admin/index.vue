@@ -1,5 +1,6 @@
+<!-- Bank-wide figures, per currency. -->
 <script setup lang="ts">
-useHead({ title: 'Admin — NeoBank' })
+useSeoMeta({ title: 'Administration | NeoBank demo', robots: 'noindex' })
 
 const { money, dateTime } = useFormat()
 
@@ -8,6 +9,8 @@ const { data, pending } = await useFetch('/api/admin/stats', { headers: useApiHe
 const totals = computed(() => data.value?.totals)
 const byStatus = computed(() => data.value?.transfersByStatus ?? [])
 const recent = computed(() => data.value?.recentTransfers ?? [])
+const deposits = computed(() => Object.entries(data.value?.depositsByCurrency ?? {}) as [string, string][])
+const volume = computed(() => Object.entries(data.value?.volumeByCurrency ?? {}) as [string, string][])
 </script>
 
 <template>
@@ -17,7 +20,7 @@ const recent = computed(() => data.value?.recentTransfers ?? [])
         <h1>Administration</h1>
         <p class="muted small">Bank-wide overview and controls.</p>
       </div>
-      <nav class="row">
+      <nav class="row admin-nav" aria-label="Admin sections">
         <NuxtLink to="/admin/users" class="btn btn-secondary btn-sm">Users</NuxtLink>
         <NuxtLink to="/admin/transactions" class="btn btn-secondary btn-sm">Transactions</NuxtLink>
         <NuxtLink to="/admin/audit" class="btn btn-secondary btn-sm">Audit log</NuxtLink>
@@ -32,8 +35,10 @@ const recent = computed(() => data.value?.recentTransfers ?? [])
         <StatCard label="Accounts" :value="String(totals?.accounts ?? 0)" hint="Open accounts" />
         <StatCard label="Transfers" :value="String(totals?.transfers ?? 0)" hint="All time" />
         <StatCard
-          label="Deposits held"
-          :value="money(totals?.depositsCents ?? '0')"
+          v-for="[currency, cents] in deposits"
+          :key="currency"
+          :label="`${currency} held for customers`"
+          :value="money(cents, currency)"
           hint="Sum of balances"
         />
       </div>
@@ -52,9 +57,9 @@ const recent = computed(() => data.value?.recentTransfers ?? [])
           </div>
 
           <div class="volume">
-            <span class="label">Total completed volume</span>
-            <span class="volume-value numeric">
-              {{ money(totals?.transferVolumeCents ?? '0') }}
+            <span class="label">Completed volume</span>
+            <span v-for="[currency, cents] in volume" :key="currency" class="volume-value numeric">
+              {{ money(cents, currency) }}
             </span>
           </div>
         </section>
