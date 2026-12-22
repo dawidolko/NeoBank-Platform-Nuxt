@@ -133,25 +133,27 @@ watch(() => route.fullPath, () => { moreOpen.value = false })
       </button>
     </nav>
 
-    <AppModal :open="moreOpen" title="All sections" @close="moreOpen = false">
-      <nav aria-label="All sections">
-        <div v-for="group in groups" :key="group.name" class="more-group">
-          <p class="label">{{ group.name }}</p>
-          <div class="more-grid">
-            <NuxtLink v-for="link in group.links" :key="link.to" :to="link.to" class="more-link">
-              <AppIcon :name="link.icon as never" :size="20" />
-              {{ link.label }}
-            </NuxtLink>
+    <ClientOnly>
+      <AppModal :open="moreOpen" title="All sections" @close="moreOpen = false">
+        <nav aria-label="All sections">
+          <div v-for="group in groups" :key="group.name" class="more-group">
+            <p class="label">{{ group.name }}</p>
+            <div class="more-grid">
+              <NuxtLink v-for="link in group.links" :key="link.to" :to="link.to" class="more-link">
+                <AppIcon :name="link.icon as never" :size="20" />
+                {{ link.label }}
+              </NuxtLink>
+            </div>
           </div>
-        </div>
-        <button class="btn btn-secondary btn-block" type="button" @click="logout()">
-          <AppIcon name="log-out" :size="17" /> Sign out
-        </button>
-      </nav>
-    </AppModal>
+          <button class="btn btn-secondary btn-block" type="button" @click="logout()">
+            <AppIcon name="log-out" :size="17" /> Sign out
+          </button>
+        </nav>
+      </AppModal>
 
-    <LedgerDrawer />
-    <CommandPalette :groups="groups" />
+      <LedgerDrawer />
+      <CommandPalette :groups="groups" />
+    </ClientOnly>
   </div>
 </template>
 

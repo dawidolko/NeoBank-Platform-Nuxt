@@ -32,7 +32,7 @@ watch(() => route.fullPath, () => { open.value = false })
         </nav>
 
         <div class="actions">
-          <NavSupport class="support" />
+          <span class="support"><NavSupport /></span>
           <ThemeToggle />
           <NuxtLink :to="isAuthenticated ? '/dashboard' : '/login'" class="btn btn-sm">
             {{ isAuthenticated ? 'Dashboard' : 'Sign in' }}
@@ -101,7 +101,16 @@ main { flex: 1; }
   .links a { min-height: 48px; font-size: var(--text-md); }
 }
 
-@media (max-width: 379px) {
+@media (max-width: 460px) {
   .demo-tag { display: none; }
+  .head-row { gap: var(--space-2); }
+  .actions { gap: var(--space-1); }
+  .brand { font-size: var(--text-md); }
+  .brand img { width: 28px; height: 28px; }
+  .head-row .btn-sm { padding-inline: var(--space-3); }
+}
+
+@media (max-width: 340px) {
+  .brand img { display: none; }
 }
 </style>

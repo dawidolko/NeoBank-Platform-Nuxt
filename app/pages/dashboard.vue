@@ -386,12 +386,12 @@ const topSpending = computed(() => {
   display: block;
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--primary) 0%, #6f4bf0 100%);
+  background: var(--primary);
 }
 
 @media (max-width: 900px) {
-  .hero-grid { grid-template-columns: 1fr; }
-  .dashboard-split { grid-template-columns: 1fr; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-split { grid-template-columns: minmax(0, 1fr); }
   .hero-chart { height: 150px; }
 }
 

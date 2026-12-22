@@ -326,10 +326,10 @@ a:hover { color: var(--primary-dark); }
   gap: var(--space-3);
   flex-wrap: wrap;
 }
-.grid { display: grid; gap: var(--space-5); }
-.grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.grid-3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
-.grid-4 { grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); }
 
 /* --- Card ----------------------------------------------------------------- */
 

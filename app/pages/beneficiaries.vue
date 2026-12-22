@@ -198,6 +198,6 @@ async function confirmRemoval() {
 .recipient-actions { flex-shrink: 0; }
 
 @media (max-width: 820px) {
-  .recipients-grid { grid-template-columns: 1fr; }
+  .recipients-grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

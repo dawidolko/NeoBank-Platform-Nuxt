@@ -346,6 +346,6 @@ async function onSubmit() {
 .picker-name { font-size: 0.87rem; font-weight: 600; }
 
 @media (max-width: 820px) {
-  .transfer-grid { grid-template-columns: 1fr; }
+  .transfer-grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

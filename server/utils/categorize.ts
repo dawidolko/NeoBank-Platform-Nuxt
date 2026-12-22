@@ -50,13 +50,13 @@ export function categorize(title: string, type: TransferType): Category {
 /** Display metadata, kept next to the rules so a new category cannot miss it. */
 export const CATEGORY_META: Record<Category, { label: string; icon: string; hue: string }> = {
   GROCERIES: { label: 'Groceries', icon: 'shopping-cart', hue: '142 62% 42%' },
-  TRANSPORT: { label: 'Transport', icon: 'car', hue: '31 92% 52%' },
-  ENTERTAINMENT: { label: 'Entertainment', icon: 'play', hue: '291 62% 56%' },
-  SHOPPING: { label: 'Shopping', icon: 'shopping-bag', hue: '199 89% 48%' },
-  BILLS: { label: 'Bills', icon: 'receipt', hue: '221 83% 60%' },
-  HEALTH: { label: 'Health', icon: 'heart', hue: '349 78% 56%' },
+  TRANSPORT: { label: 'Transport', icon: 'car', hue: '22 90% 50%' },
+  ENTERTAINMENT: { label: 'Entertainment', icon: 'play', hue: '12 68% 56%' },
+  SHOPPING: { label: 'Shopping', icon: 'shopping-bag', hue: '186 70% 36%' },
+  BILLS: { label: 'Bills', icon: 'receipt', hue: '39 80% 50%' },
+  HEALTH: { label: 'Health', icon: 'heart', hue: '346 62% 52%' },
   TRAVEL: { label: 'Travel', icon: 'plane', hue: '172 66% 42%' },
   INCOME: { label: 'Income', icon: 'trending-up', hue: '142 71% 40%' },
-  TRANSFER: { label: 'Transfers', icon: 'arrow-left-right', hue: '215 20% 55%' },
-  OTHER: { label: 'Other', icon: 'circle', hue: '240 8% 58%' },
+  TRANSFER: { label: 'Transfers', icon: 'arrow-left-right', hue: '150 12% 48%' },
+  OTHER: { label: 'Other', icon: 'circle', hue: '90 6% 55%' },
 }

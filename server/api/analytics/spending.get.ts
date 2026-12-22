@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
         category,
         label: meta?.label ?? category,
         icon: meta?.icon ?? 'circle',
-        hue: meta?.hue ?? '240 8% 58%',
+        hue: meta?.hue ?? '90 6% 55%',
         amountCents,
         // One decimal place, computed in integer space to avoid float drift.
         share: totalCents > 0n ? Number((amountCents * 1000n) / totalCents) / 10 : 0,

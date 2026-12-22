@@ -167,8 +167,8 @@ function monthLabel(month: string): string {
 </template>
 
 <style scoped>
-.filters { align-items: flex-end; gap: var(--space-3); }
-.filters :deep(.select) { min-width: 150px; }
+.filters { align-items: flex-end; flex-wrap: wrap; gap: var(--space-3); }
+.filters :deep(.select) { min-width: 0; }
 
 .insights-split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 
@@ -210,11 +210,11 @@ function monthLabel(month: string): string {
   display: block;
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--primary) 0%, #6f4bf0 100%);
+  background: var(--primary);
   transition: width var(--duration-slow) var(--ease-out);
 }
 
 @media (max-width: 900px) {
-  .insights-split { grid-template-columns: 1fr; }
+  .insights-split { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
