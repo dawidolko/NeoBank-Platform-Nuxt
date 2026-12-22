@@ -10,7 +10,7 @@ import { executeTransfer, TransferError } from './transfers'
 export async function listRequests(user: { id: string; email: string }) {
   const [incoming, outgoing] = await Promise.all([
     prisma.paymentRequest.findMany({
-      where: { payerEmail: user.email, requesterId: { not: user.id } },
+      where: { payerId: user.id, requesterId: { not: user.id } },
       orderBy: { createdAt: 'desc' },
       take: 50,
       include: { requester: { select: { firstName: true, lastName: true } } },
@@ -23,8 +23,9 @@ export async function listRequests(user: { id: string; email: string }) {
   ])
 
   return {
-    incoming: incoming.map(({ requesterAccountId: _account, requesterId: _requester, ...rest }) => rest),
-    outgoing,
+    incoming: incoming.map(({ requesterAccountId: _account, requesterId: _requester, payerId: _payer, ...rest }) => rest),
+    // Whether an address banks here is not the requester's business.
+    outgoing: outgoing.map(({ payerId: _payer, ...rest }) => rest),
   }
 }
 
@@ -58,18 +59,19 @@ export async function createRequests(
     const splitId = input.split ? randomUUID() : null
 
     for (const [index, payerEmail] of emails.entries()) {
+      const payer = await tx.user.findUnique({ where: { email: payerEmail }, select: { id: true } })
       const request = await tx.paymentRequest.create({
         data: {
           requesterId: user.id,
           requesterAccountId: account.id,
           payerEmail,
+          payerId: payer?.id ?? null,
           amountCents: shares[index]!,
           currency: account.currency,
           title: input.title,
           splitId,
         },
       })
-      const payer = await tx.user.findUnique({ where: { email: payerEmail }, select: { id: true } })
 
       if (payer) {
         await notify(tx, {
@@ -90,7 +92,7 @@ export async function createRequests(
 
 export async function payRequest(user: { id: string; email: string }, requestId: string, accountId: string) {
   const request = await prisma.paymentRequest.findFirst({
-    where: { id: requestId, payerEmail: user.email, status: 'PENDING' },
+    where: { id: requestId, payerId: user.id, status: 'PENDING' },
     include: { requesterAccount: true },
   })
 
@@ -130,7 +132,7 @@ export async function closeRequest(
   requestId: string,
   action: 'decline' | 'cancel',
 ) {
-  const owner = action === 'decline' ? { payerEmail: user.email } : { requesterId: user.id }
+  const owner = action === 'decline' ? { payerId: user.id } : { requesterId: user.id }
 
   await prisma.$transaction(async (tx) => {
     const { count } = await tx.paymentRequest.updateMany({

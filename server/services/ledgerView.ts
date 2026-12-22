@@ -45,7 +45,7 @@ export async function viewTransfer(viewer: { id: string; role: string }, transfe
       sumCents,
       lines: item.entries.map((entry) => {
         const yours = entry.account.userId === viewer.id
-        const visible = yours || isAdmin || entry.account.system
+        const visible = yours || isAdmin
 
         return {
           id: entry.id,

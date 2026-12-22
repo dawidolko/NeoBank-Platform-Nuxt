@@ -419,6 +419,9 @@ model PaymentRequest {
   requesterId        String
   requesterAccountId String
   payerEmail         String
+  /// The customer who held that address when the request was sent. Email is
+  /// not verified, so a later sign-up with it must not inherit the request.
+  payerId            String?
   amountCents        BigInt
   currency           Currency
   title              String
@@ -434,5 +437,6 @@ model PaymentRequest {
 
   @@index([requesterId])
   @@index([payerEmail, status])
+  @@index([payerId, status])
   @@map("payment_requests")
 }

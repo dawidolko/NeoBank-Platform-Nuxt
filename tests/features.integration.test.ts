@@ -7,7 +7,7 @@ import { PrismaClient } from '@prisma/client'
 import { executeDeposit, executeExchange, TransferError } from '../server/services/transfers'
 import { createGoal, setRule } from '../server/services/goals'
 import { createVirtualCard, payWithCard, updateCard } from '../server/services/cards'
-import { createRequests, payRequest } from '../server/services/paymentRequests'
+import { createRequests, listRequests, payRequest } from '../server/services/paymentRequests'
 import { setBudget } from '../server/services/budgets'
 import { viewTransfer } from '../server/services/ledgerView'
 import { generateIban } from '../server/utils/iban'
@@ -174,6 +174,27 @@ suite('money features', () => {
 
     expect(attempts.filter((a) => a.status === 'fulfilled')).toHaveLength(1)
     expect(await balance(friendPln)).toBe(before - 5_001n)
+  })
+
+  it('does not hand a request to someone who signs up with the address later', async () => {
+    const email = `${stamp}-late@test.local`
+    await createRequests(user, { accountId: pln, amountCents: 500n, title: 'Early', emails: [email], split: false })
+    const late = await prisma.user.create({
+      data: { email, passwordHash: 'x', firstName: 'Late', lastName: 'Test' },
+    })
+
+    try {
+      expect((await listRequests({ id: late.id, email })).incoming).toEqual([])
+    } finally {
+      await prisma.user.delete({ where: { id: late.id } })
+    }
+  })
+
+  it('keeps the bank exchange balances away from customers', async () => {
+    const { transfers } = await executeExchange({ userId: user.id, fromAccountId: pln, toAccountId: eur, amountCents: 430n })
+    const lines = (await viewTransfer({ id: user.id, role: 'CUSTOMER' }, transfers[0]!.id)).flatMap((view) => view.lines)
+
+    expect(lines.filter((line) => !line.yours).every((line) => line.balanceAfterCents === null)).toBe(true)
   })
 
   it('keeps every balance equal to its entries', async () => {

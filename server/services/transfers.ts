@@ -268,7 +268,7 @@ export async function executeTransfer(input: TransferInput) {
           where: { id: sourceAccountId, userId },
         })
 
-        if (!source) throw new TransferError('Source account not found', 404)
+        if (!source || source.system) throw new TransferError('Source account not found', 404)
         if (source.status !== 'ACTIVE') {
           throw new TransferError(
             `Source account is ${source.status.toLowerCase()}`,
@@ -530,6 +530,11 @@ async function treasuryAccount(tx: Prisma.TransactionClient, currency: Currency)
       status: 'SUSPENDED',
     },
   })
+  // Fail closed: only the record created above may ever hold the bank's positions.
+  if (treasury.passwordHash !== '!' || treasury.status !== 'SUSPENDED' || treasury.role !== 'CUSTOMER') {
+    throw new TransferError('Exchange is not available right now', 503)
+  }
+
   const existing = await tx.account.findFirst({ where: { userId: treasury.id, currency, system: true } })
 
   return (
@@ -573,7 +578,7 @@ export async function executeExchange(params: {
       const from = await tx.account.findFirst({ where: { id: params.fromAccountId, userId } })
       const to = await tx.account.findFirst({ where: { id: params.toAccountId, userId } })
 
-      if (!from || !to) throw new TransferError('Account not found', 404)
+      if (!from || !to || from.system || to.system) throw new TransferError('Account not found', 404)
       if (from.status !== 'ACTIVE' || to.status !== 'ACTIVE') throw new TransferError('Both accounts must be active')
       if (from.currency === to.currency) throw new TransferError('Choose accounts in two different currencies')
 

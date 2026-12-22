@@ -14,7 +14,13 @@ const password = z
   .refine((value) => /\d/.test(value), 'Password must contain a digit')
 
 export const registerSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Enter a valid email address')
+    // Reserved for the bank's own records, such as the exchange treasury.
+    .refine((value) => !value.endsWith('@neobank.invalid'), 'This address is reserved'),
   password,
   firstName: z.string().trim().min(2, 'First name is too short').max(60),
   lastName: z.string().trim().min(2, 'Last name is too short').max(60),
