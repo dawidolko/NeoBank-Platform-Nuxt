@@ -83,7 +83,7 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#3b5bfd' },
+        { name: 'theme-color', content: '#08201a' },
         { name: 'referrer', content: 'strict-origin-when-cross-origin' },
       ],
       link: [
@@ -91,7 +91,7 @@ export default defineNuxtConfig({
         { rel: 'manifest', href: '/site.webmanifest' },
         {
           rel: 'preload',
-          href: '/fonts/inter-latin.woff2',
+          href: '/fonts/archivo-latin.woff2',
           as: 'font',
           type: 'font/woff2',
           crossorigin: 'anonymous',
@@ -104,7 +104,7 @@ export default defineNuxtConfig({
           innerHTML: `(()=>{try{var t=localStorage.getItem('neobank-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`,
           tagPosition: 'head',
         },
-        { src: '/a11y/a11y-panel.js', defer: true, 'data-accent': '#3b5bfd' },
+        { src: '/a11y/a11y-panel.js', defer: true, 'data-accent': '#0e5a45' },
         { src: '/support/support-button.js', defer: true },
       ],
     },
