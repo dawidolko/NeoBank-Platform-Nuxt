@@ -38,7 +38,7 @@ const share = computed(() => {
 
 const create = useFormErrors()
 async function send() {
-  const ok = await create.submit(() => $fetch('/api/requests', { method: 'POST', body: { ...form, emails: emails.value } }))
+  const ok = await create.submit(() => $fetch<unknown>('/api/requests' as string, { method: 'POST', body: { ...form, emails: emails.value } }))
   if (!ok) return
   toast.success(form.split ? 'Bill split sent' : 'Request sent')
   form.amount = form.title = form.emails = ''
@@ -52,7 +52,7 @@ const payable = (request: Request) => accounts.value.filter((a) => a.currency ==
 async function act(request: Request, action: 'pay' | 'decline' | 'cancel') {
   busy.value = request.id
   const accountId = action === 'pay' ? paying[request.id] || payable(request)[0]?.id : undefined
-  await $fetch(`/api/requests/${request.id}`, { method: 'POST', body: { action, accountId } }).then(
+  await $fetch<unknown>(`/api/requests/${request.id}` as string, { method: 'POST', body: { action, accountId } }).then(
     () => toast.success(action === 'pay' ? 'Paid' : action === 'decline' ? 'Declined' : 'Cancelled'),
     (failure) => toast.error('Not done', extractApiError(failure).message),
   )

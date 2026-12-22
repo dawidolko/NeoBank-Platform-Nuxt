@@ -14,7 +14,7 @@ const form = reactive({ category: 'GROCERIES', currency: 'PLN', limit: '' })
 const { errors, submitting, submit } = useFormErrors()
 
 async function save() {
-  const ok = await submit(() => $fetch('/api/budgets', { method: 'POST', body: form }))
+  const ok = await submit(() => $fetch<unknown>('/api/budgets' as string, { method: 'POST', body: form }))
   if (!ok) return
   toast.success('Budget saved')
   form.limit = ''
@@ -24,7 +24,7 @@ async function save() {
 const removing = ref<Budget | null>(null)
 async function remove() {
   if (!removing.value) return
-  await $fetch(`/api/budgets/${removing.value.id}`, { method: 'DELETE' }).then(
+  await $fetch<unknown>(`/api/budgets/${removing.value.id}` as string, { method: 'DELETE' }).then(
     () => toast.success('Budget removed'),
     (failure) => toast.error('Could not remove the budget', extractApiError(failure).message),
   )

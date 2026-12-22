@@ -46,7 +46,7 @@ const controls = useFormErrors()
 
 async function change(body: Record<string, unknown>, done: string) {
   if (!card.value) return
-  const ok = await controls.submit(() => $fetch(`/api/cards/${card.value!.id}`, { method: 'PATCH', body }))
+  const ok = await controls.submit(() => $fetch<unknown>(`/api/cards/${card.value!.id}` as string, { method: 'PATCH', body }))
   if (ok) toast.success(done)
   else toast.error('Card not changed', Object.values(controls.errors.value)[0])
   await refresh()

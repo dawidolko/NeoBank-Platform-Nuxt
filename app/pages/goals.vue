@@ -16,7 +16,7 @@ const toast = useToast()
 const ledger = useLedger()
 const headers = useApiHeaders()
 const [{ data, pending, error, refresh }, { data: accountData, refresh: refreshAccounts }] = await Promise.all([
-  useFetch<{ goals: Goal[] }>('/api/goals', { headers }),
+  useFetch<{ goals: Goal[] }>('/api/goals' as string, { headers }),
   useFetch<{ accounts: Account[] }>('/api/accounts', { headers }),
 ])
 
@@ -32,7 +32,7 @@ const progress = (goal: Goal) => {
 const form = reactive({ name: '', target: '', currency: 'PLN' })
 const create = useFormErrors()
 async function createGoal() {
-  const ok = await create.submit(() => $fetch('/api/goals', { method: 'POST', body: form }))
+  const ok = await create.submit(() => $fetch<unknown>('/api/goals' as string, { method: 'POST', body: form }))
   if (!ok) return
   toast.success('Goal created', form.name)
   form.name = form.target = ''
@@ -56,11 +56,11 @@ async function saveDialog() {
   if (!current) return
   const ok = await dialog.submit(() =>
     current.mode === 'add'
-      ? $fetch('/api/transfers', {
+      ? $fetch<unknown>('/api/transfers' as string, {
           method: 'POST',
           body: { ...money_, destinationIban: current.goal.account.iban, title: `Savings: ${current.goal.name}` },
         })
-      : $fetch(`/api/goals/${current.goal.id}`, { method: 'POST', body: rule }),
+      : $fetch<unknown>(`/api/goals/${current.goal.id}` as string, { method: 'POST', body: rule }),
   )
   if (!ok) return
   toast.success(current.mode === 'add' ? 'Money saved' : 'Rule is on')
@@ -69,7 +69,7 @@ async function saveDialog() {
 }
 
 async function removeRule(id: string) {
-  await $fetch(`/api/goals/rules/${id}`, { method: 'DELETE' }).then(
+  await $fetch<unknown>(`/api/goals/rules/${id}` as string, { method: 'DELETE' }).then(
     () => toast.success('Rule switched off'),
     (failure) => toast.error('Could not remove the rule', extractApiError(failure).message),
   )
@@ -79,7 +79,7 @@ async function removeRule(id: string) {
 const removing = ref<Goal | null>(null)
 async function removeGoal() {
   if (!removing.value) return
-  await $fetch(`/api/goals/${removing.value.id}`, { method: 'DELETE' }).then(
+  await $fetch<unknown>(`/api/goals/${removing.value.id}` as string, { method: 'DELETE' }).then(
     () => toast.success('Goal removed'),
     (failure) => toast.error('Could not remove the goal', extractApiError(failure).message),
   )

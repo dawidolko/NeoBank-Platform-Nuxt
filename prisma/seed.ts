@@ -390,6 +390,51 @@ async function main() {
     })
   }
 
+  // --- Goals, budgets and a payment request ---------------------------------
+  // No money moves here, so these are safe to add to a database with history.
+  if ((await prisma.savingsGoal.count({ where: { userId: customer.id } })) === 0) {
+    await prisma.savingsGoal.create({
+      data: {
+        userId: customer.id,
+        accountId: savingsAccount.id,
+        name: 'Emergency fund',
+        targetCents: 2_000_000n,
+        rules: {
+          create: { userId: customer.id, sourceAccountId: mainAccount.id, kind: 'ROUND_UP', roundToCents: 500n },
+        },
+      },
+    })
+  }
+
+  if ((await prisma.budget.count({ where: { userId: customer.id } })) === 0) {
+    await prisma.budget.createMany({
+      data: (
+        [
+          ['GROCERIES', 120_000n],
+          ['ENTERTAINMENT', 30_000n],
+          ['SHOPPING', 90_000n],
+        ] as const
+      ).map(([category, limitCents]) => ({ userId: customer.id, category, currency: 'PLN' as const, limitCents })),
+    })
+  }
+
+  const friend = secondaryCustomers[0]!
+  const friendAccount = accounts.get(`${friend.email}:main`)!
+
+  if ((await prisma.paymentRequest.count({ where: { requesterId: friend.id } })) === 0) {
+    await prisma.paymentRequest.create({
+      data: {
+        requesterId: friend.id,
+        requesterAccountId: friendAccount.id,
+        payerEmail: customer.email,
+        payerId: customer.id,
+        amountCents: 4_250n,
+        currency: 'PLN',
+        title: 'Concert tickets',
+      },
+    })
+  }
+
   // --- Transaction history -------------------------------------------------
   // Only generated once; a re-run leaves existing history untouched.
   const alreadyBooked = await prisma.entry.count({ where: { accountId: mainAccount.id } })
