@@ -128,10 +128,10 @@ const screens = [
     repeating-linear-gradient(180deg, transparent 0 39px, rgb(111 224 174 / 7%) 39px 40px);
 }
 
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(var(--space-8), 5vw, 72px); align-items: center; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(var(--space-8), 5vw, 72px); align-items: center; }
 .hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); }
 
-.hero-title { font-size: clamp(2.05rem, 5.1vw, 4.1rem); line-height: 1.02; font-weight: var(--weight-display); font-stretch: var(--stretch-display); letter-spacing: -0.02em; }
+.hero-title { font-size: clamp(2rem, 4.3vw, 3.5rem); line-height: 1.02; font-weight: var(--weight-display); font-stretch: var(--stretch-display); letter-spacing: -0.02em; }
 .hero-title span { display: block; animation: widen 900ms var(--ease-out) both; }
 .hero-title span:nth-child(2) { animation-delay: 110ms; }
 .hero-title span:nth-child(3) { animation-delay: 220ms; }
@@ -144,7 +144,7 @@ const screens = [
 .hero-copy .small { overflow-wrap: anywhere; }
 
 .scene { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.scene-card { width: min(300px, 78%); margin-bottom: -40px; align-self: flex-end; position: relative; z-index: 1; animation: float 7s ease-in-out infinite alternate; }
+.scene-card { width: min(280px, 74%); margin-bottom: -6px; align-self: flex-end; position: relative; z-index: 1; animation: float 7s ease-in-out infinite alternate; }
 
 @keyframes float { to { transform: translateY(-12px); } }
 

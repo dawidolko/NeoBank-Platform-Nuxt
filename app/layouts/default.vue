@@ -159,12 +159,15 @@ watch(() => route.fullPath, () => { moreOpen.value = false })
 
 <style scoped>
 .shell { min-height: 100dvh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
-.side { position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: var(--space-4) var(--space-3) 140px; display: flex; flex-direction: column; gap: var(--space-4); }
+.side { position: sticky; top: 0; height: 100dvh; padding: var(--space-3) var(--space-3) 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.side-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+/* The floating support and accessibility buttons live in this gap. */
+.side::after { content: ''; flex: 0 0 128px; }
 .brand { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-2); color: inherit; font-size: var(--text-lg); font-weight: var(--weight-display); font-stretch: var(--stretch-display); }
 .demo-tag { padding: 1px var(--space-2); border: 1px solid var(--brass-deep); border-radius: var(--radius-full); color: var(--brass); font-size: var(--text-xs); font-weight: var(--weight-semibold); font-stretch: 100%; }
-.group { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--space-4); }
+.group { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--space-2); }
 .group-name { padding: 0 var(--space-3) var(--space-1); font-size: var(--text-xs); color: var(--vault-muted); border-bottom: 1px solid var(--vault-line); margin-bottom: var(--space-1); }
-.side-link { display: flex; align-items: center; gap: var(--space-3); min-height: 40px; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--vault-muted); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.side-link { display: flex; align-items: center; gap: var(--space-3); min-height: 34px; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--vault-muted); font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .side-link:hover { background: var(--surface-muted); color: var(--vault-text); }
 .side-link.active { background: var(--brass); color: #1b1303; font-weight: var(--weight-semibold); }
 

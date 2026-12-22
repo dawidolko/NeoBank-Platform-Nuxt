@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const ledger = useLedger()
 useHead({ title: 'Transactions — NeoBank' })
 
 const route = useRoute()
@@ -90,6 +91,7 @@ const exportUrl = computed(() => {
       </div>
       <div class="row">
         <a class="btn btn-secondary btn-sm" :href="exportUrl" download>Export CSV</a>
+        <NuxtLink to="/statement" class="btn btn-secondary btn-sm">Statement</NuxtLink>
         <NuxtLink to="/transfer" class="btn btn-sm">Send money</NuxtLink>
       </div>
     </div>
@@ -188,7 +190,9 @@ const exportUrl = computed(() => {
                 <td><StatusBadge :status="entry.transfer.status" /></td>
                 <td class="align-right numeric">
                   <span :class="entry.direction === 'CREDIT' ? 'amount-positive' : 'amount-negative'">
-                    {{ signedMoney(entry.amountCents, entry.account.currency) }}
+                    <button type="button" class="ledger-link" :aria-label="`${signedMoney(entry.amountCents, entry.account.currency)}, show the ledger`" @click="ledger.openTransfer(entry.transferId)">
+                      {{ signedMoney(entry.amountCents, entry.account.currency) }}
+                    </button>
                   </span>
                 </td>
                 <td class="align-right numeric tiny muted">

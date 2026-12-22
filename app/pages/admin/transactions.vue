@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const ledger = useLedger()
 useHead({ title: 'Transactions — Admin — NeoBank' })
 
 const { money, dateTime } = useFormat()
@@ -75,7 +76,7 @@ watch([search, status], () => { page.value = 1 })
                 <td><span class="badge">{{ transfer.type }}</span></td>
                 <td><StatusBadge :status="transfer.status" /></td>
                 <td class="align-right numeric">
-                  {{ money(transfer.amountCents, transfer.currency) }}
+                  <button type="button" class="ledger-link" @click="ledger.openTransfer(transfer.id)">{{ money(transfer.amountCents, transfer.currency) }}</button>
                 </td>
               </tr>
             </tbody>

@@ -3,6 +3,7 @@ const route = useRoute()
 const router = useRouter()
 const { money, iban, date } = useFormat()
 const toast = useToast()
+const ledger = useLedger()
 
 const { data, pending, error, refresh } = await useFetch(`/api/accounts/${route.params.id}`, {
   headers: useApiHeaders(),
@@ -160,6 +161,10 @@ async function confirmClose() {
       </div>
 
       <div class="row">
+        <button class="btn btn-secondary btn-sm" type="button" @click="ledger.openAccount(account.id)">
+          <AppIcon name="receipt" :size="14" /> Show the ledger
+        </button>
+        <NuxtLink :to="`/statement?account=${account.id}`" class="btn btn-secondary btn-sm">Statement</NuxtLink>
         <button class="btn btn-secondary btn-sm" type="button" @click="copyIban">
           <AppIcon :name="copied ? 'check' : 'copy'" :size="14" />
           {{ copied ? 'Copied' : 'Copy IBAN' }}
@@ -375,6 +380,7 @@ async function confirmClose() {
 </template>
 
 <style scoped>
+.account-actions { flex-wrap: wrap; }
 .stat-status { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .card-list { gap: 11px; }
 

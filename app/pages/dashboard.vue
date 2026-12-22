@@ -1,12 +1,15 @@
 <script setup lang="ts">
 useSeoMeta({
-  title: 'Overview — NeoBank',
+  title: 'Overview | NeoBank demo',
   description: 'Your balances, recent activity and 30-day money flow.',
   robots: 'noindex',
 })
 
 const { user } = useAuth()
 const { money, signedMoney } = useFormat()
+const ledger = useLedger()
+/** The account behind the headline figure, when there is only one in that currency. */
+const headlineAccounts = computed(() => openAccounts.value.filter((account) => account.currency === primaryCurrency.value))
 
 const { data, pending } = await useFetch('/api/dashboard', { headers: useApiHeaders() })
 
@@ -56,7 +59,7 @@ const quickActions = [
   { to: '/transfer', icon: 'send', label: 'Send' },
   { to: '/accounts', icon: 'plus', label: 'Top up' },
   { to: '/transactions', icon: 'receipt', label: 'Statement' },
-  { to: '/beneficiaries', icon: 'users', label: 'Recipients' },
+  { to: '/requests', icon: 'users', label: 'Request' },
 ] as const
 
 /** Largest outgoing payments in the window, as a simple ranked breakdown. */
@@ -113,7 +116,13 @@ const topSpending = computed(() => {
           <div class="hero-primary">
             <span class="label">Total balance · {{ primaryCurrency }}</span>
             <p class="hero-balance numeric">
-              {{ money(summary?.balancesByCurrency?.[primaryCurrency] ?? '0', primaryCurrency) }}
+              <span class="total-rule">{{ money(summary?.balancesByCurrency?.[primaryCurrency] ?? '0', primaryCurrency) }}</span>
+            </p>
+            <p class="proof-links small">
+              <span class="muted">Show the ledger of</span>
+              <button v-for="account in headlineAccounts" :key="account.id" type="button" class="ledger-link" @click="ledger.openAccount(account.id)">
+                {{ account.name }}
+              </button>
             </p>
             <p class="hero-delta small" :class="trendDelta >= 0n ? 'up' : 'down'">
               <AppIcon :name="trendDelta >= 0n ? 'trending-up' : 'trending-down'" :size="15" />
@@ -261,6 +270,7 @@ const topSpending = computed(() => {
 </template>
 
 <style scoped>
+.proof-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
 .quick-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
 .quick {
@@ -301,7 +311,7 @@ const topSpending = computed(() => {
 .hero-card {
   padding: var(--space-6);
   background:
-    radial-gradient(120% 140% at 100% 0%, var(--primary-soft) 0%, transparent 60%),
+    radial-gradient(120% 140% at 100% 0%, var(--brass-soft) 0%, transparent 60%),
     var(--surface);
   overflow: hidden;
 }
