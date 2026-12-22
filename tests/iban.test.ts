@@ -1,6 +1,5 @@
 import { inspectIban } from '../shared/ibanRegistry'
 import { describe, expect, it } from 'vitest'
-import { inspectIban } from '../shared/ibanRegistry'
 import { formatIban, generateIban, isValidIban, normalizeIban } from '../server/utils/iban'
 
 describe('isValidIban', () => {
