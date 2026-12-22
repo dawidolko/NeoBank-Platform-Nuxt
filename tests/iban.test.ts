@@ -1,4 +1,6 @@
+import { inspectIban } from '../shared/ibanRegistry'
 import { describe, expect, it } from 'vitest'
+import { inspectIban } from '../shared/ibanRegistry'
 import { formatIban, generateIban, isValidIban, normalizeIban } from '../server/utils/iban'
 
 describe('isValidIban', () => {
@@ -68,5 +70,21 @@ describe('formatting helpers', () => {
 
   it('groups into four-character blocks', () => {
     expect(formatIban('GB82WEST12345698765432')).toBe('GB82 WEST 1234 5698 7654 32')
+  })
+})
+
+describe('the browser checker', () => {
+  it('explains a bad checksum and says which digits would pass', () => {
+    const report = inspectIban('PL00 1090 1014 0000 0712 1981 2874')
+
+    expect(report.valid).toBe(false)
+    expect(report.problem).toMatch(/checksum/)
+    expect(report.expectedCheckDigits).toBe('61')
+  })
+
+  it('knows the length of each country', () => {
+    expect(inspectIban('DE89370400440532013000')).toMatchObject({ valid: true, country: 'Germany' })
+    expect(inspectIban('NO9386011117947')).toMatchObject({ valid: true, expectedLength: 15 })
+    expect(inspectIban('DE8937040044053201300').problem).toMatch(/22 characters/)
   })
 })

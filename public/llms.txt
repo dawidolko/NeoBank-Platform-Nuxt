@@ -1,12 +1,17 @@
 # NeoBank
 
-> NeoBank is a fullstack demo banking platform by Dawid Olko, built with Nuxt 4, TypeScript, Prisma and PostgreSQL. Customers hold multi-currency accounts and move money through a double-entry ledger. It is not a real bank.
+> NeoBank is a demonstration bank by Dawid Olko with a real double-entry ledger, built with Nuxt 4, TypeScript, Prisma and PostgreSQL. It is not a real bank and holds no real money. Exchange rates in it are invented.
 
 ## Pages
 
-- [Home](https://neobank.dawidolko.pl/): what the platform does and how it is built
-- [Sign in](https://neobank.dawidolko.pl/login): access to an existing account
-- [Open an account](https://neobank.dawidolko.pl/register): registration for a demo account
+- [Home](https://neobank.dawidolko.pl/): the demo, with one-click entry as a customer or administrator
+- [How the ledger works](https://neobank.dawidolko.pl/how-the-ledger-works): interactive double-entry explanation
+- [IBAN checker](https://neobank.dawidolko.pl/iban-checker): free, in-browser IBAN check and format, lengths by country
+- [Bookkeeping guide](https://neobank.dawidolko.pl/guide/double-entry-bookkeeping): double-entry ledgers for programmers
+- [Features](https://neobank.dawidolko.pl/features): everything the demo can do
+- [Security](https://neobank.dawidolko.pl/security): what protects it and what it lacks
+- [Sign in](https://neobank.dawidolko.pl/login)
+- [Open a demo account](https://neobank.dawidolko.pl/register)
 
 ## Author
 
