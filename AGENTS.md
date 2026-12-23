@@ -255,7 +255,7 @@ dates beside it. `npm run db:verify` catches exactly this.
 ## Testing
 
 ```bash
-npm test          # 115 tests
+npm test          # 138 tests
 npm run db:verify # reconcile the ledger from SQL
 ```
 

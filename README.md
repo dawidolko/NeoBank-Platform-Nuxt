@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://neobank.dawidolko.pl"><img src="docs/readme/banner.webp" alt="NeoBank Platform: fullstack platform. Fullstack Retail Banking Platform - Accounts, transfers and an admin panel on a real double-entry ledger" width="100%"></a>
+  <a href="https://neobank.dawidolko.pl"><img src="docs/readme/banner.webp" alt="NeoBank: a demo bank where every złoty has two sides, shown with the dashboard on a desktop and a phone" width="100%"></a>
 </p>
 
 # NeoBank Platform
 
-> 🚀 **Fullstack Retail Banking Platform** - Accounts, transfers and an admin panel on a real double-entry ledger
+> 🚀 **A demo bank where every złoty has two sides.** Accounts, cards, savings goals and an admin panel on a real double-entry ledger. No real money.
 
-**NeoBank** is a working retail banking system built from scratch with **Nuxt 4**, **TypeScript**, **Prisma** and **PostgreSQL** — not a UI mock-up. Balances are derived from an immutable double-entry ledger, and money can only move through transactions that are guaranteed to balance. Customers hold multi-currency accounts with checksum-correct IBANs, send internal and external transfers, schedule standing orders and export statements; administrators manage users and review an append-only audit trail.
+**NeoBank** is a working retail banking system built from scratch with **Nuxt 4**, **TypeScript**, **Prisma** and **PostgreSQL** — not a UI mock-up. Balances are derived from an immutable double-entry ledger, and money can only move through transactions that are guaranteed to balance. Customers hold multi-currency accounts with checksum-correct IBANs, send internal and external transfers, schedule standing orders, save towards goals, exchange currencies, split bills and print statements; administrators manage users and review an append-only audit trail.
 
 The project demonstrates the engineering that banking correctness actually requires: `BigInt` minor units end to end, `SERIALIZABLE` transactions with deterministic lock ordering, retry-on-serialization-failure, Argon2id password hashing with hashed session tokens, and a standalone reconciliation script that re-derives eight ledger invariants straight from SQL. Fully containerized with Docker and covered by a Vitest suite that runs against a real PostgreSQL.
 
@@ -23,6 +23,21 @@ The project demonstrates the engineering that banking correctness actually requi
 ---
 
 ## 🎯 Key Features
+
+### 🧾 Show the ledger
+
+Click an amount on a statement, a balance or a confirmation and NeoBank opens the entries behind it: the debit, the credit, their sum of zero and the running balance. Balances of accounts that are not yours are withheld.
+
+### 🏦 Everyday banking
+
+- **Savings goals**: each goal is its own savings account, fed by hand, by rounding up card payments or by taking a share of every deposit
+- **Budgets** per category and currency, with a warning from 80% and another past the limit
+- **Card controls** that are checked inside the payment itself: freeze, per-payment and daily limits, online payments on or off, virtual cards, and a demo shop to try them in
+- **Currency exchange** between your own accounts, booked as one balanced transfer in each currency at fixed, invented demonstration rates
+- **Payment requests and bill splits** between demo customers, split to the last grosz
+- **Printable statements** and transfer confirmations (save as PDF from the print dialog)
+- **Command palette** (Ctrl or Cmd + K) to jump to a page, an account or a transaction
+- **One-click entry** as the demo customer or administrator
 
 ### 💰 Banking Core
 
@@ -65,24 +80,39 @@ The project demonstrates the engineering that banking correctness actually requi
 
 ## 🖼️ Screenshots
 
-| Dashboard — balances & 30-day flow | Insights — where the money goes |
+| Landing page | How the ledger works |
 |---|---|
-| [<img src="docs/screenshots/dashboard.webp" alt="Customer dashboard with total balance, money in and out, a 30-day sparkline and multi-currency account cards"/>](docs/screenshots/dashboard.webp) | [<img src="docs/screenshots/insights.webp" alt="Insights page with total spent, monthly average, spending split by category donut chart and a by-month breakdown"/>](docs/screenshots/insights.webp) |
+| [<img src="docs/screenshots/landing.webp" alt="Landing page with a living two-column ledger, a payment card and one-click demo entry"/>](docs/screenshots/landing.webp) | [<img src="docs/screenshots/how-the-ledger-works.webp" alt="Interactive explanation where a transfer is booked as a debit and a credit"/>](docs/screenshots/how-the-ledger-works.webp) |
+
+| Dashboard | Show the ledger |
+|---|---|
+| [<img src="docs/screenshots/dashboard.webp" alt="Customer dashboard with total balance, money in and out and account cards"/>](docs/screenshots/dashboard.webp) | [<img src="docs/screenshots/ledger.webp" alt="Drawer showing the entries behind one payment and their sum of zero"/>](docs/screenshots/ledger.webp) |
+
+| Cards | Savings goals |
+|---|---|
+| [<img src="docs/screenshots/cards.webp" alt="Cards with freeze, online payment and limit controls beside a demo shop"/>](docs/screenshots/cards.webp) | [<img src="docs/screenshots/goals.webp" alt="Savings goal with its progress bar and round-up rule"/>](docs/screenshots/goals.webp) |
+
+| Currency exchange | Requests and splits |
+|---|---|
+| [<img src="docs/screenshots/exchange.webp" alt="Exchange form with the amount received and the demonstration rate table"/>](docs/screenshots/exchange.webp) | [<img src="docs/screenshots/requests.webp" alt="Payment requests asked of you and by you, with a form to split a bill"/>](docs/screenshots/requests.webp) |
+
+| Budgets | Insights |
+|---|---|
+| [<img src="docs/screenshots/budgets.webp" alt="Monthly budgets by category"/>](docs/screenshots/budgets.webp) | [<img src="docs/screenshots/insights.webp" alt="Spending by category and by month"/>](docs/screenshots/insights.webp) |
 
 | Accounts | Transactions |
 |---|---|
-| [<img src="docs/screenshots/accounts.webp" alt="Accounts page listing everyday, savings and foreign currency accounts with IBANs and balances"/>](docs/screenshots/accounts.webp) | [<img src="docs/screenshots/transactions.webp" alt="Transaction history with counterparties, categories and running balances"/>](docs/screenshots/transactions.webp) |
+| [<img src="docs/screenshots/accounts.webp" alt="Accounts with IBANs and balances"/>](docs/screenshots/accounts.webp) | [<img src="docs/screenshots/transactions.webp" alt="Filterable transaction history"/>](docs/screenshots/transactions.webp) |
 
 | Send money | Administration |
 |---|---|
-| [<img src="docs/screenshots/transfer.webp" alt="Transfer form with source account, recipient IBAN, amount and title fields"/>](docs/screenshots/transfer.webp) | [<img src="docs/screenshots/admin.webp" alt="Admin overview with customer, account and transfer counters, deposits held, transfers by status and latest transfers"/>](docs/screenshots/admin.webp) |
+| [<img src="docs/screenshots/transfer.webp" alt="Transfer form with saved recipients"/>](docs/screenshots/transfer.webp) | [<img src="docs/screenshots/admin.webp" alt="Bank-wide overview for administrators"/>](docs/screenshots/admin.webp) |
 
 | Audit log | Sign in |
 |---|---|
-| [<img src="docs/screenshots/admin-audit.webp" alt="Administrator audit log listing recorded actions"/>](docs/screenshots/admin-audit.webp) | [<img src="docs/screenshots/login.webp" alt="Sign in page with email and password fields"/>](docs/screenshots/login.webp) |
+| [<img src="docs/screenshots/admin-audit.webp" alt="Administrator audit log"/>](docs/screenshots/admin-audit.webp) | [<img src="docs/screenshots/login.webp" alt="Sign in page"/>](docs/screenshots/login.webp) |
 
-> Captured from the running Docker dev stack with the deterministic seed data.
-> At capture time `npm run db:verify` reconciled the ledger across **7 accounts, 142 transfers and 156 entries** — all eight invariants passing.
+> Captured from the production build with the deterministic seed data.
 
 ---
 
@@ -151,7 +181,15 @@ The run prints a per-check line with the violation count and finishes with a sum
 
 | Route | Purpose |
 |---|---|
-| `/` | Landing page |
+| `/` | Landing page with one-click demo entry |
+| `/how-the-ledger-works`, `/guide/double-entry-bookkeeping` | Interactive ledger and a guide for programmers |
+| `/iban-checker` | IBAN check and format, run entirely in the browser |
+| `/features`, `/security` | What the demo does and how it is protected |
+| `/cards` | Card controls, virtual cards and the demo shop |
+| `/exchange` | Currency exchange between own accounts |
+| `/goals`, `/budgets` | Savings goals with rules, monthly budgets |
+| `/requests` | Payment requests and bill splits |
+| `/statement` | Printable statement |
 | `/login`, `/register` | Authentication |
 | `/dashboard` | Balances by currency, 30-day money in/out/net, recent activity |
 | `/accounts` | Open and manage accounts, totals per currency |
@@ -177,7 +215,7 @@ The run prints a per-check line with the violation count and finishes with a sum
 - **Nuxt 4** (Vue 3, SSR, file-based routing) — application shell and pages
 - **TypeScript**, strict mode across app, server and scripts
 - **Hand-written CSS design system** — tokens, components and light/dark themes; no UI framework
-- **Self-hosted fonts** — Inter and JetBrains Mono as woff2 files in `public/fonts`
+- **Self-hosted fonts**: Archivo and JetBrains Mono, subset woff2 files in `public/fonts`, with their licences
 - **Inline SVG icon set** — no icon font, no third-party request
 - **Inline charts** — `DonutChart` and `SparkLine` drawn from the ledger with no chart library
 
@@ -288,7 +326,7 @@ npm run dev                   # http://localhost:3000
 npm test
 ```
 
-135 tests covering the parts where a mistake costs money:
+138 tests covering the parts where a mistake costs money:
 
 - **Money handling** — parsing, formatting, round-trips, values beyond `Number.MAX_SAFE_INTEGER`, rejection of over-precise and negative amounts
 - **IBAN** — validated against real-world IBANs from six countries; rejects tampered check digits and transpositions that a length check alone would miss
@@ -300,6 +338,8 @@ npm test
 - **BigInt serialization** — the response path of every endpoint that returns money
 - **Categorisation** — merchant rules, and the guarantee that an internal transfer is never counted as spending
 - **Schedule arithmetic** — a monthly order on the 31st lands on the last day of a shorter month, and anchors to its due date so a late run never drifts
+- **New money rules**: round-ups, deposit shares, bill splits that add back to the total, budget thresholds, card refusal reasons and exchange rounding that never creates money
+- **New features** *(integration)*: goal rules, a frozen or limited card, balanced exchanges, a split share paid exactly once, and balances still equal to entries afterwards
 - **Limits** — overdraft and per-transaction ceiling enforcement
 - **Ledger integrity** *(integration, real PostgreSQL)* — balanced entries, overdraft and ceiling limits, complete rollback on failure, cross-user access refusal, non-disclosure of internal accounts, and a concurrency test asserting that racing transfers can never overdraw an account
 
@@ -362,8 +402,15 @@ On start, the entrypoint waits for the database, applies migrations, optionally 
 - Modals trap focus, close on Escape, and restore page scrolling on exit
 - Icons are `aria-hidden` with text equivalents; a skip link jumps to content
 - Animation is disabled under `prefers-reduced-motion`
+- Phone layout with a bottom tab bar, a "More" sheet and 44 px touch targets, checked from 320 px up
 
 An accessibility panel in the corner of every page changes text size, contrast, font and motion, and remembers the choice on the device. It sits on top of the markup and does not replace accessible markup.
+
+---
+
+## 🔍 Search Engines
+
+The public pages are server-rendered with their own title, description, canonical link, social picture and JSON-LD, and are listed in `sitemap.xml` and `llms.txt`. Signed-in pages are disallowed in `robots.txt`.
 
 ---
 
@@ -373,24 +420,26 @@ An accessibility panel in the corner of every page changes text size, contrast, 
 NeoBank-Platform-Nuxt/
 ├── 📁 app/                          # Nuxt application (client + SSR)
 │   ├── 🎨 assets/css/               # Design system: tokens, components, light/dark themes
-│   ├── ⚛️ components/               # AccountCard, AppModal, DonutChart, SparkLine,
-│   │                                # NotificationBell, ToastHost, StatCard, …
+│   ├── ⚛️ components/               # LivingLedger, LedgerDrawer, PayCard, CommandPalette,
+│   │                                # AccountCard, DonutChart, SparkLine, …
 │   ├── 🪝 composables/              # useApi, useApiError, useAuth, useCounterparty,
 │   │                                # useFormat, useTheme, useToast
-│   ├── 🧱 layouts/                  # default (app shell) and auth (split-screen)
+│   ├── 🧱 layouts/                  # default (app shell), auth and public
 │   ├── 🛡️ middleware/               # Global route guard: auth + admin
 │   └── 📄 pages/                    # File-based routes (dashboard, accounts, transfer,
-│                                    # transactions, insights, standing-orders, admin/*)
+│                                    # transactions, cards, goals, budgets, exchange, requests,
+│                                    # insights, admin/* and the public pages)
 ├── 📁 server/                       # Nitro server
 │   ├── 🔌 api/                      # REST endpoints — auth, accounts, transfers,
 │   │                                # transactions, analytics, beneficiaries,
 │   │                                # standing-orders, notifications, profile, admin
 │   ├── 🧩 middleware/               # Session resolution on every /api request
-│   ├── ⚙️ services/                 # transfers (the transfer engine), audit,
-│   │                                # notifications, standingOrders
+│   ├── ⚙️ services/                 # transfers (the transfer engine), cards, goals,
+│   │                                # budgets, paymentRequests, ledgerView, audit, …
 │   ├── ⏰ tasks/                    # Nitro scheduled task: standing-orders
 │   └── 🧰 utils/                    # money, iban, auth, prisma, validation,
 │                                    # rateLimit, serialize, categorize, pagination
+├── 📁 shared/                       # IBAN registry used by server and browser
 ├── 📁 prisma/
 │   ├── 🗄️ schema.prisma             # Data model
 │   ├── 📜 migrations/               # Versioned SQL migrations
@@ -398,8 +447,8 @@ NeoBank-Platform-Nuxt/
 ├── 📁 scripts/
 │   └── 🔎 verify-ledger.ts          # Standalone ledger reconciliation (npm run db:verify)
 ├── 📁 tests/                        # Vitest unit + integration suites
-├── 📁 public/                       # favicon, robots.txt, web manifest
-├── 📁 docs/diagrams/                # Architecture diagrams (SVG)
+├── 📁 public/                       # fonts, social pictures, screens, sitemap, robots.txt
+├── 📁 docs/                         # Diagrams, screenshots and README images
 ├── 📁 .tools/docker/                # Dockerfile, Dockerfile.dev, compose stacks, entrypoint
 ├── ⚙️ nuxt.config.ts                # Nuxt configuration
 ├── ⚙️ vitest.config.ts              # Test configuration
