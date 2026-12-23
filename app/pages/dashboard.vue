@@ -1,3 +1,4 @@
+<!-- Customer overview: balances, 30-day flow, accounts and recent activity. -->
 <script setup lang="ts">
 useSeoMeta({
   title: 'Overview | NeoBank demo',

@@ -1,3 +1,4 @@
+<!-- Inline SVG donut of spending by category. -->
 <script setup lang="ts">
 interface Slice {
   label: string

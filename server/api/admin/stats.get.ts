@@ -1,3 +1,4 @@
+// Bank-wide totals for the administrator overview.
 import { prisma } from '../../utils/prisma'
 import { requireRole } from '../../utils/auth'
 import { serializeBigInt } from '../../utils/serialize'

@@ -1,3 +1,4 @@
+// Updates personal details.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { parseOrThrow, profileUpdateSchema } from '../../utils/validation'

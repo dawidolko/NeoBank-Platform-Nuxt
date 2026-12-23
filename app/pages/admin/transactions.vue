@@ -1,3 +1,4 @@
+<!-- Administrator view of every transfer in the bank. -->
 <script setup lang="ts">
 const ledger = useLedger()
 useHead({ title: 'Transactions — Admin — NeoBank' })

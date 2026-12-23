@@ -1,3 +1,4 @@
+// Saves a recipient.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { beneficiarySchema, parseOrThrow } from '../../utils/validation'

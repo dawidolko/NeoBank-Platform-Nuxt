@@ -1,3 +1,4 @@
+// Runs due standing orders through the transfer engine.
 import { prisma } from '../utils/prisma'
 import { executeTransfer, TransferError } from './transfers'
 import { notify } from './notifications'

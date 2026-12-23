@@ -1,3 +1,4 @@
+// CSV export of the filtered history.
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'

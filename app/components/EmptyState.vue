@@ -1,3 +1,4 @@
+<!-- Placeholder for a list with nothing in it, with an optional action. -->
 <script setup lang="ts">
 withDefaults(
   defineProps<{

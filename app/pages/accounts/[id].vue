@@ -1,3 +1,4 @@
+<!-- One account: balance, cards, statement, top-up, rename and close. -->
 <script setup lang="ts">
 const route = useRoute()
 const router = useRouter()

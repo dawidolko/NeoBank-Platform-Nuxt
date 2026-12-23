@@ -1,3 +1,4 @@
+// The signed-in user, and signing in and out.
 export interface AuthUser {
   id: string
   email: string

@@ -1,3 +1,4 @@
+<!-- Scheduled payments: create, pause, resume and cancel. -->
 <script setup lang="ts">
 useSeoMeta({ title: 'Standing orders — NeoBank', robots: 'noindex' })
 

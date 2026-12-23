@@ -1,3 +1,4 @@
+<!-- Coloured label for account, card, transfer and user states. -->
 <script setup lang="ts">
 const props = defineProps<{ status: string }>()
 

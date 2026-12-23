@@ -1,3 +1,4 @@
+<!-- Administrator user management. -->
 <script setup lang="ts">
 useHead({ title: 'Users — Admin — NeoBank' })
 

@@ -1,3 +1,4 @@
+// Changes the role or status of a user.
 import { z } from 'zod'
 import { prisma } from '../../../utils/prisma'
 import { requireRole } from '../../../utils/auth'

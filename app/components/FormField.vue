@@ -1,3 +1,4 @@
+<!-- Label, control id and error message wiring for one form input. -->
 <script setup lang="ts">
 defineProps<{
   label: string

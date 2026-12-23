@@ -1,3 +1,4 @@
+<!-- Administrator view of the audit log. -->
 <script setup lang="ts">
 useHead({ title: 'Audit log — Admin — NeoBank' })
 

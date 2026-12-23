@@ -1,3 +1,4 @@
+<!-- Page controls for paged lists. -->
 <script setup lang="ts">
 const props = defineProps<{
   page: number

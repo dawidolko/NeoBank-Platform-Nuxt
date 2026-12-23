@@ -1,3 +1,4 @@
+<!-- Loading placeholder shown while data arrives. -->
 <script setup lang="ts">
 withDefaults(defineProps<{ rows?: number; height?: string }>(), {
   rows: 3,

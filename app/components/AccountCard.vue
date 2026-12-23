@@ -1,3 +1,4 @@
+<!-- One account drawn as a bank card with its balance and status. -->
 <script setup lang="ts">
 interface AccountLike {
   id: string

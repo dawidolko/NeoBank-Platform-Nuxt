@@ -1,3 +1,4 @@
+// Resolves the session cookie to a user on every API request.
 import { resolveSessionUser } from '../utils/auth'
 
 /**

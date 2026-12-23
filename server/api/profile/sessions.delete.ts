@@ -1,3 +1,4 @@
+// Signs out every other device.
 import { prisma } from '../../utils/prisma'
 import { requireUser, SESSION_COOKIE, hashSessionToken } from '../../utils/auth'
 import { recordAuditSafe } from '../../services/audit'

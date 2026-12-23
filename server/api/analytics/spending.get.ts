@@ -1,3 +1,4 @@
+// Spending figures for the insights page.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { parseOrThrow, spendingQuerySchema } from '../../utils/validation'

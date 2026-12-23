@@ -1,3 +1,4 @@
+// Stores and applies the chosen colour theme.
 export type ThemePreference = 'light' | 'dark' | 'system'
 
 const STORAGE_KEY = 'neobank-theme'

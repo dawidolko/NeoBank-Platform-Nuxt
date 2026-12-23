@@ -1,3 +1,4 @@
+<!-- Personal details, password and signed-in devices. -->
 <script setup lang="ts">
 useHead({ title: 'Profile — NeoBank' })
 

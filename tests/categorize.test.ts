@@ -1,3 +1,4 @@
+// Tests for spending categories.
 import { describe, expect, it } from 'vitest'
 import { CATEGORY_META, categorize } from '../server/utils/categorize'
 

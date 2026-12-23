@@ -1,3 +1,4 @@
+<!-- Page shown for 404 and other fatal errors. -->
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 

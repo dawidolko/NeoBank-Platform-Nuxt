@@ -1,3 +1,4 @@
+// Names the other side of a transfer the same way on every page.
 interface PartyAccount {
   iban?: string
   name?: string

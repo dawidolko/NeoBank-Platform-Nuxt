@@ -1,3 +1,4 @@
+<!-- Header bell with the unread count and the notification list. -->
 <script setup lang="ts">
 interface NotificationItem {
   id: string

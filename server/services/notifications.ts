@@ -1,3 +1,4 @@
+// Creates customer notifications and the low balance alert.
 import type { NotificationKind, Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 

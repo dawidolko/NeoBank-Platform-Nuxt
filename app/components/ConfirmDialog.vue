@@ -1,3 +1,4 @@
+<!-- Confirmation modal shown before destructive actions. -->
 <script setup lang="ts">
 withDefaults(
   defineProps<{

@@ -1,3 +1,4 @@
+// Zod schemas for every endpoint input.
 import { z } from 'zod'
 // Imported explicitly rather than relying on Nitro's auto-import: this module
 // is also loaded directly by the Vitest suites, which run outside Nitro.

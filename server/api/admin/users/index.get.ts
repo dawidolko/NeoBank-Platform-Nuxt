@@ -1,3 +1,4 @@
+// Paged user list for administrators.
 import type { Prisma } from '@prisma/client'
 import { paginate } from '../../../utils/pagination'
 import { prisma } from '../../../utils/prisma'

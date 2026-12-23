@@ -1,3 +1,4 @@
+// Turns a failed API call into a message and per-field errors.
 export interface ApiErrorShape {
   errors: Record<string, string>
   message: string

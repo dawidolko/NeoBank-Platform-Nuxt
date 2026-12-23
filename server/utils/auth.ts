@@ -1,3 +1,4 @@
+// Password hashing, sessions and role checks.
 import { randomBytes, createHash } from 'node:crypto'
 import argon2 from 'argon2'
 import type { H3Event } from 'h3'

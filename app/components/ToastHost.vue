@@ -1,3 +1,4 @@
+<!-- Renders the queue of toast messages. -->
 <script setup lang="ts">
 const { toasts, dismiss } = useToast()
 

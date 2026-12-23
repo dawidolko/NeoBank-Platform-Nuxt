@@ -1,3 +1,4 @@
+// Balances, money flow and recent activity for the dashboard.
 import { prisma } from '../utils/prisma'
 import { requireUser } from '../utils/auth'
 import { serializeBigInt } from '../utils/serialize'

@@ -1,3 +1,4 @@
+<!-- Switches between light, dark and system themes. -->
 <script setup lang="ts">
 const { preference, cycle } = useTheme()
 

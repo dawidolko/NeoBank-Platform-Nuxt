@@ -1,3 +1,4 @@
+// Paged, filtered transaction history.
 import type { Prisma } from '@prisma/client'
 import { paginate } from '../../utils/pagination'
 import { prisma } from '../../utils/prisma'

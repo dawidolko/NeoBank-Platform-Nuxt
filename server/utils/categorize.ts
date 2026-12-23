@@ -1,3 +1,4 @@
+// Assigns a spending category to a transfer from keyword rules.
 import type { Category, TransferType } from '@prisma/client'
 
 /**

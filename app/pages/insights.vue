@@ -1,3 +1,4 @@
+<!-- Spending by category and by month. -->
 <script setup lang="ts">
 useSeoMeta({ title: 'Insights — NeoBank', robots: 'noindex' })
 

@@ -1,3 +1,4 @@
+<!-- Filterable transaction history with CSV export. -->
 <script setup lang="ts">
 const ledger = useLedger()
 useHead({ title: 'Transactions — NeoBank' })

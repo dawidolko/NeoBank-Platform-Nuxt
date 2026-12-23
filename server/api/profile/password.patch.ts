@@ -1,3 +1,4 @@
+// Changes the password and ends other sessions.
 import { prisma } from '../../utils/prisma'
 import { hashPassword, requireUser, verifyPassword, SESSION_COOKIE, hashSessionToken } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'

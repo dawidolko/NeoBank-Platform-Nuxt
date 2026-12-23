@@ -1,3 +1,4 @@
+// Health check used by Docker and CI.
 import { prisma } from '../utils/prisma'
 
 /** Liveness + database readiness. Used by the container HEALTHCHECK. */

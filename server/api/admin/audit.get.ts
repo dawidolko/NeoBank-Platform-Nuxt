@@ -1,3 +1,4 @@
+// Paged audit log for administrators.
 import { paginate } from '../../utils/pagination'
 import { prisma } from '../../utils/prisma'
 import { requireRole } from '../../utils/auth'

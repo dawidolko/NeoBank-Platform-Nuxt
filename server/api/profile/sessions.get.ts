@@ -1,3 +1,4 @@
+// Lists signed-in devices.
 import { prisma } from '../../utils/prisma'
 import { requireUser, SESSION_COOKIE, hashSessionToken } from '../../utils/auth'
 

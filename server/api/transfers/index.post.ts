@@ -1,3 +1,4 @@
+// Sends a transfer.
 import { requireUser } from '../../utils/auth'
 import { parseOrThrow, transferSchema } from '../../utils/validation'
 import { parseAmountToCents } from '../../utils/money'

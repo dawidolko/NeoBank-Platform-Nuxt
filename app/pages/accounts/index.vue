@@ -1,3 +1,4 @@
+<!-- List of accounts with totals per currency, and opening a new one. -->
 <script setup lang="ts">
 useHead({ title: 'Accounts — NeoBank' })
 

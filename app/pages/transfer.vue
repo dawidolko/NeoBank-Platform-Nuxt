@@ -1,3 +1,4 @@
+<!-- Send money form. -->
 <script setup lang="ts">
 useHead({ title: 'Send money — NeoBank' })
 

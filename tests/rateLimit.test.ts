@@ -1,3 +1,4 @@
+// Tests for the rate limiter.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetRateLimits, clearRateLimit, enforceRateLimit } from '../server/utils/rateLimit'
 

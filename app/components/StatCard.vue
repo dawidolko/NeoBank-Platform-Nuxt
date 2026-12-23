@@ -1,3 +1,4 @@
+<!-- A single headline figure with its caption and icon. -->
 <script setup lang="ts">
 withDefaults(
   defineProps<{

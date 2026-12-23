@@ -1,3 +1,4 @@
+// Tests for money parsing and formatting.
 import { describe, expect, it } from 'vitest'
 import {
   centsToDecimalString,

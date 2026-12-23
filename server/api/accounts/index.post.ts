@@ -1,3 +1,4 @@
+// Opens a new account.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { accountCreateSchema, parseOrThrow } from '../../utils/validation'

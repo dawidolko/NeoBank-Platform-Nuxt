@@ -1,3 +1,4 @@
+<!-- Confirmation of one transfer, printable, with its ledger. -->
 <script setup lang="ts">
 const route = useRoute()
 const { money, signedMoney, dateTime, iban: formatIban } = useFormat()
