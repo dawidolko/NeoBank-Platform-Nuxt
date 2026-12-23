@@ -34,14 +34,14 @@ watch([search, status], () => { page.value = 1 })
         <p class="muted small">Bank-wide transfer ledger.</p>
       </div>
       <div class="row">
-        <select v-model="status" class="select status-filter">
+        <select v-model="status" class="select status-filter" aria-label="Filter by status">
           <option value="">All statuses</option>
           <option value="COMPLETED">Completed</option>
           <option value="PENDING">Pending</option>
           <option value="FAILED">Failed</option>
           <option value="REVERSED">Reversed</option>
         </select>
-        <input v-model.lazy="search" class="input search" placeholder="Reference, title or IBAN">
+        <input v-model.lazy="search" class="input search" aria-label="Search transfers" placeholder="Reference, title or IBAN">
       </div>
     </div>
 

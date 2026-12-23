@@ -90,7 +90,10 @@ const ICONS = {
   cursor: pointer;
   display: grid;
   place-items: center;
-  padding: var(--space-1);
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px 0;
+  padding: 0;
   border-radius: var(--radius-xs);
 }
 
