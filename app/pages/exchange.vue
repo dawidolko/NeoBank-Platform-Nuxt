@@ -83,7 +83,7 @@ const pln = (rate: string) => (Number(rate) / 1_000_000).toFixed(2)
           </FormField>
           <p class="result" aria-live="polite">
             You receive
-            <strong class="money total-rule">{{ preview === null ? '—' : money(preview, to?.currency) }}</strong>
+            <strong class="money total-rule">{{ preview === null ? 'Enter an amount' : money(preview, to?.currency) }}</strong>
           </p>
           <button class="btn btn-block" type="submit" :disabled="submitting || !preview">Exchange</button>
         </form>

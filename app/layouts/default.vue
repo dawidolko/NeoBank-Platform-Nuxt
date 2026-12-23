@@ -217,6 +217,6 @@ watch(() => route.fullPath, () => { moreOpen.value = false })
 }
 
 @media (max-width: 379px) {
-  .mobile-brand span { display: none; }
+  .mobile-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 </style>
