@@ -96,6 +96,8 @@ model User {
   phone        String?
   role         Role       @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
+  /// Order of the blocks on the overview and the hidden ones; null means the default order.
+  overviewLayout Json?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -291,6 +293,8 @@ model Card {
   dailyLimitCents      BigInt?
   /// Online-only card with no plastic.
   virtual              Boolean @default(false)
+  /// Name of the drawn design, from CARD_DESIGNS in shared/cardDesigns.ts.
+  design     String     @default("river")
   createdAt  DateTime   @default(now())
 
   account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)

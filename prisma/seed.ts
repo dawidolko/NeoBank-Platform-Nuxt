@@ -85,7 +85,7 @@ const SPEND_MERCHANTS = [
 ] as const
 
 const INCOME_SOURCES = [
-  'Salary — Softmind Sp. z o.o.',
+  'Salary, Softmind Sp. z o.o.',
   'Freelance invoice #2291',
   'Tax refund',
   'Interest payment',
@@ -305,8 +305,8 @@ async function main() {
     await prisma.card.createMany({
       data: [
         { accountId: mainAccount.id, last4: '4291', brand: 'Visa', type: 'DEBIT', expiryMonth: 8, expiryYear: 2029 },
-        { accountId: mainAccount.id, last4: '7715', brand: 'Mastercard', type: 'CREDIT', expiryMonth: 3, expiryYear: 2028 },
-        { accountId: eurAccount.id, last4: '9032', brand: 'Visa', type: 'DEBIT', expiryMonth: 11, expiryYear: 2027 },
+        { accountId: mainAccount.id, last4: '7715', brand: 'Mastercard', type: 'CREDIT', expiryMonth: 3, expiryYear: 2028, design: 'ink' },
+        { accountId: eurAccount.id, last4: '9032', brand: 'Visa', type: 'DEBIT', expiryMonth: 11, expiryYear: 2027, design: 'grid' },
       ],
     })
   }
@@ -539,14 +539,16 @@ async function main() {
     })
 
     for (let i = 0; i < randomInt(9, 16); i += 1) {
+      const amountCents = BigInt(randomInt(1_200, 38_000))
+      const title = pick(SPEND_MERCHANTS)
       planned.push({
         account: mainAccount,
-        amountCents: BigInt(randomInt(1_200, 38_000)),
-        title: pick(SPEND_MERCHANTS),
+        amountCents,
+        title,
         type: 'EXTERNAL',
         direction: 'DEBIT',
         bookedAt: dayIn(randomInt(1, 28), randomInt(8, 21)),
-        externalName: 'Card payment',
+        externalName: title,
       })
     }
 
@@ -563,14 +565,16 @@ async function main() {
     }
 
     if (random() > 0.5) {
+      const amountCents = BigInt(randomInt(2_000, 25_000))
+      const title = pick(['Booking.com', 'Ryanair', 'Airbnb', 'Lufthansa'])
       planned.push({
         account: eurAccount,
-        amountCents: BigInt(randomInt(2_000, 25_000)),
-        title: pick(['Booking.com', 'Ryanair', 'Airbnb', 'Lufthansa']),
+        amountCents,
+        title,
         type: 'EXTERNAL',
         direction: 'DEBIT',
         bookedAt: dayIn(randomInt(5, 25), randomInt(9, 19)),
-        externalName: 'Card payment',
+        externalName: title,
       })
     }
   }
