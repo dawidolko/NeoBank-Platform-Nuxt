@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0, 2026-12-24
 
 ### Added
 - Search in the transactions also finds the other person by name, an own account by name and an exact amount such as 229,88.
