@@ -95,15 +95,15 @@ function onKey(event: KeyboardEvent) {
 </template>
 
 <style scoped>
-.box { display: flex; min-height: var(--h-xl); border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--surface); }
+.box { display: flex; min-height: var(--h-xl); border: 1px solid var(--line-strong); background: var(--surface); }
 .box:hover { border-color: var(--ink-2); }
 .box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .box.invalid { border-color: var(--alert); }
-input { width: 100%; padding: 0 14px; border: 0; border-radius: inherit; background: none; }
+input { width: 100%; padding: 0 14px; border: 0; background: none; }
 input:focus { outline: none; }
 input::placeholder { color: var(--ink-3); opacity: 1; }
-.popup { position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: 6px; border-radius: var(--r-tile); background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); }
-.option { display: grid; padding: 8px 10px; border-radius: 8px; cursor: pointer; line-height: 1.35; }
+.popup { position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: 6px; background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); }
+.option { display: grid; padding: 8px 10px; cursor: pointer; line-height: 1.35; }
 .option.active { background: var(--fill); }
 .hint { color: var(--ink-2); font-size: var(--t-13); }
 .none { padding: 10px; color: var(--ink-2); font-size: var(--t-14); }

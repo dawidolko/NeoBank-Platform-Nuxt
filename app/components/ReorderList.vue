@@ -51,7 +51,7 @@ function drag(event: PointerEvent) {
 
 <style scoped>
 .list { display: grid; gap: 4px; }
-li { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 8px 4px 0; border-radius: var(--r-tile); background: var(--raised); }
+li { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 8px 4px 0; background: var(--raised); }
 .dragged { position: relative; z-index: 1; box-shadow: var(--shadow-2); }
 .grip { display: grid; place-items: center; width: 44px; height: 48px; color: var(--ink-3); cursor: grab; touch-action: none; }
 .dragged .grip { cursor: grabbing; }

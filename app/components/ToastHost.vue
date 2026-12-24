@@ -18,12 +18,12 @@ const { t } = useI18n()
 
 <style scoped>
 .host { position: fixed; right: 24px; bottom: 24px; z-index: var(--z-toast); display: grid; gap: 8px; width: min(380px, calc(100vw - 32px)); pointer-events: none; }
-.toast { display: flex; align-items: flex-start; gap: 11px; padding: 13px 8px 13px 15px; border-radius: 14px; background: #20262e; color: #fff; box-shadow: var(--shadow-3); font-size: var(--t-14); pointer-events: auto; }
+.toast { display: flex; align-items: flex-start; gap: 11px; padding: 13px 8px 13px 15px; background: var(--black); color: #fff; box-shadow: var(--shadow-3); font-size: var(--t-14); pointer-events: auto; }
 .mark { margin-top: 1px; color: #7fd6bd; }
 .error .mark { color: #ff9384; }
 .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .desc { color: #c6cdd5; }
-.x { display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 0; border-radius: 10px; color: #c6cdd5; }
+.x { display: grid; place-items: center; width: 44px; height: 44px; margin: -12px 0; color: #c6cdd5; }
 .x:hover { color: #fff; }
 .toast-enter-active, .toast-leave-active { transition: opacity var(--normal), transform var(--normal) var(--ease); }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(12px); }

@@ -227,7 +227,7 @@ Every public page also has a Polish address below `/pl`, for example `/pl/sprawd
 - **TypeScript**, strict mode across app, server and scripts
 - **Own control set** in `app/components/ui`: buttons, fields, selects, date picker, dialogs, menus and toasts with every state, in sizes 32, 36, 40 and 44; no UI framework
 - **Hand-written CSS tokens** for the light and the dark theme, tested for contrast
-- **Self-hosted font**: Instrument Sans, subset woff2 files in `public/fonts`, with its licence
+- **Self-hosted fonts**: Unbounded for titles and Instrument Sans for everything else, subset woff2 files in `public/fonts`, with their licences
 - **Inline SVG icon set** — no icon font, no third-party request
 - **Inline charts** in `app/components/chart`, drawn from the ledger with no chart library
 
@@ -466,7 +466,7 @@ NeoBank-Platform-Nuxt/
 ├── 📁 scripts/
 │   └── 🔎 verify-ledger.ts          # Standalone ledger reconciliation (npm run db:verify)
 ├── 📁 tests/                        # Vitest unit + integration suites
-├── 📁 public/                       # fonts, social pictures, screens, robots.txt
+├── 📁 public/                       # fonts, photos, social pictures, screens, robots.txt
 ├── 📁 docs/                         # Search plan, diagrams, screenshots and README images
 ├── 📁 .tools/docker/                # Dockerfile, Dockerfile.dev, compose stacks, entrypoint
 ├── ⚙️ nuxt.config.ts                # Nuxt configuration

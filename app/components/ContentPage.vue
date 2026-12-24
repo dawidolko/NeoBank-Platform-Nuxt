@@ -60,43 +60,51 @@ const headings = content.blocks.flatMap((block) => ('h2' in block ? [{ id: slug(
 </template>
 
 <style scoped>
-.wrap { max-width: 1200px; margin: 0 auto; padding: 20px 24px 80px; }
-.intro { max-width: 780px; }
+.wrap { max-width: var(--page); margin: 0 auto; padding: 20px 24px 80px; }
+.intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 32px; align-items: end; }
+.crumbs { grid-column: 1 / -1; }
 .crumbs { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink-2); font-size: var(--t-14); }
 .crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
-h1 { margin-top: 12px; font-size: clamp(2rem, 1.3rem + 2.6vw, 3rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; }
-.lead { margin-top: 16px; color: var(--ink-2); font-size: 1.1875rem; line-height: 1.5; }
+h1 { margin-top: 12px; font-size: clamp(1.75rem, 1.05rem + 2.7vw, 3.125rem); letter-spacing: -0.055em; line-height: 1.02; }
+.lead { margin-top: 12px; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.5; }
 .tool { margin-top: 32px; }
 .body { display: grid; grid-template-columns: minmax(0, 720px) 240px; justify-content: space-between; gap: 64px; margin-top: 24px; }
 .toc { position: sticky; top: 100px; order: 2; align-self: start; margin-top: 44px; font-size: var(--t-14); }
 .toc a { display: block; padding: 6px 0; color: var(--ink-2); line-height: 1.35; }
 .prose { min-width: 0; font-size: 1.0625rem; line-height: 1.65; }
-.prose h2 { margin: 44px 0 12px; font-size: var(--t-24); letter-spacing: -0.02em; scroll-margin-top: 88px; }
+.prose h2, .next h2 { font-family: var(--display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.05em; word-spacing: 0.08em; line-height: 1.12; }
+.prose h2 { margin: 48px 0 12px; scroll-margin-top: 88px; }
 .prose h3 { margin: 28px 0 8px; font-size: 1.1875rem; }
 .prose p, .prose ul, .prose ol, .prose pre, .prose figure, .prose .table-scroll { margin: 14px 0; }
 .prose :deep(a) { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); text-underline-offset: 3px; }
 .dots li { position: relative; padding-left: 22px; }
-.dots li::before { position: absolute; top: 0.72em; left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); content: ''; }
+.dots li::before { position: absolute; top: 0.72em; left: 4px; width: 6px; height: 6px; background: var(--ink); content: ''; }
 .steps { padding-left: 24px; list-style: decimal; }
 .steps li::marker { color: var(--brand-ink); font-weight: 600; }
 .dots li + li, .steps li + li { margin-top: 8px; }
-.note { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--brand-tint); font-size: var(--t-15); line-height: 1.5; }
+.note { display: flex; gap: 12px; padding: 14px 16px; background: var(--fill); font-size: var(--t-15); line-height: 1.5; }
 .note svg { margin-top: 1px; color: var(--brand-ink); }
 .prose :deep(code) { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.875em; }
-.prose :not(pre) > :deep(code) { padding: 2px 5px; border-radius: 5px; background: var(--fill); }
-pre { padding: 16px 18px; overflow-x: auto; border-radius: var(--r-tile); background: var(--ground); line-height: 1.55; }
+.prose :not(pre) > :deep(code) { padding: 2px 5px; background: var(--fill); }
+pre { padding: 16px 18px; overflow-x: auto; background: var(--ground); line-height: 1.55; }
 caption { padding-bottom: 8px; color: var(--ink-2); font-size: var(--t-14); text-align: left; }
 .table { font-size: var(--t-15); line-height: 1.45; }
 figcaption { margin-top: 8px; color: var(--ink-2); font-size: var(--t-14); }
-.act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 48px; padding: 24px; border-radius: 20px; background: var(--brand-tint); }
-.act h2 { margin: 0; font-size: var(--t-20); }
+.act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 48px; padding: 24px; background: var(--black); color: var(--on-black); }
+.act .btn { background: var(--green-on-black); color: var(--on-black); }
+.act .btn:hover { background: #007557; }
+.act .btn:focus-visible { outline-color: var(--on-black); }
+.act h2 { margin: 0; font-size: 1.1875rem; }
 .act p { max-width: 42ch; margin: 4px 0 0; font-size: var(--t-15); line-height: 1.45; }
-.next { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--line); }
-.next h2 { font-size: var(--t-20); }
-.next ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 12px -14px 0; }
-.next a { display: grid; gap: 2px; padding: 14px; border-radius: var(--r-tile); color: var(--ink); text-decoration: none; }
-.next a:hover { background: var(--ground); }
+.next { margin-top: 64px; padding-top: 28px; border-top: 2px solid var(--ink); }
+.next ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 16px; border: 1px solid var(--line); }
+.next li + li { border-left: 1px solid var(--line); }
+.next a { display: grid; gap: 2px; height: 100%; padding: 16px; color: var(--ink); text-decoration: none; }
+.next a:hover { background: var(--ink); color: var(--ground); }
+.next a:hover .muted { color: inherit; }
 .next .muted { font-size: var(--t-14); }
 @media (max-width: 1000px) { .body { grid-template-columns: minmax(0, 720px); } .toc { display: none; } }
-@media (max-width: 480px) { .wrap { padding: 8px 16px 56px; } .lead { font-size: var(--t-17); } .prose { font-size: 1rem; } .prose h2 { font-size: 1.375rem; } .table { font-size: var(--t-14); } .table :is(th, td) { padding-right: 8px; white-space: normal; } .table :is(th, td):last-child { padding-right: 0; } .table .right { white-space: nowrap; } .table thead .right { white-space: normal; } }
+@media (max-width: 900px) { .intro { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) { .next li + li { border-top: 1px solid var(--line); border-left: 0; } .next ul { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .wrap { padding: 8px 16px 56px; } .lead { font-size: var(--t-17); } .prose { font-size: 1rem; } .prose h2 { font-size: 1.1875rem; } .table { font-size: var(--t-14); } .table :is(th, td) { padding-right: 8px; white-space: normal; } .table :is(th, td):last-child { padding-right: 0; } .table .right { white-space: nowrap; } .table thead .right { white-space: normal; } }
 </style>

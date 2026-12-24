@@ -171,7 +171,7 @@ const used = computed(() => (card.value?.dailyLimitCents ? Number((BigInt(card.v
 .layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 40px; align-items: start; }
 .left { display: grid; gap: 16px; }
 .picker { display: grid; gap: 4px; margin-top: 8px; }
-.pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px; border-radius: var(--r-tile); }
+.pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px; }
 .pick:hover { background: var(--fill); }
 .pick.on { background: var(--surface); }
 .text { display: grid; flex: 1; min-width: 0; }
@@ -183,7 +183,6 @@ const used = computed(() => (card.value?.dailyLimitCents ? Number((BigInt(card.v
 .designs legend { margin-bottom: 8px; padding: 0; font-size: var(--t-14); font-weight: 500; }
 .designs label { position: relative; display: grid; gap: 8px; font-size: var(--t-14); font-weight: 500; text-align: center; cursor: pointer; }
 .designs input { position: absolute; opacity: 0; }
-.designs .bank-card { border-radius: 10px; }
 .designs .on .bank-card { box-shadow: 0 0 0 3px var(--raised), 0 0 0 5px var(--brand); }
 .designs label:has(:focus-visible) .bank-card { outline: 2px solid var(--ink); outline-offset: 6px; }
 .designs .on { color: var(--brand-ink); font-weight: 600; }

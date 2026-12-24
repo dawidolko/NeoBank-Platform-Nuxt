@@ -104,7 +104,7 @@ export default defineNuxtConfig({
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'theme-color', content: '#ffffff', media: '(prefers-color-scheme: light)' },
-        { name: 'theme-color', content: '#15181c', media: '(prefers-color-scheme: dark)' },
+        { name: 'theme-color', content: '#161919', media: '(prefers-color-scheme: dark)' },
         { name: 'referrer', content: 'strict-origin-when-cross-origin' },
       ],
       link: [
@@ -118,6 +118,7 @@ export default defineNuxtConfig({
           type: 'font/woff2',
           crossorigin: 'anonymous',
         },
+        { rel: 'preload', href: '/fonts/unbounded-latin.woff2', as: 'font', type: 'font/woff2', crossorigin: 'anonymous' },
       ],
       script: [
         {
@@ -126,7 +127,7 @@ export default defineNuxtConfig({
           innerHTML: `(()=>{try{var t=localStorage.getItem('neobank-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`,
           tagPosition: 'head',
         },
-        { src: '/a11y/a11y-panel.js', defer: true, 'data-accent': '#00584c' },
+        { src: '/a11y/a11y-panel.js', defer: true, 'data-accent': '#007557' },
       ],
     },
   },

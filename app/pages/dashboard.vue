@@ -103,10 +103,10 @@ async function save() {
 
     <NuxtLink v-if="waiting" to="/requests" class="waiting"><AppIcon name="arrow-down-left" :size="20" /><span>{{ t('overview.waiting', { n: waiting }) }}</span><AppIcon name="chevron-right" :size="18" /></NuxtLink>
 
-    <section class="panel total" :aria-label="t('overview.total')">
+    <section class="total" :aria-label="t('overview.total')">
       <div class="figures">
         <p class="muted">{{ t('overview.totalIn', { currency }) }}</p>
-        <p class="amount num">{{ money(summary?.balancesByCurrency[currency] ?? 0, currency) }}</p>
+        <p class="amount display">{{ money(summary?.balancesByCurrency[currency] ?? 0, currency) }}</p>
         <p class="small muted num">{{ t('overview.change', { amount: signedMoney(change, currency) }) }}</p>
         <ul v-if="others.length" class="others"><li v-for="[code, cents] in others" :key="code" class="num">{{ money(cents, code) }}</li></ul>
         <dl v-if="flow" class="flow">
@@ -120,7 +120,7 @@ async function save() {
         </div>
       </div>
       <EmptyState v-if="untouched" icon="wallet" :title="t('overview.start')" :text="t('overview.startText')"><UiButton :to="`/accounts/${accounts[0]!.id}?top=1`" variant="secondary" size="xl" icon="plus">{{ t('account.top') }}</UiButton></EmptyState>
-      <ChartLineChart v-else-if="trend.length > 1" :points="trend" :label="t('overview.chart')" :axis="(value) => moneyShort(Math.round(value * 100), currency)" :height="248" class="trend" />
+      <ChartLineChart v-else-if="trend.length > 1" :points="trend" :label="t('overview.chart')" :axis="(value) => moneyShort(Math.round(value * 100), currency)" :height="232" class="trend" />
     </section>
 
     <div class="blocks">
@@ -194,21 +194,21 @@ async function save() {
 </template>
 
 <style scoped>
-.waiting { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-radius: var(--r-tile); background: var(--brand-tint); color: var(--brand-ink); font-weight: 600; }
+.waiting { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; background: var(--brand); color: var(--on-brand); font-weight: 600; }
 .waiting span { flex: 1; }
-.waiting:hover { background: var(--brand-tint-hover); text-decoration: none; }
-.total { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 36px; align-items: center; padding: 28px; }
-.amount { font-size: var(--t-40); font-weight: 600; letter-spacing: -0.035em; line-height: 1.15; }
+.waiting:hover { background: var(--brand-hover); text-decoration: none; }
+.total { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 40px; align-items: center; padding: 24px 24px 20px; border-top: 2px solid var(--ink); background: var(--surface); }
+.amount { margin: 6px 0 8px; font-size: 2.375rem; white-space: nowrap; }
 .others { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; font-weight: 500; }
 .flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
 .flow dt { color: var(--ink-2); font-size: var(--t-13); }
 .flow dd { font-weight: 600; }
 .quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .quick > * { flex: 1 1 auto; padding-inline: 14px; }
-.blocks { columns: 2; column-gap: 24px; margin-bottom: -24px; }
-.block { margin-bottom: 24px; break-inside: avoid; }
+.blocks { columns: 2; column-gap: 16px; margin-bottom: -16px; }
+.block { margin-bottom: 16px; break-inside: avoid; }
 .rows { margin-inline: -10px; }
-.row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; border-radius: var(--r-tile); color: var(--ink); text-decoration: none; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; color: var(--ink); text-decoration: none; }
 a.row:hover { background: var(--ground); }
 .text { display: grid; flex: 1; min-width: 0; }
 .note { margin: -6px 0 6px; }
@@ -217,9 +217,8 @@ a.row:hover { background: var(--ground); }
 @media (max-width: 1080px) { .total { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 760px) {
   .blocks { columns: 1; }
-  .block { margin-bottom: 20px; }
-  .total { padding: 18px 16px; }
-  .amount { font-size: 2.125rem; }
+  .total { padding: 16px; }
+  .amount { font-size: clamp(1.625rem, 8.4vw, 2.125rem); }
   .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quick > :first-child { grid-column: 1 / -1; }
 }

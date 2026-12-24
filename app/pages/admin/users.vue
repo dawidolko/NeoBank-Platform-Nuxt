@@ -85,7 +85,7 @@ async function apply() {
 .text { display: grid; flex: 1; min-width: 0; }
 .tags { display: flex; gap: 6px; }
 .held { max-width: 320px; font-weight: 500; text-align: right; white-space: normal; }
-.dots { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-control); color: var(--ink-2); }
+.dots { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink-2); }
 button.dots:hover { background: var(--fill); }
 @media (max-width: 760px) { .list li { flex-wrap: wrap; } .text { flex-basis: 50%; } .held { order: 5; width: 100%; max-width: none; padding-left: 56px; text-align: left; } .tags { order: 6; padding-left: 56px; } }
 </style>

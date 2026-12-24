@@ -11,8 +11,8 @@ defineProps<{ value: number; label: string; tone?: 'brand' | 'alert'; mark?: num
 </template>
 
 <style scoped>
-.meter { position: relative; height: 8px; border-radius: 4px; background: var(--fill); }
-.bar { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--brand); transition: width var(--slow) var(--ease); }
+.meter { position: relative; height: 8px; background: var(--fill); }
+.bar { display: block; height: 100%; min-width: 4px; background: var(--brand); transition: width var(--slow) var(--ease); }
 .alert { background: var(--alert); }
-.mark { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--ink-3); }
+.mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-3); }
 </style>

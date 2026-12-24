@@ -67,7 +67,7 @@ function whole(offset: number) {
 .paper { padding: 28px; }
 .paper-head { display: flex; justify-content: space-between; gap: 16px; }
 .number { font-variant-numeric: tabular-nums; }
-.sums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0 12px; padding: 16px; border-radius: var(--r-tile); background: var(--ground); }
+.sums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0 12px; padding: 16px; background: var(--ground); }
 .sums dt { color: var(--ink-2); font-size: var(--t-12); }
 .sums dd { font-weight: 600; }
 .ref { display: block; color: var(--ink-2); font-size: var(--t-12); font-weight: 400; }

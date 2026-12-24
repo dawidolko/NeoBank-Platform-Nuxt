@@ -46,13 +46,13 @@ async function opened(toggle: (event: MouseEvent) => void, event: MouseEvent) {
 </template>
 
 <style scoped>
-.bell { position: relative; display: grid; place-items: center; width: var(--h-lg); height: var(--h-lg); border-radius: var(--r-control); color: var(--ink-2); }
+.bell { position: relative; display: grid; place-items: center; width: var(--h-lg); height: var(--h-lg); color: var(--ink); }
 .bell:hover { background: var(--fill); color: var(--ink); }
-.count { position: absolute; top: 3px; right: 2px; min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--alert); color: var(--on-alert); font-size: 0.6875rem; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+.count { position: absolute; top: 3px; right: 2px; min-width: 17px; padding: 0 4px; background: var(--alert); color: var(--on-alert); font-size: 0.6875rem; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
 .title { padding: 8px 10px 6px; font-weight: 600; }
-.notice { display: flex; gap: 12px; padding: 10px; border-radius: 10px; color: var(--ink); font-size: var(--t-14); line-height: 1.4; text-decoration: none; }
+.notice { display: flex; gap: 12px; padding: 10px; color: var(--ink); font-size: var(--t-14); line-height: 1.4; text-decoration: none; }
 a.notice:hover, a.notice:focus-visible { background: var(--fill); outline-offset: -2px; }
-.icon { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--fill); color: var(--ink-2); }
+.icon { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; background: var(--fill); color: var(--ink-2); }
 .fresh .icon { background: var(--brand-tint); color: var(--brand-ink); }
 .icon.warn { background: var(--alert-tint); color: var(--alert); }
 .text { display: grid; min-width: 0; overflow-wrap: anywhere; }

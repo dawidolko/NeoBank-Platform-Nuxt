@@ -41,7 +41,7 @@ const ordinary = computed(() => isBankingDay(form.day))
 <style scoped>
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .keep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.result { display: grid; align-content: center; gap: 4px; padding: 24px; border-radius: var(--r-tile); background: var(--brand-tint); }
+.result { display: grid; align-content: center; gap: 4px; padding: 24px; background: var(--brand-tint); }
 .result .muted { color: var(--ink-2); }
 .when { font-size: var(--t-20); font-weight: 600; }
 .when::first-letter { text-transform: uppercase; }

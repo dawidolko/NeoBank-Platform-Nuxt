@@ -115,5 +115,13 @@ async function set(order: Order, status: 'ACTIVE' | 'PAUSED' | 'CANCELLED') {
 .amount { font-weight: 600; }
 .failed { color: var(--alert); }
 .buttons { display: flex; gap: 4px; min-width: 156px; justify-content: flex-end; }
-@media (max-width: 640px) { .list li { flex-wrap: wrap; align-items: flex-start; } .buttons { width: 100%; justify-content: flex-start; padding-left: 58px; } }
+@media (max-width: 640px) {
+  .list li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0 14px; align-items: start; }
+  .list .mark { grid-row: 1 / 5; }
+  .text { display: contents; }
+  .text > :first-child, .amount { grid-row: 1; }
+  .amount { grid-column: 3; }
+  .text > .small, .buttons { grid-column: 2 / -1; }
+  .buttons { justify-content: flex-start; margin-top: 10px; }
+}
 </style>

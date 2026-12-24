@@ -22,12 +22,12 @@ const top = computed(() => Math.max(1, ...props.rows.flatMap((row) => [row.value
 
 <style scoped>
 .bars { display: grid; gap: 4px; margin-inline: -10px; }
-.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 10px; border-radius: var(--r-tile); color: var(--ink); text-decoration: none; }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 10px; color: var(--ink); text-decoration: none; }
 a.row:hover { background: var(--ground); }
 .bar-icon { color: var(--ink-2); }
 .name { font-weight: 500; }
-.track { position: relative; grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--fill); }
-.bar { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: var(--brand); }
-.before { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--surface); }
+.track { position: relative; grid-column: 1 / -1; height: 8px; background: var(--fill); }
+.bar { display: block; height: 100%; min-width: 3px; background: var(--brand); }
+.before { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--surface); }
 .note { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--t-13); }
 </style>

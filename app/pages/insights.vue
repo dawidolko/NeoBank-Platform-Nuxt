@@ -30,7 +30,7 @@ const columns = computed(() => (data.value?.months ?? []).map((row, index) => ({
 })))
 const rows = computed(() => (data.value?.categories ?? []).map((row) => ({
   key: row.category, label: category(row.category), icon: CATEGORY_ICONS[row.category], value: Number(row.amountCents), previous: Number(row.previousCents), text: money(row.amountCents, data.value!.currency),
-  note: `${percent(row.share)}, ${tn('insights.payments', row.count)}`, to: `/transactions?category=${row.category}&from=${data.value!.from}`,
+  note: `${row.share && row.share < 0.005 ? '<1%' : percent(row.share)}, ${tn('insights.payments', row.count)}`, to: `/transactions?category=${row.category}&from=${data.value!.from}`,
 })))
 </script>
 
@@ -46,7 +46,7 @@ const rows = computed(() => (data.value?.categories ?? []).map((row) => ({
     <FormAlert v-if="error" :text="t('error.generic')" />
 
     <section v-if="data && rows.length" class="panel top" :class="{ waiting: pending }">
-      <div><p class="muted">{{ t('insights.total', { date: date(data.from) }) }}</p><p class="amount num">{{ money(data.totalCents, data.currency) }}</p><p v-if="change" class="small">{{ change }}</p></div>
+      <div><p class="muted">{{ t('insights.total', { date: date(data.from) }) }}</p><p class="amount display">{{ money(data.totalCents, data.currency) }}</p><p v-if="change" class="small">{{ change }}</p></div>
       <div><p class="muted">{{ t('insights.average') }}</p><p class="amount second num">{{ money(average, data.currency) }}</p></div>
     </section>
 
@@ -72,10 +72,11 @@ const rows = computed(() => (data.value?.categories ?? []).map((row) => ({
 .currency { width: 104px; }
 .top { display: flex; flex-wrap: wrap; gap: 16px 64px; }
 .amount { font-size: var(--t-30); font-weight: 600; letter-spacing: -0.03em; line-height: 1.25; }
+.amount.display { font-size: 1.75rem; letter-spacing: -0.06em; }
 .second { font-weight: 500; }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .note { display: flex; align-items: center; gap: 8px; margin: -6px 0 4px; }
-.key { width: 2px; height: 14px; border-radius: 1px; background: var(--ink); }
+.key { width: 2px; height: 14px; background: var(--ink); }
 .waiting { opacity: 0.6; }
 @media (max-width: 960px) { .two { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 @media (max-width: 480px) { .actions { width: 100%; } .actions > .seg { flex: 1; } }

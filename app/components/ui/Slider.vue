@@ -31,7 +31,7 @@ input[type='range']::-webkit-slider-thumb { width: 22px; height: 22px; margin-to
 input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border: 3px solid var(--surface); border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 input[type='range']:focus-visible { outline: none; }
 input[type='range']:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--brand); outline-offset: 3px; }
-.value { display: flex; align-items: center; min-height: var(--h-xl); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--surface); }
+.value { display: flex; align-items: center; min-height: var(--h-xl); padding: 0 12px; border: 1px solid var(--line-strong); background: var(--surface); }
 .value:focus-within { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .value input { width: 6ch; border: 0; background: none; text-align: right; }
 .value input:focus { outline: none; }

@@ -24,9 +24,9 @@ const name = useId()
 .set { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: 6px; padding: 0; font-size: var(--t-14); font-weight: 500; }
 .grid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--s-2); }
-.tile { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: var(--r-tile); background: var(--fill); cursor: pointer; transition: background-color var(--fast); }
-.tile:hover { background: var(--fill-hover); }
-.tile.on { background: var(--brand-tint); box-shadow: inset 0 0 0 2px var(--brand); }
+.tile { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line-strong); cursor: pointer; transition: background-color var(--fast); }
+.tile:hover { background: var(--fill); }
+.tile.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .tile:has(:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 input { position: absolute; opacity: 0; }
 .text { display: grid; min-width: 0; line-height: 1.3; }

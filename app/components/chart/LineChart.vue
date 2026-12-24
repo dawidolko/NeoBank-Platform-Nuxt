@@ -1,4 +1,7 @@
-<!-- One line over time with a reading line under the pointer. Arrow keys move the reading line too. -->
+<!--
+  One line over time with a reading line under the pointer. Arrow keys move the reading line too.
+  The line goes in steps, not slopes: a balance stays the same until something is booked.
+-->
 <script setup lang="ts">
 const props = withDefaults(defineProps<{ points: Array<{ label: string; value: number; text: string }>; label: string; axis: (value: number) => string; height?: number }>(), { height: 200 })
 
@@ -21,7 +24,7 @@ const scale = computed(() => {
 
 const x = (index: number) => (props.points.length > 1 ? (index / (props.points.length - 1)) * 100 : 50)
 const y = (value: number) => 100 - ((value - scale.value.from) / (scale.value.to - scale.value.from)) * 100
-const line = computed(() => props.points.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(2)} ${y(point.value).toFixed(2)}`).join(' '))
+const line = computed(() => props.points.map((point, index) => `${index ? `H${x(index).toFixed(2)} V` : `M${x(index).toFixed(2)} `}${y(point.value).toFixed(2)}`).join(' '))
 const dates = computed(() => {
   const last = props.points.length - 1
 
@@ -77,7 +80,7 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible
 .area { fill: var(--brand); opacity: 0.07; }
 .cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
 .dot { position: absolute; width: 10px; height: 10px; margin: -5px; border: 2px solid var(--surface); border-radius: 50%; background: var(--brand); }
-.tip { position: absolute; bottom: calc(100% - 4px); z-index: 2; display: grid; justify-items: center; padding: 5px 10px; border-radius: 9px; background: var(--ink); color: var(--ground); font-size: var(--t-12); line-height: 1.35; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+.tip { position: absolute; bottom: calc(100% - 4px); z-index: 2; display: grid; justify-items: center; padding: 5px 10px; background: var(--ink); color: var(--ground); font-size: var(--t-12); line-height: 1.35; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
 .tip strong { font-size: var(--t-13); }
 .dates { position: relative; grid-column: 2; }
 .dates span { position: absolute; bottom: 0; color: var(--ink-2); font-size: var(--t-12); white-space: nowrap; transform: translateX(-50%); }

@@ -216,10 +216,14 @@ have a table view; there is no chart library.
 Hand-written CSS in `app/assets/css/main.css` — no Tailwind, no UI framework.
 
 - **Use the tokens.** `var(--brand)`, `var(--s-4)`, `var(--t-14)`,
-  `var(--r-control)`, `var(--normal)` — never raw hex, px or ms. Spacing is a 4px
+  `var(--display)`, `var(--normal)` — never raw hex, px or ms. Spacing is a 4px
   scale and type is a named scale; ad-hoc values like `13px` or `0.87rem` drift.
 - **Weights are 400/500/600/700 only** . Intermediate values like
   650 silently round unless the variable font happens to load.
+- **The look**: black and near-white with one green, square corners, sheets with a
+  2px rule on top. Only things that are round in life stay round: the bank card,
+  switch, slider, spinner. Unbounded is for titles and the one main amount of a
+  screen (`.display`); everything else is Instrument Sans.
 - Both themes plus a manual `[data-theme]` override are defined; a hard-coded
   colour breaks at least one of them.
 - **Use the existing controls** in `app/components/ui/` (`<UiButton>`,

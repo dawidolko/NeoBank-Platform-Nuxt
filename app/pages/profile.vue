@@ -109,18 +109,17 @@ function device(agent: string | null) {
 </template>
 
 <style scoped>
-.sheet { display: grid; gap: 24px; max-width: 760px; }
+.sheet { display: grid; gap: 16px; max-width: 760px; }
 .sheet h2 { margin-bottom: 14px; }
 .panel-head h2 { margin: 0; }
 .head { display: flex; align-items: center; gap: 16px; }
-.face { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--brand-tint); color: var(--brand-ink); font-size: var(--t-20); font-weight: 600; }
+.face { display: grid; place-items: center; width: 60px; height: 60px; background: var(--ink); color: var(--ground); font-size: var(--t-20); font-weight: 600; }
 .name { font-size: var(--t-17); }
 .look { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .devices li { display: flex; align-items: center; gap: 12px; min-height: 64px; }
 .devices li + li { border-top: 1px solid var(--line); }
-.disc { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink-2); }
+.disc { display: grid; place-items: center; width: 40px; height: 40px; background: var(--fill); color: var(--ink-2); }
 .text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .this { color: var(--brand-ink); font-size: var(--t-13); font-weight: 600; }
 .form-2 > .form { gap: 6px; }
-@media (max-width: 640px) { .sheet { gap: 16px; } }
 </style>

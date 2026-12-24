@@ -95,7 +95,7 @@ async function copy() {
       <div class="stack">
         <section class="panel">
           <p class="muted">{{ t('account.balance') }}</p>
-          <p class="amount num">{{ money(account.balanceCents, account.currency) }}</p>
+          <p class="amount display">{{ money(account.balanceCents, account.currency) }}</p>
           <p v-if="BigInt(account.overdraftCents) > 0n" class="small muted">{{ t('account.overdraft', { amount: money(account.overdraftCents, account.currency) }) }}</p>
           <button type="button" class="link-button proof" @click="prove">{{ t('account.proof') }}</button>
           <dl class="facts">
@@ -156,7 +156,7 @@ async function copy() {
 .back { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; color: var(--ink-2); font-size: var(--t-14); font-weight: 500; }
 .state { margin-left: 8px; }
 .flush { margin-inline: -10px; }
-.amount { font-size: var(--t-30); font-weight: 600; letter-spacing: -0.03em; line-height: 1.25; }
+.amount { font-size: 1.625rem; line-height: 1.25; }
 .proof { min-height: 32px; font-size: var(--t-14); }
 .facts { margin: 8px 0 14px; }
 .number { flex-wrap: wrap; }

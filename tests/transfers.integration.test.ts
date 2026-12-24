@@ -150,7 +150,8 @@ suite('ledger integrity', () => {
   })
 
   it('rolls back completely on failure — no orphan transfer rows', async () => {
-    const before = await prisma.transfer.count()
+    const mine = { where: { sourceAccountId: accountA } }
+    const before = await prisma.transfer.count(mine)
 
     await expect(
       executeTransfer({
@@ -162,7 +163,7 @@ suite('ledger integrity', () => {
       }),
     ).rejects.toThrow()
 
-    expect(await prisma.transfer.count()).toBe(before)
+    expect(await prisma.transfer.count(mine)).toBe(before)
   })
 
   it('rejects a transfer from an account the caller does not own', async () => {

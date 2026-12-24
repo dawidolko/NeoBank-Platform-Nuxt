@@ -38,6 +38,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.notice { position: fixed; left: 50%; bottom: 24px; z-index: var(--z-toast); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); font-size: var(--t-14); font-weight: 500; transform: translateX(-50%); }
+.notice { position: fixed; left: 50%; bottom: 24px; z-index: var(--z-toast); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); font-size: var(--t-14); font-weight: 500; transform: translateX(-50%); }
 @media (max-width: 900px) { .notice { bottom: calc(84px + env(safe-area-inset-bottom)); } }
 </style>

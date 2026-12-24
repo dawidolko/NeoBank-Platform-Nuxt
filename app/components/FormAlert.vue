@@ -10,7 +10,7 @@ defineProps<{ text?: string; tone?: 'error' | 'info' }>()
 </template>
 
 <style scoped>
-.alert { display: flex; gap: 10px; padding: 11px 14px; border-radius: var(--r-tile); font-size: var(--t-14); }
+.alert { display: flex; gap: 10px; padding: 11px 14px; font-size: var(--t-14); }
 .alert svg { margin-top: 1.5px; }
 .error { background: var(--alert-tint); color: var(--alert); font-weight: 500; }
 .info { background: var(--fill); color: var(--ink-2); }

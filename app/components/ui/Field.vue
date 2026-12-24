@@ -1,6 +1,6 @@
 <!-- Label, hint and error around one control; the control picks up the wiring by itself. -->
 <script setup lang="ts">
-const props = defineProps<{ label: string; error?: string; hint?: string; optional?: boolean; hideLabel?: boolean }>()
+const props = defineProps<{ label: string; error?: string; hint?: string; good?: boolean; optional?: boolean; hideLabel?: boolean }>()
 
 const { t, ts } = useI18n()
 const id = useId()
@@ -22,7 +22,7 @@ provide(fieldKey, {
     <p v-if="message" :id="`${id}-error`" class="note error" role="alert">
       <AppIcon name="alert-circle" :size="14" />{{ message }}
     </p>
-    <p v-else-if="hint" :id="`${id}-hint`" class="note">{{ hint }}</p>
+    <p v-else-if="hint" :id="`${id}-hint`" class="note" :class="{ good }"><AppIcon v-if="good" name="check" :size="14" />{{ hint }}</p>
   </div>
 </template>
 
@@ -33,4 +33,5 @@ provide(fieldKey, {
 .note { display: flex; gap: 5px; color: var(--ink-2); font-size: var(--t-13); line-height: 1.4; }
 .note :deep(svg) { margin-top: 2px; }
 .error { color: var(--alert); }
+.good { color: var(--brand-ink); font-weight: 600; }
 </style>

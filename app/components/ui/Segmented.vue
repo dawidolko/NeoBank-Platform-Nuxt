@@ -14,12 +14,13 @@ const name = useId()
 </template>
 
 <style scoped>
-.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-control); background: var(--fill); }
+.seg { display: inline-flex; border: 1px solid var(--line-strong); }
 .block { display: flex; }
 .block label { flex: 1; }
-label { position: relative; display: grid; place-items: center; min-height: calc(var(--h-lg) - 6px); padding: 0 12px; border-radius: 7px; color: var(--ink-2); font-size: var(--t-14); font-weight: 500; white-space: nowrap; cursor: pointer; }
+label { position: relative; display: grid; place-items: center; min-height: calc(var(--h-lg) - 2px); padding: 0 12px; color: var(--ink-2); font-size: var(--t-14); font-weight: 500; white-space: nowrap; cursor: pointer; }
 label:hover { color: var(--ink); }
-label.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-1); }
+label + label { border-left: 1px solid var(--line-strong); }
+label.on { background: var(--ink); color: var(--ground); font-weight: 600; }
 label:has(:focus-visible) { outline: 2px solid var(--brand); }
 input { position: absolute; opacity: 0; }
 </style>

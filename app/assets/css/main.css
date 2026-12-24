@@ -1,6 +1,8 @@
 /*
  * NeoBank design system: fonts, tokens, base elements and the few shared classes.
  * Controls live in app/components/ui; pages only arrange them.
+ * The look: white sheets on a cool near-white, black structure, one green, square corners, Unbounded for titles and
+ * the one amount that matters on a screen, Instrument Sans for everything that is read.
  * Fonts are served from public/fonts, so the app makes no third-party request.
  */
 @font-face {
@@ -21,6 +23,24 @@
   unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
 }
 
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('/fonts/unbounded-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2013-2014, U+2018-201E, U+2026, U+20AC, U+2191, U+2193, U+2212;
+}
+
+@font-face {
+  font-family: 'Unbounded';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('/fonts/unbounded-polish.woff2') format('woff2');
+  unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
+}
+
 /* Matches the metrics of the web font, so the swap moves nothing. */
 @font-face {
   font-family: 'Instrument Fallback';
@@ -35,25 +55,25 @@
   color-scheme: light;
 
   /* Ground, surfaces and lines */
-  --ground: #f5f6f7;
+  --ground: #f1f3f3;
   --surface: #ffffff;
   --raised: #ffffff;
-  --fill: #eceef0;
-  --fill-hover: #e1e4e7;
-  --line: #e3e6e9;
-  --line-strong: #868e97;
+  --fill: #e7eaea;
+  --fill-hover: #dadede;
+  --line: #d5dada;
+  --line-strong: #7d8585;
 
   /* Ink */
-  --ink: #14181f;
-  --ink-2: #4d5560;
-  --ink-3: #626a75;
+  --ink: #050707;
+  --ink-2: #434a4a;
+  --ink-3: #5b6363;
 
   /* The one brand colour and its tint */
-  --brand: #00584c;
-  --brand-hover: #004238;
-  --brand-ink: #00584c;
-  --brand-tint: #ddf3ea;
-  --brand-tint-hover: #cbeadf;
+  --brand: #007557;
+  --brand-hover: #005c44;
+  --brand-ink: #006a4f;
+  --brand-tint: #d3ebe2;
+  --brand-tint-hover: #c0e2d6;
   --on-brand: #ffffff;
 
   /* The one accent: anything that needs attention */
@@ -62,6 +82,11 @@
   --alert-tint: #fdeae7;
   --on-alert: #ffffff;
 
+  --black: #000000;
+  --on-black: #ffffff;
+  --on-black-2: #b7bfbf;
+  --line-black: #2f3535;
+  --green-on-black: #00865f;
 
   --shadow-1: 0 1px 2px rgb(20 24 31 / 6%);
   --shadow-2: 0 4px 16px rgb(20 24 31 / 10%), 0 1px 3px rgb(20 24 31 / 8%);
@@ -94,11 +119,6 @@
   --t-40: 2.5rem;
   --t-56: 3.5rem;
 
-  --r-control: 10px;
-  --r-tile: 12px;
-  --r-panel: 16px;
-  --r-full: 999px;
-
   /* Control heights */
   --h-sm: 32px;
   --h-md: 36px;
@@ -110,12 +130,15 @@
   --slow: 360ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
+  --page: 1264px;
+
   --z-bar: 30;
   --z-overlay: 100;
   --z-popup: 120;
   --z-toast: 140;
 
   --font: 'Instrument Sans', 'Instrument Fallback', system-ui, sans-serif;
+  --display: 'Unbounded', 'Arial Black', 'Instrument Fallback', sans-serif;
 }
 
 /* Fingers need 44 px whatever size the control was drawn for. */
@@ -132,22 +155,22 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --ground: #101214;
-    --surface: #181b1e;
-    --raised: #202427;
-    --fill: #262a2e;
-    --fill-hover: #31363b;
-    --line: #2a2f33;
-    --line-strong: #78818b;
-    --ink: #eceef0;
-    --ink-2: #b1b8c0;
-    --ink-3: #969ea8;
-    --brand: #7fd6bd;
-    --brand-hover: #a0e3cf;
+    --ground: #0c0e0e;
+    --surface: #161919;
+    --raised: #1e2222;
+    --fill: #262b2b;
+    --fill-hover: #323838;
+    --line: #2c3232;
+    --line-strong: #7c8686;
+    --ink: #f1f4f4;
+    --ink-2: #b4bcbc;
+    --ink-3: #98a1a1;
+    --brand: #00865f;
+    --brand-hover: #007557;
     --brand-ink: #7fd6bd;
     --brand-tint: #1d3a33;
     --brand-tint-hover: #264a41;
-    --on-brand: #06251e;
+    --on-brand: #ffffff;
     --alert: #ff9384;
     --alert-hover: #ffb0a4;
     --alert-tint: #40201b;
@@ -161,22 +184,22 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ground: #101214;
-  --surface: #181b1e;
-  --raised: #202427;
-  --fill: #262a2e;
-  --fill-hover: #31363b;
-  --line: #2a2f33;
-  --line-strong: #78818b;
-  --ink: #eceef0;
-  --ink-2: #b1b8c0;
-  --ink-3: #969ea8;
-  --brand: #7fd6bd;
-  --brand-hover: #a0e3cf;
+  --ground: #0c0e0e;
+  --surface: #161919;
+  --raised: #1e2222;
+  --fill: #262b2b;
+  --fill-hover: #323838;
+  --line: #2c3232;
+  --line-strong: #7c8686;
+  --ink: #f1f4f4;
+  --ink-2: #b4bcbc;
+  --ink-3: #98a1a1;
+  --brand: #00865f;
+  --brand-hover: #007557;
   --brand-ink: #7fd6bd;
   --brand-tint: #1d3a33;
   --brand-tint-hover: #264a41;
-  --on-brand: #06251e;
+  --on-brand: #ffffff;
   --alert: #ff9384;
   --alert-hover: #ffb0a4;
   --alert-tint: #40201b;
@@ -239,8 +262,12 @@ h4 {
 }
 
 h1 {
-  font-size: var(--t-24);
-  letter-spacing: -0.02em;
+  font-family: var(--display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  word-spacing: 0.08em;
+  line-height: 1.1;
 }
 
 h2 {
@@ -319,6 +346,14 @@ a:hover {
   white-space: nowrap;
 }
 
+.display {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  word-spacing: 0.08em;
+  line-height: 1.02;
+}
+
 .muted {
   color: var(--ink-2);
 }
@@ -357,7 +392,6 @@ a:hover {
   left: var(--s-2);
   z-index: 200;
   padding: 12px var(--s-4);
-  border-radius: var(--r-control);
   background: var(--brand);
   color: var(--on-brand);
   font-weight: 600;
@@ -384,13 +418,15 @@ a:hover {
 /* Page scaffolding of the signed-in app */
 .page {
   display: grid;
-  gap: var(--s-6);
+  gap: var(--s-4);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .page-head {
   display: flex;
   flex-wrap: wrap;
+  min-height: var(--s-10);
+  margin-bottom: var(--s-1);
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3) var(--s-6);
@@ -412,8 +448,8 @@ a:hover {
 }
 
 .panel {
-  padding: var(--s-5) var(--s-6);
-  border-radius: var(--r-panel);
+  padding: 18px var(--s-5) var(--s-5);
+  border-top: 2px solid var(--ink);
   background: var(--surface);
 }
 
@@ -435,13 +471,13 @@ a:hover {
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  gap: var(--s-6);
+  gap: var(--s-4);
   align-items: start;
 }
 
 .stack {
   display: grid;
-  gap: var(--s-6);
+  gap: var(--s-4);
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -546,12 +582,12 @@ a:hover {
 }
 
 @media (max-width: 640px) {
-  .page {
-    gap: var(--s-5);
-  }
-
   .panel {
     padding: var(--s-4);
+  }
+
+  h1 {
+    font-size: 1.375rem;
   }
 
   .form-2 {
@@ -586,11 +622,11 @@ a:hover {
 
 @media print {
   :root {
-    --ground: #ffffff;
-    --surface: #ffffff;
-    --ink: #000000;
-    --ink-2: #333333;
-    --line: #cccccc;
+    --ground: #0c0e0e;
+    --surface: #161919;
+    --ink: #f1f4f4;
+    --ink-2: #b4bcbc;
+    --line: #2c3232;
   }
 
   .no-print,
@@ -609,7 +645,7 @@ body.in-app .a11yp .a11yp__toggle {
   display: none;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1360px) {
   body .a11yp .a11yp__toggle {
     display: none;
   }

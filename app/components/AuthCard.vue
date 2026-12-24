@@ -18,11 +18,16 @@ const { enter, entering } = useDemoEntry()
 </template>
 
 <style scoped>
-.wrap { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 340px); justify-content: center; gap: 24px; align-items: start; padding: clamp(24px, 6vw, 72px) 24px 96px; background: var(--ground); }
-.card, .demo { display: grid; gap: 8px; padding: 32px; border-radius: 20px; background: var(--surface); }
-.demo { gap: 10px; background: none; }
-h1 { font-size: var(--t-30); letter-spacing: -0.03em; }
+.wrap { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 400px); justify-content: center; align-items: stretch; padding: clamp(24px, 5vw, 64px) 24px 80px; background: var(--ground); }
+.card, .demo { display: grid; gap: 8px; align-content: start; padding: 32px; }
+.card { background: var(--surface); border: 2px solid var(--ink); }
+.demo { gap: 10px; background: var(--black); color: var(--on-black); }
+.demo .muted { color: var(--on-black-2); }
+.demo h2 { font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.05em; word-spacing: 0.08em; line-height: 1.1; }
+.demo :deep(.btn) { box-shadow: inset 0 0 0 1px var(--on-black); color: var(--on-black); }
+.demo :deep(.btn:hover) { background: var(--on-black); color: var(--black); }
+.demo :deep(.btn:focus-visible) { outline-color: var(--on-black); }
 .card :deep(form) { margin-top: 16px; }
-@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 480px); gap: 0; } }
-@media (max-width: 480px) { .wrap { padding: 16px 8px 64px; } .card { padding: 24px 16px; } .demo { padding: 24px 16px; } }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 480px); } }
+@media (max-width: 480px) { .wrap { padding: 16px 16px 56px; } .card, .demo { padding: 24px 16px; } }
 </style>

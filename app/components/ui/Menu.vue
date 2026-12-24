@@ -51,7 +51,7 @@ watch(() => route.fullPath, close)
 
 <style scoped>
 .menu { display: inline-flex; }
-.popup { position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: 6px; border-radius: var(--r-panel); background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); overscroll-behavior: contain; }
+.popup { position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: 6px; background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); overscroll-behavior: contain; }
 .scrim { position: fixed; inset: 0; z-index: var(--z-popup); background: var(--scrim); }
-.sheet { inset: auto 0 0; max-height: 86dvh; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
+.sheet { inset: auto 0 0; max-height: 86dvh; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); }
 </style>
