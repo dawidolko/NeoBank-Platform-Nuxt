@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.1, 2026-12-25
+
+### Changed
+- The home page opens with the app itself on a phone held in one hand, up to the edge of the window. The photo of a coffee machine is gone.
+- The tile about splitting a bill shows a shared table instead of coffee.
+
+### Fixed
+- On the narrowest phones the name in the header no longer touches the button beside it.
+
 ## 2.1.0, 2026-12-24
 
 ### Added

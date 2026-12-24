@@ -6,7 +6,7 @@ export default {
   lead: 'Wyślij przelew, zamroź kartę, podziel rachunek. NeoBank zachowuje się jak bank, łącznie z księgami, tylko pieniądze są udawane.',
   second: 'Wejdź jako administrator',
   enterAs: 'Wchodzisz jako Anna, klientka z gotową historią. Bez rejestracji i bez formularza.',
-  photo: { alt: 'Dwie filiżanki espresso napełniane w ekspresie', text: 'Jeden rachunek, dwie osoby. Wyślij swoją połowę poniżej.' },
+  photo: { alt: 'Przegląd konta NeoBank na telefonie trzymanym w dłoni' },
   tiles: {
     title: 'Codzienne sprawy, na próbę',
     text: 'Wybierz sytuację, a demo otworzy się od razu na tym ekranie. Udawanymi pieniędzmi możesz obracać do woli.',
@@ -14,7 +14,7 @@ export default {
     list: [
       { key: 'exchange', to: '/exchange', title: 'Wymiana walut', text: 'Cztery waluty, obie strony księgowane naraz', alt: 'Tablica kursów w kantorze w Warszawie' },
       { key: 'goals', to: '/goals', title: 'Cele', text: 'Zaokrąglaj płatności kartą i odkładaj na wyjazd', alt: 'Góry i las widziane przez okno samochodu' },
-      { key: 'split', to: '/requests', title: 'Podział rachunku', text: 'Równe części, co do grosza', alt: 'Kawa parzona ręcznie przy wspólnym stole' },
+      { key: 'split', to: '/requests', title: 'Podział rachunku', text: 'Równe części, co do grosza', alt: 'Dłonie sięgające po jedzenie na wspólnym stole' },
       { key: 'cards', to: '/cards', title: 'Karty', text: 'Nowa kanapa w granicach limitu', alt: 'Aksamitna poduszka na żółtej kanapie przy oknie' },
       { key: 'standing', to: '/standing-orders', title: 'Stałe zlecenia', text: 'Czynsz wychodzi sam, co miesiąc', alt: 'Organizer na biurku z kalendarzem i monetami' },
       { key: 'budgets', to: '/budgets', title: 'Budżety', text: 'Ostrzeżenie przy 80% limitu, a nie po fakcie', alt: 'Wieczorna autostrada widziana zza kierownicy' },

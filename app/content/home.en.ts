@@ -6,7 +6,7 @@ export default {
   lead: 'Send a transfer, freeze a card, split a bill. NeoBank behaves like a bank down to its books, only the money is pretend.',
   second: 'Look as the administrator',
   enterAs: 'You enter as Anna, a customer with some history. No sign-up and no form.',
-  photo: { alt: 'Two espresso cups filling up under a coffee machine', text: 'One bill, two people. Send your half below.' },
+  photo: { alt: 'The NeoBank overview on a phone held in one hand' },
   tiles: {
     title: 'Everyday money, tried out for real',
     text: 'Pick a situation and the demo opens on that very screen. Move the pretend money as you like.',
@@ -14,7 +14,7 @@ export default {
     list: [
       { key: 'exchange', to: '/exchange', title: 'Exchange', text: 'Four currencies, both sides booked at once', alt: 'Rate board of a currency exchange office in Warsaw' },
       { key: 'goals', to: '/goals', title: 'Goals', text: 'Round up card payments and save for a trip', alt: 'Mountains and forest seen through a car window' },
-      { key: 'split', to: '/requests', title: 'Splitting a bill', text: 'Equal shares, to the last grosz', alt: 'Coffee poured by hand at a shared table' },
+      { key: 'split', to: '/requests', title: 'Splitting a bill', text: 'Equal shares, to the last grosz', alt: 'Hands reaching for food on a shared table' },
       { key: 'cards', to: '/cards', title: 'Cards', text: 'A new sofa, within your limit', alt: 'A velvet cushion on a yellow sofa by the window' },
       { key: 'standing', to: '/standing-orders', title: 'Standing orders', text: 'Rent goes out by itself, every month', alt: 'Desk organiser with a calendar and coins' },
       { key: 'budgets', to: '/budgets', title: 'Budgets', text: 'A warning at 80% of the limit, not after it', alt: 'Evening motorway seen from behind the wheel' },

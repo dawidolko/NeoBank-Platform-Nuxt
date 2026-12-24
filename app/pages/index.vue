@@ -9,7 +9,7 @@ import type { PageContent } from '~~/shared/pageContent'
 interface HomeContent extends PageContent {
   second: string
   enterAs: string
-  photo: { alt: string; text: string }
+  photo: { alt: string }
   tiles: { title: string; text: string; open: string; list: Array<{ key: string; to: string; title: string; text: string; alt: string }> }
   overview: { title: string; text: string; alt: string }
   cards: { title: string; text: string }
@@ -46,8 +46,7 @@ const visit = (screen: string) => (user.value ? navigateTo(screen) : enter('cust
           <p class="small note">{{ text.enterAs }}</p>
         </div>
         <figure class="photo">
-          <img src="/photos/coffee.webp" srcset="/photos/coffee-s.webp 720w, /photos/coffee.webp 1140w" sizes="(max-width: 900px) 100vw, 560px" :alt="text.photo.alt" width="1140" height="855" fetchpriority="high">
-          <figcaption>{{ text.photo.text }}</figcaption>
+          <img :src="`/photos/phone-${locale}.webp`" :srcset="`/photos/phone-${locale}-s.webp 1120w, /photos/phone-${locale}.webp 2016w`" sizes="(max-width: 900px) 640px, 980px" :alt="text.photo.alt" width="2016" height="1296" fetchpriority="high">
         </figure>
       </div>
     </section>
@@ -121,9 +120,9 @@ const visit = (screen: string) => (user.value ? navigateTo(screen) : enter('cust
 .last { padding-bottom: clamp(48px, 5.4vw, 76px); }
 h2 { font-family: var(--display); font-size: clamp(1.625rem, 1.1rem + 1.9vw, 2.625rem); font-weight: 700; letter-spacing: -0.05em; word-spacing: 0.08em; line-height: 1.04; }
 
-.hero { background: var(--black); color: var(--on-black); }
+.hero { overflow-x: clip; background: var(--black); color: var(--on-black); }
 .hero .frame { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; }
-.words { padding: clamp(40px, 5vw, 72px) 0 132px; }
+.words { align-self: center; padding: clamp(40px, 5vw, 72px) 0 calc(clamp(40px, 5vw, 72px) + 60px); }
 h1 { font-size: clamp(2rem, 1.05rem + 3.3vw, 3.75rem); letter-spacing: -0.055em; line-height: 1; text-wrap: balance; }
 .lead { max-width: 50ch; margin: 24px 0 26px; color: var(--on-black-2); font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem); line-height: 1.5; }
 .go { background: var(--green-on-black); color: var(--on-black); }
@@ -132,9 +131,8 @@ h1 { font-size: clamp(2rem, 1.05rem + 3.3vw, 3.75rem); letter-spacing: -0.055em;
 .other:hover { background: var(--on-black); color: var(--black); }
 .hero :deep(:focus-visible) { outline-color: var(--on-black); }
 .note { margin-top: 14px; color: var(--on-black-2); }
-.photo { position: relative; min-height: 100%; }
+.photo { position: relative; min-height: 640px; margin-right: calc(min(0px, (var(--page) - 100vw) / 2) - 24px); }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.photo figcaption { position: absolute; right: 0; bottom: 84px; max-width: 26ch; padding: 10px 14px; background: var(--on-black); color: var(--black); font-size: var(--t-14); font-weight: 600; line-height: 1.35; }
 .run { position: relative; margin-top: -60px; }
 
 .say { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 12px 32px; align-items: end; margin-bottom: 28px; }
@@ -188,7 +186,7 @@ h1 { font-size: clamp(2rem, 1.05rem + 3.3vw, 3.75rem); letter-spacing: -0.055em;
   .hero .frame, .say, .two, .split { grid-template-columns: minmax(0, 1fr); }
   .hero .frame { gap: 0; }
   .words { padding: 32px 0 28px; }
-  .photo { min-height: 0; height: 280px; margin-inline: -24px; }
+  .photo { min-height: 0; height: 460px; margin-inline: -24px; }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .steps .shot { max-width: 420px; }
   .tiles { grid-auto-rows: 220px; }
@@ -205,7 +203,7 @@ h1 { font-size: clamp(2rem, 1.05rem + 3.3vw, 3.75rem); letter-spacing: -0.055em;
 }
 @media (max-width: 480px) {
   .frame { padding-inline: 16px; }
-  .photo { height: 236px; margin-inline: -16px; }
+  .photo { height: 420px; margin-inline: -16px; }
   .hero .actions > * { flex: 1 1 100%; }
   .say { margin-bottom: 20px; }
 }

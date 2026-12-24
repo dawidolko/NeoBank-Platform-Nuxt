@@ -11,14 +11,14 @@ Third-party material in this repository. The licence in `LICENSE` covers the pro
 
 ## Photos
 
-Real photographs from Wikimedia Commons, free to use without asking. They were cut to size and saved as WebP.
+Real photographs from Wikimedia Commons, under the licences named below. They were cut to size and saved as WebP.
 
 | Files | Photo | Author | Licence |
 | --- | --- | --- | --- |
-| `public/photos/coffee*.webp` | [Close-up of espresso machine with two brown coffee cups](<https://commons.wikimedia.org/wiki/File:Close-up_of_espresso_machine_with_two_brown_coffee_cups.jpg>) | Chevanon Photography | CC0 |
+| `public/photos/phone-*.webp` | [Hand holding](<https://commons.wikimedia.org/wiki/File:Hand_holding_(Unsplash).jpg>), with NeoBank's own screen placed on the phone | Samson Vowles | CC0 |
 | `public/photos/exchange*.webp` | [Currency exchange](<https://commons.wikimedia.org/wiki/File:Currency_exchange.jpg>) | Togrul Safarov | Public domain |
 | `public/photos/goals*.webp` | [Road trip along the green mountains](<https://commons.wikimedia.org/wiki/File:Road_trip_along_the_green_mountains_(Unsplash).jpg>) | Paul Hermann | CC0 |
-| `public/photos/split*.webp` | [Manual drip (pour-over) coffee](<https://commons.wikimedia.org/wiki/File:Manual_drip_(pour-over)_coffee.jpg>) | Kim Sanso | CC0 |
+| `public/photos/split*.webp` | [Hands over a shared table](<https://commons.wikimedia.org/wiki/File:B%C3%A9n%C3%A9dicta..jpg>), cut to size and shared under the same licence | Benedicta2024 | CC BY-SA 4.0 |
 | `public/photos/cards*.webp` | [Hôtel Château Cran Chaud Chicoutimi, divan](<https://commons.wikimedia.org/wiki/File:H%C3%B4tel_Ch%C3%A2teau_Cran_Chaud_Chicoutimi_-_Divan_dans_la_verri%C3%A8re.jpg>) | Simonvezinatremblay | CC0 |
 | `public/photos/standing*.webp` | [Gather, The minimal, modular organizer](<https://commons.wikimedia.org/wiki/File:Gather,_The_minimal,_modular_organizer._(Unsplash).jpg>) | Jeff Sheldon | CC0 |
 | `public/photos/budgets*.webp` | [Evening car trip](<https://commons.wikimedia.org/wiki/File:Evening_car_trip_(Unsplash).jpg>) | Patrick Tomasso | CC0 |

@@ -134,4 +134,5 @@ onBeforeUnmount(() => {
 .drop-enter-from, .drop-leave-to { opacity: 0; transform: translateY(-6px); }
 @media (max-width: 1080px) { .links, .lang, .theme, .sign { display: none; } .burger { display: grid; } }
 @media (max-width: 480px) { .row { height: 60px; padding: 0 8px 0 16px; } .tag { display: none; } .tools { gap: 2px; } }
+@media (max-width: 360px) { .row { padding-left: 12px; } .tools :deep(.btn) { padding-inline: 10px; font-size: var(--t-14); } }
 </style>
