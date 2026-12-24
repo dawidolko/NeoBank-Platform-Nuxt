@@ -553,7 +553,10 @@ const pl: Record<MessageKey, string> = {
   'auth.passwordHint': 'Co najmniej 10 znaków, w tym mała i wielka litera oraz cyfra',
 
   'admin.transfers': 'Przelewy',
-  'admin.withStatus': '{status}',
+  'admin.count.COMPLETED': 'Wykonane',
+  'admin.count.PENDING': 'Oczekujące',
+  'admin.count.FAILED': 'Nieudane',
+  'admin.count.REVERSED': 'Cofnięte',
   'admin.latest': 'Ostatnie przelewy',
   'admin.byCurrency': 'Według walut',
   'admin.byCurrencyText': 'Kwot w różnych walutach nigdy nie dodajemy do siebie.',
@@ -730,6 +733,10 @@ const pl: Record<MessageKey, string> = {
 
   'overview.start': 'Zacznij od udawanych pieniędzy',
   'overview.startText': 'Zasil konto, a potem wyślij przelew, zapłać kartą albo ustaw cel.',
+
+  'demo.readOnly': 'Jesteś administratorem demo: możesz wszystko obejrzeć, ale zmiany są wyłączone.',
+
+  'profile.sharedText': 'Z tego konta korzysta każdy, kto otwiera demo, więc jego hasło się nie zmienia. Załóż własne konto demo, aby to wypróbować.',
 }
 
 export default pl

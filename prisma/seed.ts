@@ -187,13 +187,16 @@ async function bookTransfer(
 async function main() {
   console.log('🌱 Seeding NeoBank...')
 
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@neobank.dev'
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin12345!'
+  // The administrator everybody may enter from the public page. It is marked as shared, so the server keeps it read-only.
+  const demoAdminEmail = 'admin@neobank.dev'
+  const demoAdminPassword = 'Admin12345!'
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || demoAdminEmail
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || demoAdminPassword
   const customerEmail = process.env.SEED_CUSTOMER_EMAIL || 'anna.kowalska@example.com'
   const customerPassword = process.env.SEED_CUSTOMER_PASSWORD || 'Customer12345!'
 
   const [adminHash, customerHash] = await Promise.all([
-    argon2.hash(adminPassword, ARGON_OPTIONS),
+    argon2.hash(adminEmail === demoAdminEmail ? adminPassword : demoAdminPassword, ARGON_OPTIONS),
     argon2.hash(customerPassword, ARGON_OPTIONS),
   ])
 
@@ -205,10 +208,11 @@ async function main() {
    * hinted on the login screen.
    */
   const admin = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: { role: 'ADMIN', status: 'ACTIVE', passwordHash: adminHash },
+    where: { email: demoAdminEmail },
+    update: { role: 'ADMIN', status: 'ACTIVE', passwordHash: adminHash, demo: true },
     create: {
-      email: adminEmail,
+      demo: true,
+      email: demoAdminEmail,
       passwordHash: adminHash,
       firstName: 'Dawid',
       lastName: 'Olko',
@@ -217,10 +221,25 @@ async function main() {
     },
   })
 
+  // A real administrator is a different address with its own secret password; never one with the published password.
+  if (adminEmail !== demoAdminEmail) {
+    if (adminPassword === demoAdminPassword) {
+      console.warn('   SEED_ADMIN_EMAIL needs its own SEED_ADMIN_PASSWORD; no real administrator was created.')
+    } else {
+      const passwordHash = await argon2.hash(adminPassword, ARGON_OPTIONS)
+      await prisma.user.upsert({
+        where: { email: adminEmail },
+        update: { role: 'ADMIN', status: 'ACTIVE', passwordHash, demo: false },
+        create: { email: adminEmail, passwordHash, firstName: 'Bank', lastName: 'Administrator', role: 'ADMIN' },
+      })
+    }
+  }
+
   const customer = await prisma.user.upsert({
     where: { email: customerEmail },
-    update: { status: 'ACTIVE', passwordHash: customerHash },
+    update: { status: 'ACTIVE', passwordHash: customerHash, demo: true },
     create: {
+      demo: true,
       email: customerEmail,
       passwordHash: customerHash,
       firstName: 'Anna',
@@ -237,9 +256,10 @@ async function main() {
     ].map(async (person) =>
       prisma.user.upsert({
         where: { email: person.email },
-        update: {},
+        update: { demo: true },
         create: {
           ...person,
+          demo: true,
           passwordHash: customerHash,
           phone: `+48 6${randomInt(10, 99)} ${randomInt(100, 999)} ${randomInt(100, 999)}`,
         },

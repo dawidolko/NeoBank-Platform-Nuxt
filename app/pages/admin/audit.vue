@@ -3,6 +3,7 @@
 interface Log { id: string; action: string; entityType: string; entityId: string | null; ipAddress: string | null; createdAt: string; metadata: Record<string, unknown> | null; user: { firstName: string; lastName: string; email: string } | null }
 
 const { t } = useI18n()
+const { isReadOnly } = useAuth()
 const { dateTime } = useFormat()
 useAppTitle(() => t('nav.adminAudit'))
 
@@ -29,9 +30,9 @@ const ACTIONS = ['login', 'transfer', 'deposit', 'account', 'card', 'profile', '
       </div>
       <div v-if="logs.length" class="table-scroll" tabindex="0" role="region" :aria-label="t('nav.adminAudit')">
         <table class="table">
-          <thead><tr><th scope="col">{{ t('admin.when') }}</th><th scope="col">{{ t('admin.whoCol') }}</th><th scope="col">{{ t('admin.action') }}</th><th scope="col">{{ t('admin.details') }}</th><th scope="col">IP</th></tr></thead>
+          <thead><tr><th scope="col">{{ t('admin.when') }}</th><th scope="col">{{ t('admin.whoCol') }}</th><th scope="col">{{ t('admin.action') }}</th><th scope="col">{{ t('admin.details') }}</th><th v-if="!isReadOnly" scope="col">IP</th></tr></thead>
           <tbody>
-            <tr v-for="log in logs" :key="log.id"><td class="num">{{ dateTime(log.createdAt) }}</td><td>{{ log.user ? `${log.user.firstName} ${log.user.lastName}` : t('admin.nobody') }}</td><td><code>{{ log.action }}</code></td><td class="more small muted">{{ summary(log.metadata) }}</td><td class="num small muted">{{ log.ipAddress }}</td></tr>
+            <tr v-for="log in logs" :key="log.id"><td class="num">{{ dateTime(log.createdAt) }}</td><td>{{ log.user ? `${log.user.firstName} ${log.user.lastName}` : t('admin.nobody') }}</td><td><code>{{ log.action }}</code></td><td class="more small muted">{{ summary(log.metadata) }}</td><td v-if="!isReadOnly" class="num small muted">{{ log.ipAddress }}</td></tr>
           </tbody>
         </table>
       </div>

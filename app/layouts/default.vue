@@ -3,7 +3,7 @@
 const { t } = useI18n()
 const { groups, isActive } = useAppNav()
 const { search, menu } = usePanels()
-const { isAdmin } = useAuth()
+const { isAdmin, isReadOnly } = useAuth()
 const narrow = useCookie<boolean>('neobank-sidebar', { default: () => false, maxAge: 31_536_000, sameSite: 'lax' })
 const route = useRoute()
 const main = ref<HTMLElement | null>(null)
@@ -63,7 +63,7 @@ useHead({ bodyAttrs: { class: 'in-app' } })
         <NotificationBell />
         <ProfileMenu />
       </header>
-      <main id="content" ref="main" class="main" tabindex="-1"><slot /></main>
+      <main id="content" ref="main" class="main" tabindex="-1"><p v-if="isReadOnly" class="look-only"><AppIcon name="lock" :size="18" />{{ t('demo.readOnly') }}</p><slot /></main>
     </div>
 
     <nav class="tabs no-print" :aria-label="t('nav.main')">
@@ -102,6 +102,8 @@ useHead({ bodyAttrs: { class: 'in-app' } })
 .shell.narrow { --side: 76px; }
 
 .side { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; background: var(--surface); border-right: 1px solid var(--line); }
+.home { display: flex; }
+.look-only { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--r-control); background: var(--fill); color: var(--ink-2); font-size: var(--t-14); }
 .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 64px; padding: 0 16px 0 22px; }
 .home:hover { text-decoration: none; }
 .nav { flex: 1; overflow-y: auto; padding: 4px 12px 12px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }

@@ -4,7 +4,6 @@ interface Stats { totals: { users: number; accounts: number; transfers: number }
 
 const { t, ts } = useI18n()
 const { money, relative } = useFormat()
-const { status } = useLabels()
 useAppTitle(() => t('nav.adminHome'))
 const { data, error } = await useFetch<Stats>('/api/admin/stats' as string, { headers: useApiHeaders() })
 const opened = ref('')
@@ -19,7 +18,7 @@ const opened = ref('')
         <div><dt>{{ t('nav.adminUsers') }}</dt><dd class="num">{{ data.totals.users }}</dd></div>
         <div><dt>{{ t('nav.accounts') }}</dt><dd class="num">{{ data.totals.accounts }}</dd></div>
         <div><dt>{{ t('admin.transfers') }}</dt><dd class="num">{{ data.totals.transfers }}</dd></div>
-        <div v-for="row in data.transfersByStatus" :key="row.status"><dt>{{ t('admin.withStatus', { status: status(row.status) }) }}</dt><dd class="num">{{ row.count }}</dd></div>
+        <div v-for="row in data.transfersByStatus" :key="row.status"><dt>{{ t(`admin.count.${row.status}` as never) }}</dt><dd class="num">{{ row.count }}</dd></div>
       </dl>
       <div class="cols">
         <section class="panel">

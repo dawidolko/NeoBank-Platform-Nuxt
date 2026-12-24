@@ -3,16 +3,18 @@ import type { Prisma } from '@prisma/client'
 import { paginate } from '../../../utils/pagination'
 import { prisma } from '../../../utils/prisma'
 import { requireRole } from '../../../utils/auth'
+import { visiblePeople } from '../../../utils/demo'
 import { adminUserQuerySchema, parseOrThrow } from '../../../utils/validation'
 import { serializeBigInt } from '../../../utils/serialize'
 import { TREASURY_EMAIL } from '../../../services/transfers'
 
 export default defineEventHandler(async (event) => {
-  requireRole(event, 'ADMIN')
+  const admin = requireRole(event, 'ADMIN')
 
   const { page, perPage, search } = parseOrThrow(adminUserQuerySchema, getQuery(event))
 
   const where: Prisma.UserWhereInput = {
+    ...visiblePeople(admin),
     email: { not: TREASURY_EMAIL },
     ...(search
       ? {

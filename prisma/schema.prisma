@@ -96,6 +96,8 @@ model User {
   phone        String?
   role         Role       @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
+  /// Seeded person whose sign-in is public: the server limits what the account may see and change.
+  demo         Boolean    @default(false)
   /// Order of the blocks on the overview and the hidden ones; null means the default order.
   overviewLayout Json?
   createdAt    DateTime   @default(now())

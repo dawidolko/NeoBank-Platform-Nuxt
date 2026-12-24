@@ -1,7 +1,8 @@
 // Password hashing, sessions and role checks.
 import { randomBytes, createHash } from 'node:crypto'
 import argon2 from 'argon2'
-import type { H3Event } from 'h3'
+// Imported explicitly, because the tests load this module outside Nitro.
+import { createError, deleteCookie, getCookie, getRequestHeader, getRequestIP, setCookie, type H3Event } from 'h3'
 import type { Role, User } from '@prisma/client'
 import { prisma } from './prisma'
 
@@ -46,7 +47,7 @@ export function hashSessionToken(token: string): string {
 
 export type SessionUser = Pick<
   User,
-  'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'status'
+  'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'status' | 'demo'
 >
 
 /** Create a session row and set the cookie on the response. */
@@ -98,9 +99,9 @@ export async function resolveSessionUser(event: H3Event): Promise<SessionUser | 
   // A suspended or closed account keeps its session row but loses access.
   if (session.user.status !== 'ACTIVE') return null
 
-  const { id, email, firstName, lastName, role, status } = session.user
+  const { id, email, firstName, lastName, role, status, demo } = session.user
 
-  return { id, email, firstName, lastName, role, status }
+  return { id, email, firstName, lastName, role, status, demo }
 }
 
 export async function destroySession(event: H3Event): Promise<void> {

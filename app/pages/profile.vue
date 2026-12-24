@@ -3,7 +3,7 @@
 interface Session { id: string; userAgent: string | null; ipAddress: string | null; createdAt: string; current: boolean }
 
 const { t, tn } = useI18n()
-const { refresh: refreshAuth, initials } = useAuth()
+const { user, refresh: refreshAuth, initials } = useAuth()
 const { date, dateTime } = useFormat()
 const toast = useToast()
 useAppTitle(() => t('nav.profile'))
@@ -84,7 +84,8 @@ function device(agent: string | null) {
 
       <section class="panel">
         <h2>{{ t('profile.password') }}</h2>
-        <form class="form" @submit.prevent="changePassword">
+        <p v-if="user?.demo" class="muted">{{ t('profile.sharedText') }}</p>
+        <form v-else class="form" @submit.prevent="changePassword">
           <FormAlert v-if="secret.formError.value" :text="secret.formError.value" />
           <UiField :label="t('profile.current')" :error="secret.errors.value.currentPassword"><UiInput v-model="password.currentPassword" type="password" autocomplete="current-password" /></UiField>
           <div class="form-2">

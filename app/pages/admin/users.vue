@@ -3,7 +3,7 @@
 interface Person { id: string; firstName: string; lastName: string; email: string; role: string; status: string; createdAt: string; accounts: Array<{ balanceCents: string; currency: string }> }
 
 const { t } = useI18n()
-const { user: me } = useAuth()
+const { user: me, isReadOnly } = useAuth()
 const { money, date } = useFormat()
 const toast = useToast()
 useAppTitle(() => t('nav.adminUsers'))
@@ -58,14 +58,14 @@ async function apply() {
           <span class="text"><span class="strong clip">{{ person.firstName }} {{ person.lastName }}</span><span class="small muted clip">{{ person.email }}</span><span class="small muted">{{ t('admin.joined', { date: date(person.createdAt) }) }}</span></span>
           <span class="tags"><StatusBadge v-if="person.role === 'ADMIN'" status="ADMIN" /><StatusBadge v-if="person.status !== 'ACTIVE'" :status="person.status" /></span>
           <span class="num held">{{ held(person) }}</span>
-          <UiMenu v-if="person.id !== me?.id" :label="t('admin.actions', { name: person.firstName })">
+          <UiMenu v-if="!isReadOnly && person.id !== me?.id" :label="t('admin.actions', { name: person.firstName })">
             <template #trigger="{ toggle, setRef, attrs }"><button :ref="setRef" type="button" class="dots" :aria-label="t('admin.actions', { name: `${person.firstName} ${person.lastName}` })" v-bind="attrs" @click="toggle"><AppIcon name="more" :size="20" /></button></template>
             <template #default="{ close }">
               <UiMenuItem icon="lock" :danger="person.status === 'ACTIVE'" @click="close(); asking = { person, kind: person.status === 'ACTIVE' ? 'suspend' : 'restore' }">{{ t(person.status === 'ACTIVE' ? 'admin.suspend' : 'admin.restore') }}</UiMenuItem>
               <UiMenuItem icon="shield" @click="close(); asking = { person, kind: person.role === 'ADMIN' ? 'demote' : 'promote' }">{{ t(person.role === 'ADMIN' ? 'admin.demote' : 'admin.promote') }}</UiMenuItem>
             </template>
           </UiMenu>
-          <span v-else class="dots" />
+          <span v-else-if="!isReadOnly" class="dots" />
         </li>
       </ul>
       <EmptyState v-if="!users.length" icon="search" :title="t('search.none')" compact />

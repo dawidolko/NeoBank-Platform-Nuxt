@@ -1,23 +1,27 @@
 // Bank-wide totals for the administrator overview.
 import { prisma } from '../../utils/prisma'
 import { requireRole } from '../../utils/auth'
+import { visiblePeople, visibleTransfers } from '../../utils/demo'
 import { serializeBigInt } from '../../utils/serialize'
 import { TREASURY_EMAIL } from '../../services/transfers'
 
 export default defineEventHandler(async (event) => {
-  requireRole(event, 'ADMIN')
+  const admin = requireRole(event, 'ADMIN')
+  const people = visiblePeople(admin)
+  const seen = visibleTransfers(admin)
 
   const [users, accounts, transfers, volume, byStatus, recent] = await Promise.all([
-    prisma.user.count({ where: { email: { not: TREASURY_EMAIL } } }),
-    prisma.account.count({ where: { system: false } }),
-    prisma.transfer.count(),
+    prisma.user.count({ where: { ...people, email: { not: TREASURY_EMAIL } } }),
+    prisma.account.count({ where: { system: false, user: people } }),
+    prisma.transfer.count({ where: seen }),
     prisma.transfer.groupBy({
       by: ['currency'],
       _sum: { amountCents: true },
-      where: { status: 'COMPLETED' },
+      where: { ...seen, status: 'COMPLETED' },
     }),
-    prisma.transfer.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.transfer.groupBy({ by: ['status'], where: seen, _count: { _all: true } }),
     prisma.transfer.findMany({
+      where: seen,
       orderBy: { createdAt: 'desc' },
       take: 8,
       include: {
@@ -30,7 +34,7 @@ export default defineEventHandler(async (event) => {
   const deposits = await prisma.account.groupBy({
     by: ['currency'],
     _sum: { balanceCents: true },
-    where: { system: false },
+    where: { system: false, user: people },
   })
 
   return serializeBigInt({

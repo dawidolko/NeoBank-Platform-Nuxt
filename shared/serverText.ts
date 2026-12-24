@@ -53,6 +53,9 @@ const EXACT: Record<string, string> = {
   'Passwords do not match': 'Hasła nie są takie same',
   'Authentication required': 'Zaloguj się, aby kontynuować',
   'Insufficient permissions': 'Brak uprawnień',
+  'The demo administrator can look, not change': 'Administrator demo może tylko oglądać, nie zmieniać',
+  'This demo account is shared, so this cannot be changed here': 'To wspólne konto demo, więc tego nie można tu zmienić',
+  'The demo is not available right now': 'Demo jest teraz niedostępne',
   'Too many requests': 'Zbyt wiele prób',
 
   // Amounts, accounts and transfers

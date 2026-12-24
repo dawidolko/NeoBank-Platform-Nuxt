@@ -551,7 +551,10 @@ const en = {
   'auth.passwordHint': 'At least 10 characters with a small letter, a capital letter and a digit',
 
   'admin.transfers': 'Transfers',
-  'admin.withStatus': '{status}',
+  'admin.count.COMPLETED': 'Completed',
+  'admin.count.PENDING': 'Waiting',
+  'admin.count.FAILED': 'Failed',
+  'admin.count.REVERSED': 'Reversed',
   'admin.latest': 'Latest transfers',
   'admin.byCurrency': 'By currency',
   'admin.byCurrencyText': 'Amounts in different currencies are never added together.',
@@ -728,6 +731,10 @@ const en = {
 
   'overview.start': 'Start with some pretend money',
   'overview.startText': 'Add money to your account, then send it, pay by card or set a goal.',
+
+  'demo.readOnly': 'You are the demo administrator: look at everything, but changes are switched off.',
+
+  'profile.sharedText': 'Everyone who opens the demo uses this account, so its password stays the same. Open your own demo account to try changing it.',
 }
 
 export type MessageKey = keyof typeof en

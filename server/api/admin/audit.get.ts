@@ -2,11 +2,12 @@
 import { paginate } from '../../utils/pagination'
 import { prisma } from '../../utils/prisma'
 import { requireRole } from '../../utils/auth'
+import { visiblePeople } from '../../utils/demo'
 import { adminAuditQuerySchema, parseOrThrow } from '../../utils/validation'
 import { serializeBigInt } from '../../utils/serialize'
 
 export default defineEventHandler(async (event) => {
-  requireRole(event, 'ADMIN')
+  const admin = requireRole(event, 'ADMIN')
 
   const { page, perPage, action, entityType } = parseOrThrow(
     adminAuditQuerySchema,
@@ -14,6 +15,7 @@ export default defineEventHandler(async (event) => {
   )
 
   const where = {
+    ...(admin.demo ? { user: visiblePeople(admin) } : {}),
     ...(action ? { action: { contains: action, mode: 'insensitive' as const } } : {}),
     ...(entityType ? { entityType } : {}),
   }
@@ -30,7 +32,8 @@ export default defineEventHandler(async (event) => {
     })
 
   return serializeBigInt({
-    logs,
+    // Addresses belong to the visitors behind the shared accounts, not to the seeded people.
+    logs: admin.demo ? logs.map((log) => ({ ...log, ipAddress: null })) : logs,
     pagination: {
       page: pagination.page,
       perPage: pagination.perPage,
