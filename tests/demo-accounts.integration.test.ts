@@ -237,6 +237,13 @@ suite('shared demo accounts', () => {
     expect((await call('visitor', 'DELETE', '/api/profile/sessions')).json).toEqual({ revoked: 1 })
   })
 
+  it('keeps the name and the phone of a shared account as they are for everyone', async () => {
+    const change = { firstName: 'Someone', lastName: 'Else', phone: '+48500000000' }
+    expect((await call('anna', 'PATCH', '/api/profile', change)).status).toBe(403)
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: ids.anna } })).firstName).not.toBe('Someone')
+    expect((await call('visitor', 'PATCH', '/api/profile', change)).status).toBe(200)
+  })
+
   it('enters only accounts marked as shared, and never by a password from the browser', async () => {
     __resetRateLimits()
     const entered = await call(null, 'POST', '/api/auth/demo', { role: 'ADMIN' })

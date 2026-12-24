@@ -734,6 +734,7 @@ const en = {
 
   'demo.readOnly': 'You are the demo administrator: look at everything, but changes are switched off.',
 
+  'profile.sharedDetails': 'Everyone who opens the demo sees these details, so they stay the same. In your own demo account you can change them.',
   'profile.sharedText': 'Everyone who opens the demo uses this account, so its password stays the same. Open your own demo account to try changing it.',
 }
 

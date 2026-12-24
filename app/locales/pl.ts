@@ -736,6 +736,7 @@ const pl: Record<MessageKey, string> = {
 
   'demo.readOnly': 'Jesteś administratorem demo: możesz wszystko obejrzeć, ale zmiany są wyłączone.',
 
+  'profile.sharedDetails': 'Te dane widzi każdy, kto otwiera demo, więc się nie zmieniają. We własnym koncie demo możesz je zmienić.',
   'profile.sharedText': 'Z tego konta korzysta każdy, kto otwiera demo, więc jego hasło się nie zmienia. Załóż własne konto demo, aby to wypróbować.',
 }
 

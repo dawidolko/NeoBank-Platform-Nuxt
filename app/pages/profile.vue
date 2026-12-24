@@ -65,7 +65,8 @@ function device(agent: string | null) {
 
       <section class="panel">
         <h2>{{ t('profile.details') }}</h2>
-        <form class="form" @submit.prevent="save">
+        <template v-if="user?.demo"><p>{{ details.firstName }} {{ details.lastName }}<template v-if="details.phone">, {{ details.phone }}</template></p><p class="muted">{{ t('profile.sharedDetails') }}</p></template>
+        <form v-else class="form" @submit.prevent="save">
           <FormAlert v-if="own.formError.value" :text="own.formError.value" />
           <div class="form-2">
             <UiField :label="t('auth.firstName')" :error="own.errors.value.firstName"><UiInput v-model="details.firstName" autocomplete="given-name" /></UiField>

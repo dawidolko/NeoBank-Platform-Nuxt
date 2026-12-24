@@ -1,10 +1,10 @@
 # Changelog
 
-## 2026-12-24
+## 2.0.0, 2026-12-24
 
 ### Security
 - The public demo administrator is read-only. The server refuses every write before it reaches a handler, and shows this account only the seeded people, their transfers and events without network addresses. Before, any visitor could change roles, suspend people and read e-mails and addresses.
-- A shared demo account lists only the caller's own session, and its password and other sessions cannot be changed.
+- A shared demo account lists only the caller's own session, and its name, phone, password and other sessions cannot be changed.
 - Entry to the demo goes through `POST /api/auth/demo`; the browser code holds no password.
 - Names and ids of other people's accounts no longer leave the server with a transaction.
 
