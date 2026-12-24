@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-24
+
+### Security
+- The public demo administrator is read-only. The server refuses every write before it reaches a handler, and shows this account only the seeded people, their transfers and events without network addresses. Before, any visitor could change roles, suspend people and read e-mails and addresses.
+- A shared demo account lists only the caller's own session, and its password and other sessions cannot be changed.
+- Entry to the demo goes through `POST /api/auth/demo`; the browser code holds no password.
+- Names and ids of other people's accounts no longer leave the server with a transaction.
+
+### Added
+- Polish and English in the whole app and on every public page, with Polish addresses below `/pl`.
+- Polish account number checker, household budget planner, Elixir transfer times and a Nuxt and Prisma guide.
+- Overview with blocks in your own order, categories you can change, six card designs, PDF statements made on the server.
+- Installing the app, a page for when there is no network and a notice when a new version is ready.
+- `docs/seo.md`, a sitemap built from the page list, a social picture for every page.
+
+### Changed
+- New look: white and light grey with bank green, Instrument Sans, one set of controls with every state, light grouped sidebar, a bottom bar with Send in the middle on phones, a neutral dark theme.
+- Transactions are grouped by day and open in a side panel. Sending is done in steps.
+- Charts are labelled, readable without colour and have a table view.
+
+### Fixed
+- A statement with more than 500 entries now adds up: totals come from the database.
+- Closing an emptied goal closes its savings account as well.
+
+### Upgrading
+- Two additive migrations: card design and overview order; the mark of shared demo accounts.
+- `admin@neobank.dev` can no longer change anything. For a working administrator set `SEED_ADMIN_EMAIL` to another address with its own `SEED_ADMIN_PASSWORD` and run the seed.
+- Before this version visitors could give administrator access to accounts they had opened. Check the list once: `SELECT email FROM users WHERE role = 'ADMIN' AND NOT demo;`
+
 ## 2026-12-23
 
 ### Added

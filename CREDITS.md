@@ -6,5 +6,10 @@ Third-party material in this repository. The licence in `LICENSE` covers the pro
 
 | Files | Font | Licence |
 | --- | --- | --- |
-| `public/fonts/archivo-*.woff2` | Archivo (width and weight variable), Copyright The Archivo Project Authors; `archivo-pl` is a subset | SIL Open Font License 1.1, see `public/fonts/OFL-archivo.txt` |
-| `public/fonts/jetbrains-mono-latin*.woff2` | JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors | SIL Open Font License 1.1, see `public/fonts/OFL-jetbrains-mono.txt` |
+| `public/fonts/instrument-sans-*.woff2`, `server/assets/fonts/statement-*.ttf` | Instrument Sans, Copyright 2022 The Instrument Sans Project Authors; subsets with the letters used here | SIL Open Font License 1.1, see `public/fonts/OFL-instrument-sans.txt` |
+
+## Icons
+
+| Files | Source | Licence |
+| --- | --- | --- |
+| `app/utils/icons.ts` | Common shapes follow [Lucide](https://lucide.dev), Copyright Lucide Contributors | ISC |
