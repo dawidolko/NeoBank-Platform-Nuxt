@@ -1,85 +1,70 @@
 // Head tags and structured data for the pages search engines may index.
-export const SITE_URL = 'https://neobank.dawidolko.pl'
+import { LOCALES, SITE_PAGES, SITE_URL, type SitePageKey } from '~~/shared/site'
 
-interface PublicSeo {
-  path: string
-  title: string
-  description: string
-  /** Name of the generated 1200x630 picture in public/og, without extension. */
-  image?: string
-  /** Breadcrumb label; omit on the home page. */
-  crumb?: string
-  /** Only pass questions whose answers are visible on the page. */
-  faqs?: ReadonlyArray<{ q: string; a: string }>
-  app?: boolean
-}
+interface SeoText { title: string; description: string; h1: string; faq?: ReadonlyArray<{ q: string; a: string }> }
 
-export function usePublicSeo({ path, title, description, image = 'home', crumb, faqs, app }: PublicSeo) {
-  const url = `${SITE_URL}${path}`
-  const picture = `${SITE_URL}/og/${image}.jpg`
-  const author = { '@type': 'Person', name: 'Dawid Olko', url: 'https://dawidolko.pl' }
+const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '')
+
+export function usePublicSeo(page: SitePageKey, text: SeoText, options: { app?: boolean } = {}) {
+  const { locale, t } = useI18n()
+  const { title, description } = text
+  const lang = locale.value
+  const url = `${SITE_URL}${SITE_PAGES[page][lang]}`
+  const picture = `${SITE_URL}/og/${page}-${lang}.jpg`
+  const indexed = 'updated' in SITE_PAGES[page]
 
   useSeoMeta({
     title,
     description,
-    robots: 'index, follow',
+    robots: indexed ? 'index, follow, max-image-preview:large' : 'noindex, follow',
     ogTitle: title,
     ogDescription: description,
     ogUrl: url,
     ogType: 'website',
     ogSiteName: 'NeoBank',
-    ogImage: picture,
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
-    ogImageAlt: title,
-    twitterCard: 'summary_large_image',
-    twitterTitle: title,
-    twitterDescription: description,
-    twitterImage: picture,
+    ogLocale: lang === 'pl' ? 'pl_PL' : 'en_GB',
+    ogLocaleAlternate: [lang === 'pl' ? 'en_GB' : 'pl_PL'],
+    ...(indexed
+      ? { ogImage: picture, ogImageWidth: 1200, ogImageHeight: 630, ogImageAlt: text.h1, twitterCard: 'summary_large_image' as const, twitterImage: picture }
+      : {}),
   })
 
+  const site = `${SITE_URL}/#website`
+  const author = { '@type': 'Person', '@id': 'https://dawidolko.pl/#person', name: 'Dawid Olko', url: 'https://dawidolko.pl' }
   const graph: object[] = [
-    { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'NeoBank', url: `${SITE_URL}/`, inLanguage: 'en', author },
-    { '@type': 'WebPage', name: title, description, url, inLanguage: 'en', isPartOf: { '@id': `${SITE_URL}/#website` } },
+    { '@type': 'WebSite', '@id': site, name: 'NeoBank', url: `${SITE_URL}/`, inLanguage: [...LOCALES], author },
+    {
+      '@type': 'WebPage', '@id': url, name: title, description, url, inLanguage: lang, isPartOf: { '@id': site }, primaryImageOfPage: picture,
+      ...(indexed ? { dateModified: (SITE_PAGES[page] as { updated: string }).updated } : {}),
+    },
   ]
 
-  if (app) {
+  if (options.app) {
     graph.push({
-      '@type': 'WebApplication',
-      name: 'NeoBank',
-      url: `${SITE_URL}/`,
-      applicationCategory: 'FinanceApplication',
-      operatingSystem: 'Any',
-      description: 'A demonstration bank with a double-entry ledger. It holds no real money.',
-      isAccessibleForFree: true,
-      offers: { '@type': 'Offer', price: 0, priceCurrency: 'PLN' },
-      author,
+      '@type': 'WebApplication', name: page === 'home' ? 'NeoBank' : text.h1, url, applicationCategory: 'FinanceApplication', operatingSystem: 'Any', inLanguage: lang,
+      browserRequirements: 'JavaScript', description, isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'PLN' }, author,
     })
   }
-
-  if (crumb) {
+  if (page !== 'home') {
     graph.push({
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'NeoBank', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: crumb, item: url },
+        { '@type': 'ListItem', position: 1, name: 'NeoBank', item: `${SITE_URL}${SITE_PAGES.home[lang]}` },
+        { '@type': 'ListItem', position: 2, name: t(`site.${page}` as never), item: url },
       ],
     })
   }
-
-  if (faqs?.length) {
-    graph.push({
-      '@type': 'FAQPage',
-      mainEntity: faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
-    })
+  if (text.faq?.length) {
+    graph.push({ '@type': 'FAQPage', mainEntity: text.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) })
   }
 
   useHead({
     link: [
       { rel: 'canonical', href: url },
-      { rel: 'alternate', hreflang: 'en', href: url },
-      { rel: 'alternate', hreflang: 'x-default', href: url },
+      ...(indexed
+        ? [...LOCALES.map((code) => ({ rel: 'alternate' as const, hreflang: code as string, href: `${SITE_URL}${SITE_PAGES[page][code]}` })), { rel: 'alternate' as const, hreflang: 'x-default', href: `${SITE_URL}${SITE_PAGES[page].en}` }]
+        : []),
     ],
-    script: [{ type: 'application/ld+json', innerHTML: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }) }],
+    script: indexed ? [{ type: 'application/ld+json', innerHTML: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c') }] : [],
   })
 }

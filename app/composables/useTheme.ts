@@ -32,15 +32,12 @@ export function useTheme() {
     apply(value)
   }
 
-  /** Cycles light → dark → system, matching the toggle button's icon order. */
-  function cycle() {
-    const order: ThemePreference[] = ['light', 'dark', 'system']
-    const next = order[(order.indexOf(preference.value) + 1) % order.length]!
-
-    set(next)
-  }
+  /** What is on the screen now; the server cannot know the device setting and assumes light. */
+  const deviceDark = useState('theme:device', () => false)
+  const dark = computed(() => (preference.value === 'system' ? deviceDark.value : preference.value === 'dark'))
 
   onMounted(() => {
+    deviceDark.value = window.matchMedia('(prefers-color-scheme: dark)').matches
     const stored = localStorage.getItem(STORAGE_KEY) as ThemePreference | null
 
     if (stored === 'light' || stored === 'dark' || stored === 'system') {
@@ -48,5 +45,5 @@ export function useTheme() {
     }
   })
 
-  return { preference, set, cycle }
+  return { preference, dark, set }
 }

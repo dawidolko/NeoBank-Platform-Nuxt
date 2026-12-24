@@ -10,9 +10,10 @@ export interface Toast {
 
 let nextId = 0
 
-const DEFAULT_DURATION = 5000
+const DEFAULT_DURATION = 6000
 
 export function useToast() {
+  const { ts } = useI18n()
   const toasts = useState<Toast[]>('toasts', () => [])
 
   function dismiss(id: number) {
@@ -22,7 +23,7 @@ export function useToast() {
   function push(tone: ToastTone, title: string, description?: string) {
     const id = nextId++
 
-    toasts.value = [...toasts.value, { id, tone, title, description }]
+    toasts.value = [...toasts.value, { id, tone, title: ts(title), description: description && ts(description) }]
 
     if (import.meta.client) {
       setTimeout(() => dismiss(id), DEFAULT_DURATION)

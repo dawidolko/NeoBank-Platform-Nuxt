@@ -13,6 +13,7 @@ export interface AuthUser {
  * every component sees the same user object.
  */
 export function useAuth() {
+  const { link } = useI18n()
   const user = useState<AuthUser | null>('auth:user', () => null)
 
   const isAuthenticated = computed(() => user.value !== null)
@@ -71,7 +72,7 @@ export function useAuth() {
   async function logout() {
     await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
     user.value = null
-    await navigateTo('/login')
+    await navigateTo(link('login'))
   }
 
   return { user, isAuthenticated, isAdmin, fullName, initials, refresh, login, register, logout }

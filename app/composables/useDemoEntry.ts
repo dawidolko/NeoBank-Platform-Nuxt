@@ -6,6 +6,7 @@ export const DEMO_ACCOUNTS = {
 
 export function useDemoEntry() {
   const { login } = useAuth()
+  const { t } = useI18n()
   const toast = useToast()
   const entering = useState<keyof typeof DEMO_ACCOUNTS | null>('demo:entering', () => null)
 
@@ -18,7 +19,7 @@ export function useDemoEntry() {
       await login(account.email, account.password)
       await navigateTo(account.target)
     } catch (error) {
-      toast.error('Could not enter the demo', extractApiError(error).message)
+      toast.error(t('demo.failed'), extractApiError(error, t('error.generic')).message)
     } finally {
       entering.value = null
     }

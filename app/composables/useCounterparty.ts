@@ -2,11 +2,14 @@
 interface PartyAccount {
   iban?: string
   name?: string
+  own?: boolean
+  exchange?: boolean
   user?: { firstName: string; lastName: string } | null
 }
 
 interface TransferLike {
   type: string
+  title?: string
   externalName?: string | null
   externalIban?: string | null
   sourceAccount?: PartyAccount | null
@@ -21,6 +24,8 @@ interface TransferLike {
  * so the same transfer showed a different counterparty per screen.
  */
 export function useCounterparty() {
+  const { t, ts } = useI18n()
+
   function personName(account?: PartyAccount | null): string | null {
     if (!account?.user) return null
 
@@ -29,21 +34,23 @@ export function useCounterparty() {
 
   /** Counterparty as seen from one side of the ledger. */
   function forEntry(transfer: TransferLike, direction: 'DEBIT' | 'CREDIT'): string {
-    if (transfer.externalName) return transfer.externalName
+    // Older demo rows name the shop in the title and only the way of paying here.
+    if (transfer.externalName) return ts(transfer.externalName === 'Card payment' && transfer.title ? transfer.title : transfer.externalName)
 
     const other = direction === 'CREDIT' ? transfer.sourceAccount : transfer.destinationAccount
+    if (other?.exchange) return t('nav.exchange')
+    if (other?.own && other.name) return ts(other.name)
     const named = personName(other)
-
     if (named) return named
-    if (other?.name) return other.name
+    if (other?.name) return ts(other.name)
 
-    if (transfer.type === 'DEPOSIT') return 'Incoming payment'
-    if (transfer.type === 'WITHDRAWAL') return 'Cash withdrawal'
+    if (transfer.type === 'DEPOSIT') return t('party.incoming')
+    if (transfer.type === 'WITHDRAWAL') return t('party.cash')
     if (transfer.type === 'INTERNAL') {
-      return direction === 'CREDIT' ? 'Transfer from your account' : 'Transfer to your account'
+      return direction === 'CREDIT' ? t('party.fromOwn') : t('party.toOwn')
     }
 
-    return 'External account'
+    return t('party.external')
   }
 
   /** Bank-wide view: label one specific side of the transfer. */
@@ -55,10 +62,10 @@ export function useCounterparty() {
     const named = personName(account)
 
     if (named) return named
-    if (fallbackName) return fallbackName
+    if (fallbackName) return ts(fallbackName)
     if (fallbackIban) return `•••• ${fallbackIban.slice(-4)}`
 
-    return '—'
+    return t('party.external')
   }
 
   return { forEntry, forSide }
