@@ -26,10 +26,10 @@ const { user, fullName, initials, logout } = useAuth()
 </template>
 
 <style scoped>
-.me { display: grid; place-items: center; width: var(--h-xl); height: var(--h-xl); border-radius: 50%; }
-.face { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-tint); color: var(--brand-ink); font-size: var(--t-13); font-weight: 600; }
+.me { display: grid; place-items: center; width: var(--h-xl); height: var(--h-xl); }
+.face { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; background: var(--ink); color: var(--ground); font-size: var(--t-13); font-weight: 600; }
 .face[data-initials]::before { content: attr(data-initials); }
-.me:hover .face { background: var(--brand-tint-hover); }
+.me:hover .face { background: var(--brand); color: var(--on-brand); }
 .who { display: flex; align-items: center; gap: 12px; padding: 8px 10px 12px; }
 .text { display: grid; min-width: 0; line-height: 1.35; }
 .choice { display: grid; gap: 6px; padding: 8px 10px; }

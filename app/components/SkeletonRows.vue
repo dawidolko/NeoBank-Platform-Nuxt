@@ -13,9 +13,9 @@ const { t } = useI18n()
 
 <style scoped>
 .row { display: flex; align-items: center; gap: 12px; min-height: 60px; }
-.dot { width: 40px; height: 40px; border-radius: 50%; }
+.dot { width: 40px; height: 40px; }
 .lines { display: grid; flex: 1; gap: 8px; }
-i { height: 10px; border-radius: 5px; }
+i { height: 10px; }
 .sum { width: 74px; }
 .dot, i { background: var(--fill); animation: pulse 1.4s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: 0.45; } }

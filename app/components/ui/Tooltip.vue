@@ -41,7 +41,6 @@ onBeforeUnmount(() => clearTimeout(timer))
   position: fixed;
   z-index: var(--z-toast);
   padding: 5px 9px;
-  border-radius: 7px;
   background: var(--ink);
   color: var(--ground);
   font-size: var(--t-12);

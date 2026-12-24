@@ -75,7 +75,7 @@ async function exchange() {
 <style scoped>
 .swap { display: flex; align-items: center; gap: 14px; }
 .swap :deep(svg) { transform: rotate(90deg); }
-.get { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--ground); }
+.get { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--ground); }
 .get .num { font-size: var(--t-24); font-weight: 600; letter-spacing: -0.02em; }
 .after { margin-top: 12px; }
 </style>

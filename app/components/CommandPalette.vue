@@ -121,8 +121,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
 
 <style scoped>
 .query { margin-right: 48px; }
-.results { height: min(420px, 50dvh); margin: 12px -10px 0; overflow-y: auto; }
-.results li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
+.results { max-height: min(420px, 50dvh); margin: 12px -10px 0; overflow-y: auto; }
+.results li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 10px; cursor: pointer; }
 .results svg { color: var(--ink-2); }
 .results .active { background: var(--fill); }
 .label { flex: 1; font-weight: 500; }

@@ -84,11 +84,11 @@ async function remove() {
 
 <style scoped>
 .note { display: flex; align-items: center; gap: 8px; }
-.key { width: 2px; height: 14px; border-radius: 1px; background: var(--ink-3); }
+.key { width: 2px; height: 14px; background: var(--ink-3); }
 .list li { display: flex; align-items: center; gap: 14px; padding: 18px 0; }
 .list li + li { border-top: 1px solid var(--line); }
 .list li:last-child { padding-bottom: 6px; }
-.disc { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--fill); color: var(--ink-2); }
+.disc { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; background: var(--fill); color: var(--ink-2); }
 .main { display: grid; flex: 1; gap: 7px; min-width: 0; }
 .line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
 .line .num { display: inline-flex; align-items: center; gap: 6px; }

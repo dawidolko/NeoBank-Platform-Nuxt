@@ -52,7 +52,7 @@ const opened = ref('')
 .totals dd { font-size: var(--t-24); font-weight: 600; letter-spacing: -0.02em; }
 .cols { grid-template-columns: minmax(0, 1fr) 420px; }
 .list { margin-inline: -10px; }
-.list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 10px; border-radius: var(--r-tile); }
+.list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 10px; }
 .list button:hover { background: var(--ground); }
 .text { display: grid; flex: 1; min-width: 0; }
 @media (max-width: 1180px) { .cols { grid-template-columns: minmax(0, 1fr); } }

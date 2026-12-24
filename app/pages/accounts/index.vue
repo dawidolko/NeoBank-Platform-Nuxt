@@ -85,7 +85,8 @@ async function create() {
 <style scoped>
 .list { margin: -8px -12px; }
 h2 + .list { margin-top: 8px; }
-.row { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 12px; border-radius: var(--r-tile); color: var(--ink); text-decoration: none; }
+.row { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 12px; color: var(--ink); text-decoration: none; }
+.list li + li { border-top: 1px solid var(--line); }
 .row:hover { background: var(--ground); }
 .text { display: grid; flex: 1; min-width: 0; }
 .balance { font-size: var(--t-17); font-weight: 600; }

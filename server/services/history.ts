@@ -1,4 +1,6 @@
 // Transaction history: one filter for the screen and the CSV file, and changing a category by hand.
+// The search matches what the list shows: titles, references, shops, other customers by name, own accounts by name
+// and an exact amount such as 229,88. The bank's own treasury stays out, because the list never names it.
 import type { Category, Prisma } from '@prisma/client'
 import type { z } from 'zod'
 import { dayRange } from '../utils/bankDay'
@@ -6,6 +8,12 @@ import { prisma } from '../utils/prisma'
 import type { historyFilterSchema } from '../utils/validation'
 import { recordAudit } from './audit'
 import { TransferError } from './transfers'
+
+export function amountInCents(text: string): bigint | null {
+  const match = text.replace(/\s/g, '').replace(',', '.').match(/^[-+\u2212]?(\d{1,12})(?:\.(\d{1,2}))?$/)
+
+  return match ? BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0')) : null
+}
 
 /** Entries of the caller's own accounts that match the filters. */
 export async function historyWhere(
@@ -16,25 +24,38 @@ export async function historyWhere(
   const ids = owned.map((account) => account.id)
   const searches = [filter.search, filter.searchAlt].filter((text): text is string => Boolean(text))
   const contains = (text: string) => ({ contains: text, mode: 'insensitive' as const })
+  const named = (text: string): Prisma.AccountWhereInput => ({
+    system: false,
+    OR: [
+      { userId, name: contains(text) },
+      { userId: { not: userId }, AND: text.trim().split(/\s+/).map((word) => ({ user: { OR: [{ firstName: contains(word) }, { lastName: contains(word) }] } })) },
+    ],
+  })
+  const amount = searches.map(amountInCents).find((cents) => cents !== null)
 
   return {
     // Narrow to one account only when the caller actually owns it.
     accountId: { in: filter.accountId && ids.includes(filter.accountId) ? [filter.accountId] : ids },
     ...(filter.direction ? { direction: filter.direction === 'IN' ? 'CREDIT' : 'DEBIT' } : {}),
     ...(filter.from || filter.to ? { bookedAt: dayRange(filter.from, filter.to) } : {}),
+    ...(searches.length
+      ? {
+          OR: [
+            ...searches.flatMap((text) => [
+              { transfer: { title: contains(text) } },
+              { transfer: { reference: contains(text) } },
+              { transfer: { externalName: contains(text) } },
+              { transfer: { sourceAccount: named(text) } },
+              { transfer: { destinationAccount: named(text) } },
+            ]),
+            ...(amount ? [{ amountCents: { in: [amount, -amount] } }] : []),
+          ],
+        }
+      : {}),
     transfer: {
       ...(filter.type ? { type: filter.type } : {}),
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.category ? { category: filter.category } : {}),
-      ...(searches.length
-        ? {
-            OR: searches.flatMap((text) => [
-              { title: contains(text) },
-              { reference: contains(text) },
-              { externalName: contains(text) },
-            ]),
-          }
-        : {}),
     },
   }
 }

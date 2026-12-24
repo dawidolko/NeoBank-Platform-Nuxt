@@ -13,8 +13,8 @@ defineProps<{ icon: IconName; title: string; text?: string; compact?: boolean }>
 </template>
 
 <style scoped>
-.empty { display: grid; justify-items: center; gap: 12px; padding: 40px 16px; text-align: center; }
+.empty { display: grid; justify-items: start; gap: 12px; padding: 28px 0; }
 .empty p { max-width: 38ch; text-wrap: balance; }
-.disc { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--fill); color: var(--ink-2); }
-.compact { padding: 20px 8px; }
+.disc { display: grid; place-items: center; width: 48px; height: 48px; background: var(--fill); color: var(--ink-2); }
+.compact { padding: 12px 0; }
 </style>

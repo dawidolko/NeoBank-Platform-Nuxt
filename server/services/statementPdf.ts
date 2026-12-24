@@ -27,10 +27,10 @@ const HEIGHT = 841.89
 const MARGIN = 48
 const RIGHT = WIDTH - MARGIN
 const ROW = 27
-const INK = rgb(0.08, 0.09, 0.12)
+const INK = rgb(0, 0, 0)
 const SOFT = rgb(0.3, 0.33, 0.38)
 const LINE = rgb(0.87, 0.89, 0.9)
-const BRAND = rgb(0, 0.345, 0.298)
+const BRAND = rgb(0, 0.459, 0.341)
 
 export async function drawStatement(
   statement: Statement,

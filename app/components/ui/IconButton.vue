@@ -23,12 +23,11 @@ withDefaults(
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: var(--r-control);
   color: var(--ink-2);
   transition: background-color var(--fast), color var(--fast);
 }
 
-.sm { width: var(--h-sm); height: var(--h-sm); border-radius: 8px; }
+.sm { width: var(--h-sm); height: var(--h-sm); }
 .md { width: var(--h-md); height: var(--h-md); }
 .lg { width: var(--h-lg); height: var(--h-lg); }
 .xl { width: var(--h-xl); height: var(--h-xl); }

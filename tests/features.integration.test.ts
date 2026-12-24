@@ -226,6 +226,19 @@ suite('money features', () => {
     expect((await prisma.transfer.findUniqueOrThrow({ where: { id: entry!.transferId } })).category).toBe('SHOPPING')
   })
 
+  it('finds payments by the other person, by an own account and by an exact amount', async () => {
+    const found = async (search: string) => prisma.entry.findMany({ where: await historyWhere(user.id, { search }), include: { transfer: { include: { sourceAccount: true, destinationAccount: true } } } })
+
+    const withFriend = await found('bart test')
+    expect(withFriend.length).toBeGreaterThan(0)
+    for (const { transfer } of withFriend) expect([transfer.sourceAccount?.id, transfer.destinationAccount?.id]).toContain(friendPln)
+
+    const one = withFriend[0]!.amountCents
+    const text = `${one < 0n ? -one / 100n : one / 100n},${String((one < 0n ? -one : one) % 100n).padStart(2, '0')}`
+    expect((await found(text)).some((entry) => entry.amountCents === one)).toBe(true)
+    expect(await found('NeoBank Treasury')).toHaveLength(0)
+  })
+
   it('writes a statement whose closing balance is the balance of the account', async () => {
     const today = bankDay()
     const statement = await readStatement({ id: user.id, firstName: 'Anna', lastName: 'Test' }, { accountId: pln, from: today, to: today })

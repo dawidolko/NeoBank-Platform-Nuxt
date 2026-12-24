@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.0, 2026-12-24
+
+### Added
+- Search in the transactions also finds the other person by name, an own account by name and an exact amount such as 229,88.
+- An unknown account number pasted into the recipient search can be paid at once. The number is checked while it is typed.
+- The transfer shows its three steps by name, a finished step can be opened again, and a summary stays beside the form.
+- The situations on the home page open the demo on that very screen.
+
+### Changed
+- Look: black and near-white with one green, square corners, Unbounded for titles and the main amount, real photos on the home page. Rounded grey cards, pastel circles, middle dots and centred blocks are gone.
+- The transaction list is a dense table on wide screens, with category, account, time, amount and the balance after each payment, and a heading that stays in view for every day.
+- The balance chart moves in steps, because a balance stays the same until something is booked.
+- The demo history has believable prices: each shop has its own range and subscriptions cost the same every month. This shows after a fresh seed; an existing history is left alone.
+
+### Fixed
+- The round accessibility button no longer sits on top of the page on windows between 1080 and 1360 pixels wide.
+
 ## 2.0.0, 2026-12-24
 
 ### Security

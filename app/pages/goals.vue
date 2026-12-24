@@ -114,13 +114,13 @@ const RING = 2 * Math.PI * 42
 </template>
 
 <style scoped>
-.goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 24px; }
+.goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 .goal { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px 20px; align-content: start; align-items: center; }
 .ring { position: relative; display: grid; place-items: center; }
 .ring svg { width: 104px; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 9; }
 .track { stroke: var(--fill); }
-.value { stroke: var(--brand); stroke-linecap: round; transition: stroke-dasharray var(--slow) var(--ease); }
+.value { stroke: var(--brand); transition: stroke-dasharray var(--slow) var(--ease); }
 .ring span { position: absolute; font-weight: 600; }
 .saved { font-size: var(--t-24); font-weight: 600; letter-spacing: -0.02em; }
 .rules, .buttons { grid-column: 1 / -1; }

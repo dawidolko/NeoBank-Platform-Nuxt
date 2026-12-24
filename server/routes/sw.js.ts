@@ -5,7 +5,7 @@ const OFFLINE = '/offline.html'
 const KEEP = /^\\/(_nuxt|fonts)\\//
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([OFFLINE, '/fonts/instrument-sans-latin.woff2', '/favicon.svg'])))
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([OFFLINE, '/fonts/instrument-sans-latin.woff2', '/fonts/unbounded-latin.woff2', '/favicon.svg'])))
 })
 
 self.addEventListener('activate', (event) => {

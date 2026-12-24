@@ -10,7 +10,7 @@ const tone = computed(() =>
 <template><span class="badge" :class="tone">{{ name(status) }}</span></template>
 
 <style scoped>
-.badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--fill); color: var(--ink-2); font-size: var(--t-12); font-weight: 600; white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; background: var(--fill); color: var(--ink-2); font-size: var(--t-12); font-weight: 600; white-space: nowrap; }
 .good { background: var(--brand-tint); color: var(--brand-ink); }
 .bad { background: var(--alert-tint); color: var(--alert); }
 </style>

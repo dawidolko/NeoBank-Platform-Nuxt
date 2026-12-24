@@ -48,17 +48,16 @@ withDefaults(
   justify-content: center;
   gap: 7px;
   flex-shrink: 0;
-  border-radius: var(--r-control);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
   user-select: none;
-  transition: background-color var(--fast), color var(--fast), transform var(--fast);
+  transition: background-color var(--fast), color var(--fast);
 }
 
-.sm { min-height: var(--h-sm); padding: 0 12px; font-size: var(--t-13); border-radius: 8px; }
+.sm { min-height: var(--h-sm); padding: 0 12px; font-size: var(--t-13); }
 .md { min-height: var(--h-md); padding: 0 14px; font-size: var(--t-14); }
 .lg { min-height: var(--h-lg); padding: 0 16px; font-size: var(--t-14); }
 .xl { min-height: var(--h-xl); padding: 0 20px; font-size: var(--t-15); }
@@ -66,15 +65,14 @@ withDefaults(
 
 .primary { background: var(--brand); color: var(--on-brand); }
 .primary:hover { background: var(--brand-hover); }
-.secondary { background: var(--fill); color: var(--ink); }
-.secondary:hover { background: var(--fill-hover); }
+.secondary { box-shadow: inset 0 0 0 1px var(--ink); background: transparent; color: var(--ink); }
+.secondary:hover { background: var(--ink); color: var(--ground); }
 .quiet { color: var(--ink-2); }
 .quiet:hover { background: var(--fill); color: var(--ink); }
 .danger { background: var(--alert); color: var(--on-alert); }
 .danger:hover { background: var(--alert-hover); }
 
-.btn:active:not(:disabled) { transform: scale(0.98); }
-.btn:disabled:not(.loading) { background: var(--fill); color: var(--ink-3); cursor: not-allowed; }
+.btn:disabled:not(.loading) { box-shadow: none; background: var(--fill); color: var(--ink-3); cursor: not-allowed; }
 .quiet:disabled:not(.loading) { background: none; }
 .loading { color: transparent; cursor: progress; }
 

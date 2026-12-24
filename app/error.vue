@@ -14,7 +14,7 @@ useSeoMeta({ title: () => `${t(`page.${kind.value}`)} | NeoBank`, robots: 'noind
   <main class="wrap">
     <LogoMark word />
     <div class="panel">
-      <p class="code num">{{ error.statusCode }}</p>
+      <p class="code display">{{ error.statusCode }}</p>
       <h1>{{ t(`page.${kind}`) }}</h1>
       <p class="muted">{{ t(`page.${kind}Text`) }}</p>
       <div class="actions">
@@ -26,8 +26,9 @@ useSeoMeta({ title: () => `${t(`page.${kind.value}`)} | NeoBank`, robots: 'noind
 </template>
 
 <style scoped>
-.wrap { display: grid; align-content: center; justify-items: center; gap: 24px; min-height: 100dvh; padding: 24px; }
-.panel { display: grid; justify-items: center; gap: 10px; width: min(460px, 100%); padding: 36px 28px; text-align: center; }
-.code { color: var(--ink-3); font-size: var(--t-20); font-weight: 600; }
-.actions { justify-content: center; margin-top: 12px; }
+.wrap { display: grid; align-content: center; justify-items: center; gap: 20px; min-height: 100dvh; padding: 24px; }
+.wrap > * { width: min(520px, 100%); }
+.panel { display: grid; gap: 10px; padding: 28px; }
+.code { color: var(--surface); font-size: 5rem; line-height: 0.9; paint-order: stroke fill; -webkit-text-stroke: 4px var(--ink); }
+.actions { margin-top: 12px; }
 </style>

@@ -41,9 +41,9 @@ const options = computed(() => [...SPENDING_CATEGORIES, 'INCOME'].map((value) =>
 <template>
   <div class="details">
     <div class="top">
-      <MerchantMark :name="party.name" :icon="party.icon" :person="party.person" :size="56" />
+      <MerchantMark :name="party.name" :icon="party.icon ?? (party.person ? undefined : CATEGORY_ICONS[entry.transfer.category])" :person="party.person" :size="56" />
       <p class="name">{{ party.name }}</p>
-      <p class="sum num" :class="{ in: entry.direction === 'CREDIT' }">{{ signedMoney(entry.amountCents, entry.account.currency) }}</p>
+      <p class="sum display" :class="{ in: entry.direction === 'CREDIT' }">{{ signedMoney(entry.amountCents, entry.account.currency) }}</p>
       <p class="muted small">{{ dateTime(entry.bookedAt) }}</p>
       <StatusBadge :status="entry.transfer.status" />
     </div>
@@ -71,9 +71,9 @@ const options = computed(() => [...SPENDING_CATEGORIES, 'INCOME'].map((value) =>
 
 <style scoped>
 .details { display: grid; gap: 20px; }
-.top { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.top { display: grid; justify-items: start; gap: 4px; }
 .name { margin-top: 8px; font-weight: 600; overflow-wrap: anywhere; }
-.sum { font-size: var(--t-30); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.sum { font-size: 1.75rem; line-height: 1.2; }
 .top .badge { margin-top: 6px; }
 .number { font-variant-numeric: tabular-nums; }
 </style>

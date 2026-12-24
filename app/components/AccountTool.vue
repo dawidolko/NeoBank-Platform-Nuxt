@@ -36,7 +36,7 @@ const parts = computed(() => [
 
 <style scoped>
 .parts { display: flex; flex-wrap: wrap; gap: 8px; }
-.parts > div { padding: 12px 14px; border-radius: var(--r-tile); background: var(--ground); }
+.parts > div { padding: 12px 14px; background: var(--ground); }
 .digits { font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; overflow-wrap: anywhere; }
 .wrap { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 </style>

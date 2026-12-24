@@ -139,7 +139,7 @@ function onKey(event: KeyboardEvent) {
 <style scoped>
 .select { min-width: 0; }
 .inline { display: inline-block; }
-.trigger { display: flex; align-items: center; gap: 9px; width: 100%; padding: 0 13px 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--surface); font-size: var(--t-15); transition: border-color var(--fast), box-shadow var(--fast); }
+.trigger { display: flex; align-items: center; gap: 9px; width: 100%; padding: 0 13px 0 14px; border: 1px solid var(--line-strong); background: var(--surface); font-size: var(--t-15); transition: border-color var(--fast), box-shadow var(--fast); }
 .md { min-height: var(--h-md); }
 .lg { min-height: var(--h-lg); }
 .xl { min-height: var(--h-xl); }
@@ -154,14 +154,15 @@ function onKey(event: KeyboardEvent) {
 .chevron { color: var(--ink-2); transition: transform var(--fast); }
 .open .chevron { transform: rotate(180deg); }
 
-.chip { min-height: var(--h-md); width: auto; max-width: 220px; padding: 0 10px 0 13px; border: 0; border-radius: var(--r-full); background: var(--fill); font-size: var(--t-14); font-weight: 500; }
-.chip:hover { background: var(--fill-hover); }
-.chip.on { background: var(--brand-tint); color: var(--brand-ink); font-weight: 600; }
+.chip { min-height: var(--h-md); width: auto; max-width: 220px; padding: 0 10px 0 13px; border: 1px solid var(--line-strong); background: var(--surface); font-size: var(--t-14); font-weight: 500; }
+.chip:hover { background: var(--fill); }
+.chip.on:hover { background: var(--ink-2); }
+.chip.on { border-color: var(--ink); background: var(--ink); color: var(--ground); font-weight: 600; }
 .chip.on .chevron { color: inherit; }
 .chip:focus-visible, .chip.open { box-shadow: 0 0 0 2px var(--brand); }
 
-.popup { position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: 6px; border-radius: var(--r-tile); background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); overscroll-behavior: contain; }
-.option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 7px 10px; border-radius: 8px; font-size: var(--t-14); cursor: pointer; }
+.popup { position: fixed; z-index: var(--z-popup); overflow-y: auto; padding: 6px; background: var(--raised); box-shadow: var(--shadow-3), 0 0 0 1px var(--line); overscroll-behavior: contain; }
+.option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 7px 10px; font-size: var(--t-14); cursor: pointer; }
 .option.active { background: var(--fill); }
 .option[aria-selected='true'] { font-weight: 600; }
 .text { display: grid; flex: 1; min-width: 0; }
@@ -170,7 +171,7 @@ function onKey(event: KeyboardEvent) {
 .tick.shown { visibility: visible; }
 
 .scrim { position: fixed; inset: 0; z-index: var(--z-popup); background: var(--scrim); }
-.sheet { inset: auto 0 0; max-height: 75dvh; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
+.sheet { inset: auto 0 0; max-height: 75dvh; padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); }
 .sheet .option { min-height: 52px; padding-inline: 12px; font-size: var(--t-15); }
 .sheet-title { padding: 10px 12px 8px; font-weight: 600; font-size: var(--t-17); }
 </style>

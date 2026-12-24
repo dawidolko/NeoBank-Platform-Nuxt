@@ -6,7 +6,7 @@ const { locale } = useI18n()
 </script>
 
 <template>
-  <span class="shot" :class="{ phone }">
+  <span class="shot" >
     <picture v-for="theme in ['light', 'dark']" :key="theme" :class="theme">
       <source v-if="!phone" media="(max-width: 600px)" :srcset="`/screens/${name}-${locale}-${theme}-s.webp`" width="390" height="440">
       <img :src="`/screens/${name}-${locale}-${theme}.webp`" :alt="alt" :width="width" :height="height" loading="lazy" decoding="async">
@@ -15,8 +15,7 @@ const { locale } = useI18n()
 </template>
 
 <style scoped>
-.shot { display: block; overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 1px var(--line), var(--shadow-2); }
-.phone { border-radius: 26px; }
+.shot { display: block; overflow: hidden; border: 1px solid var(--ink); }
 picture { display: block; }
 img { display: block; width: 100%; height: auto; }
 .dark { display: none; }

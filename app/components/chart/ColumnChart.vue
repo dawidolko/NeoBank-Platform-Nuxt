@@ -20,9 +20,9 @@ const crowded = computed(() => props.columns.length > 7)
 
 <style scoped>
 .columns { display: flex; gap: clamp(4px, 1.6%, 20px); height: 232px; }
-li { display: grid; flex: 1; grid-template-rows: minmax(0, 1fr) 28px; max-width: 84px; min-width: 0; border-radius: 8px; }
+li { display: grid; flex: 1; grid-template-rows: minmax(0, 1fr) 28px; max-width: 128px; min-width: 0; }
 .space { display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; padding-top: 22px; border-bottom: 1px solid var(--line-strong); }
-.bar { flex-shrink: 0; border-radius: 5px 5px 0 0; background: var(--brand); }
+.bar { flex-shrink: 0; background: var(--brand); }
 .partial { background: repeating-linear-gradient(135deg, var(--brand) 0 3px, var(--brand-tint) 3px 7px); }
 .figure { align-self: center; margin-bottom: 4px; font-size: var(--t-12); font-weight: 600; }
 .name { padding-top: 6px; color: var(--ink-2); font-size: var(--t-12); text-align: center; white-space: nowrap; }

@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
 .side { justify-content: flex-end; }
 .surface { display: flex; flex-direction: column; background: var(--raised); box-shadow: var(--shadow-3); }
 .surface:focus { outline: none; }
-.dialog .surface { width: 100%; max-width: 440px; max-height: calc(100dvh - 48px); border-radius: 20px; }
+.dialog .surface { width: 100%; max-width: 440px; max-height: calc(100dvh - 48px); }
 .dialog .wide { max-width: 620px; }
 .side .surface { width: min(460px, 100%); height: 100dvh; }
 .full .surface { width: 100%; height: 100dvh; }
@@ -100,7 +100,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
   .overlay { align-items: flex-end; padding: 0; }
-  .dialog .surface, .side .surface { width: 100%; max-width: none; height: auto; max-height: 92dvh; border-radius: 20px 20px 0 0; }
+  .dialog .surface, .side .surface { width: 100%; max-width: none; height: auto; max-height: 92dvh; }
   .head { padding: 12px 8px 4px 16px; }
   .body { padding: 8px 16px 20px; }
   .foot { padding-inline: 16px; }

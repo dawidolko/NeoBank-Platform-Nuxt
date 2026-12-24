@@ -79,16 +79,21 @@ function ibanFor(key: string): string {
 // --- Demo catalogue ---------------------------------------------------------
 
 const SPEND_MERCHANTS = [
-  'Biedronka', 'Żabka', 'Lidl', 'Allegro', 'Empik', 'Orlen', 'Uber',
-  'Netflix', 'Spotify', 'Rossmann', 'Media Expert', 'IKEA', 'Decathlon',
-  'Starbucks', 'Booking.com', 'PKP Intercity',
+  ['Biedronka', 1_800, 16_500], ['Żabka', 600, 4_200], ['Lidl', 2_400, 19_800], ['Allegro', 2_900, 24_900],
+  ['Empik', 2_499, 9_900], ['Orlen', 12_000, 31_000], ['Uber', 1_400, 5_600], ['Rossmann', 1_900, 11_500],
+  ['Media Expert', 7_900, 59_900], ['IKEA', 3_900, 42_000], ['Decathlon', 2_900, 27_900],
+  ['Starbucks', 1_600, 4_300], ['Booking.com', 18_000, 64_000], ['PKP Intercity', 2_900, 16_900],
 ] as const
 
-const INCOME_SOURCES = [
-  'Salary, Softmind Sp. z o.o.',
-  'Freelance invoice #2291',
-  'Tax refund',
-  'Interest payment',
+const SUBSCRIPTIONS = [
+  ['Netflix', 4_900, 12],
+  ['Spotify', 2_399, 5],
+] as const
+
+const EXTRA_INCOME = [
+  ['Freelance invoice #2291', 120_000, 240_000],
+  ['Tax refund', 38_000, 91_000],
+  ['Interest payment', 1_100, 2_900],
 ] as const
 
 const EXTERNAL_BANKS = [
@@ -531,11 +536,35 @@ async function main() {
     planned.push({
       account: mainAccount,
       amountCents: BigInt(randomInt(890_000, 1_020_000)),
-      title: pick(INCOME_SOURCES),
+      title: 'Salary, Softmind Sp. z o.o.',
       type: 'DEPOSIT',
       direction: 'CREDIT',
       bookedAt: dayIn(10, 9),
     })
+
+    if (random() > 0.6) {
+      const [title, min, max] = pick(EXTRA_INCOME)
+      planned.push({
+        account: mainAccount,
+        amountCents: BigInt(randomInt(min, max)),
+        title,
+        type: 'DEPOSIT',
+        direction: 'CREDIT',
+        bookedAt: dayIn(randomInt(15, 26), 11),
+      })
+    }
+
+    for (const [title, amountCents, day] of SUBSCRIPTIONS) {
+      planned.push({
+        account: mainAccount,
+        amountCents: BigInt(amountCents),
+        title,
+        type: 'EXTERNAL',
+        direction: 'DEBIT',
+        bookedAt: dayIn(day, 6),
+        externalName: title,
+      })
+    }
 
     planned.push({
       account: mainAccount,
@@ -559,8 +588,8 @@ async function main() {
     })
 
     for (let i = 0; i < randomInt(9, 16); i += 1) {
-      const amountCents = BigInt(randomInt(1_200, 38_000))
-      const title = pick(SPEND_MERCHANTS)
+      const [title, min, max] = pick(SPEND_MERCHANTS)
+      const amountCents = BigInt(randomInt(min, max))
       planned.push({
         account: mainAccount,
         amountCents,

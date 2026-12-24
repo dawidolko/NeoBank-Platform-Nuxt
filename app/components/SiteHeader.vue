@@ -102,28 +102,28 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.head { position: sticky; top: 0; z-index: var(--z-bar); background: var(--surface); border-bottom: 1px solid transparent; transition: border-color var(--normal); }
-.edge { border-color: var(--line); }
-.row { display: flex; align-items: center; max-width: 1200px; height: 68px; margin: 0 auto; padding: 0 24px; }
+.head { position: sticky; top: 0; z-index: var(--z-bar); background: var(--surface); border-bottom: 1px solid var(--line); transition: border-color var(--normal); }
+.edge { border-color: var(--ink); }
+.row { display: flex; align-items: center; max-width: var(--page); height: 64px; margin: 0 auto; padding: 0 24px; }
 .brand { display: flex; align-items: center; min-height: 44px; }
 .brand:hover { text-decoration: none; }
 .tag { margin-left: 10px; }
 .links { display: flex; gap: 2px; margin-left: 24px; }
-.link { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; border-radius: var(--r-control); color: var(--ink); font-size: var(--t-15); font-weight: 500; white-space: nowrap; text-decoration: none; }
+.link { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; color: var(--ink); font-size: var(--t-15); font-weight: 500; white-space: nowrap; text-decoration: none; }
 .link:hover, .link[aria-expanded='true'] { background: var(--fill); }
-.link.on { color: var(--brand-ink); font-weight: 600; }
+.link.on { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .chevron { color: var(--ink-2); transition: transform var(--fast); }
 [aria-expanded='true'] .chevron { transform: rotate(180deg); }
-.wide { position: absolute; top: 100%; right: 0; left: 0; padding: 20px 24px 28px; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 24px 32px -20px rgb(20 24 31 / 22%); }
-.wide ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 1152px; margin: 0 auto; }
+.wide { position: absolute; top: 100%; right: 0; left: 0; padding: 20px 24px 28px; background: var(--surface); border-bottom: 2px solid var(--ink); }
+.wide ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: calc(var(--page) - 48px); margin: 0 auto; }
 .wide .n2 { grid-template-columns: repeat(2, minmax(0, 288px)); }
 .wide .n3 { grid-template-columns: repeat(3, minmax(0, 288px)); }
-.card { display: grid; gap: 2px; padding: 10px; border-radius: var(--r-panel); color: var(--ink); text-decoration: none; }
+.card { display: grid; gap: 2px; padding: 10px; color: var(--ink); text-decoration: none; }
 .card:hover, .card[aria-current] { background: var(--ground); }
-.card img { width: 100%; height: auto; margin-bottom: 8px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.card img { width: 100%; height: auto; margin-bottom: 8px; border: 1px solid var(--line); }
 .tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .sign { margin-right: 4px; }
-.burger { display: none; place-items: center; width: 44px; height: 44px; border-radius: var(--r-control); }
+.burger { display: none; place-items: center; width: 44px; height: 44px; }
 .sheet { display: grid; gap: 20px; }
 .sheet h3 { padding-bottom: 4px; color: var(--ink-2); font-size: var(--t-14); font-weight: 500; }
 .big { display: flex; align-items: center; justify-content: space-between; min-height: 52px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: var(--t-17); font-weight: 600; text-decoration: none; }

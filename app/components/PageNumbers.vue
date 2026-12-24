@@ -30,8 +30,8 @@ const items = computed(() => {
 <style scoped>
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 16px; }
 .nums { display: flex; align-items: center; gap: 2px; }
-.n { min-width: var(--h-md); height: var(--h-md); padding: 0 6px; border-radius: 9px; font-size: var(--t-14); font-weight: 500; text-align: center; }
+.n { min-width: var(--h-md); height: var(--h-md); padding: 0 6px; font-size: var(--t-14); font-weight: 500; text-align: center; }
 .n:hover { background: var(--fill); }
-.n.on { background: var(--brand-tint); color: var(--brand-ink); font-weight: 600; }
+.n.on { background: var(--ink); color: var(--ground); font-weight: 600; }
 .gap { width: 20px; color: var(--ink-3); text-align: center; }
 </style>

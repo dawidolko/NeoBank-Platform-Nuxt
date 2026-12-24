@@ -11,7 +11,7 @@ defineProps<{ icon?: IconName; to?: string; href?: string; danger?: boolean; che
 </template>
 
 <style scoped>
-.item { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 9px; color: var(--ink); font-size: var(--t-14); font-weight: 500; text-decoration: none; }
+.item { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 6px 10px; color: var(--ink); font-size: var(--t-14); font-weight: 500; text-decoration: none; }
 .item > svg { color: var(--ink-2); }
 .item > span { flex: 1; min-width: 0; }
 .item:hover, .item:focus-visible { background: var(--fill); outline-offset: -2px; }
