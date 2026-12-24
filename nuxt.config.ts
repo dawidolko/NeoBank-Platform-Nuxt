@@ -1,4 +1,7 @@
+// Nuxt settings: security headers, head tags, the scheduled task and the Polish addresses of the site pages.
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { SITE_PAGES, matchSitePage } from './shared/site'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   devtools: { enabled: true },
@@ -9,6 +12,21 @@ export default defineNuxtConfig({
 
   future: {
     compatibilityVersion: 4,
+  },
+
+  hooks: {
+    // Site pages have an address per language; both open the same file.
+    'pages:extend'(pages) {
+      const polish = pages.flatMap((page) => {
+        const site = matchSitePage(page.path)
+        return site ? [{ ...page, name: `pl-${String(page.name)}`, path: SITE_PAGES[site.key].pl }] : []
+      })
+      pages.push(...polish)
+    },
+    // A reader of a public page should not download the bank in the background.
+    'build:manifest'(manifest) {
+      for (const file of Object.values(manifest)) file.prefetch = false
+    },
   },
 
   nitro: {
@@ -74,24 +92,28 @@ export default defineNuxtConfig({
     },
     // The statement export is per-user data; never let a proxy cache it.
     '/api/**': { headers: { 'cache-control': 'no-store' } },
+    '/sw.js': { headers: { 'cache-control': 'no-cache' } },
+    '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+    '/screens/**': { headers: { 'cache-control': 'public, max-age=86400' } },
   },
 
   app: {
     head: {
-      title: 'NeoBank — Digital Banking Platform',
-      htmlAttrs: { lang: 'en' },
+      title: 'NeoBank, a demonstration bank',
       meta: [
         { charset: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#3b5bfd' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#ffffff', media: '(prefers-color-scheme: light)' },
+        { name: 'theme-color', content: '#15181c', media: '(prefers-color-scheme: dark)' },
         { name: 'referrer', content: 'strict-origin-when-cross-origin' },
       ],
       link: [
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' },
         {
           rel: 'preload',
-          href: '/fonts/inter-latin.woff2',
+          href: '/fonts/instrument-sans-latin.woff2',
           as: 'font',
           type: 'font/woff2',
           crossorigin: 'anonymous',
@@ -104,10 +126,8 @@ export default defineNuxtConfig({
           innerHTML: `(()=>{try{var t=localStorage.getItem('neobank-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`,
           tagPosition: 'head',
         },
-        { src: '/a11y/a11y-panel.js', defer: true, 'data-accent': '#3b5bfd' },
-        { src: '/support/support-button.js', defer: true },
+        { src: '/a11y/a11y-panel.js', defer: true, 'data-accent': '#00584c' },
       ],
     },
-    pageTransition: { name: 'page', mode: 'out-in' },
   },
 })

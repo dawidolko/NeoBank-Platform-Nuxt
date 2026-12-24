@@ -1,3 +1,4 @@
+// Removes a saved recipient.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'

@@ -1,9 +1,11 @@
-import type { Prisma } from '@prisma/client'
+// CSV export of the filtered history.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
-import { parseOrThrow, statementExportSchema } from '../../utils/validation'
+import { historyFilterSchema, parseOrThrow } from '../../utils/validation'
 import { centsToDecimalString, type CurrencyCode } from '../../utils/money'
+import { PARTY } from '../../utils/party'
+import { historyWhere } from '../../services/history'
 
 const MAX_ROWS = 10_000
 
@@ -12,12 +14,13 @@ const MAX_ROWS = 10_000
  *
  * A transfer titled `=HYPERLINK(...)` is user-controlled text; Excel and Sheets
  * execute a leading =, +, - or @ as a formula on open, so it is prefixed with a
- * tab that the spreadsheet strips but the parser keeps as data.
+ * tab that the spreadsheet strips but the parser keeps as data. Our own plain
+ * numbers are left alone, or every debit would arrive as text.
  */
 function csvCell(value: string | number | null | undefined): string {
   let text = String(value ?? '')
 
-  if (/^[=+\-@\t\r]/.test(text)) text = `\t${text}`
+  if (/^[=+\-@\t\r]/.test(text) && !/^-\d+\.\d{2}$/.test(text)) text = `\t${text}`
 
   return /[",\n\r\t]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
@@ -26,32 +29,7 @@ export default defineEventHandler(async (event) => {
   const user = requireUser(event)
 
   enforceRateLimit(event, { key: 'export', limit: 5, windowMs: 60000, identifier: user.id })
-  const query = parseOrThrow(statementExportSchema, getQuery(event))
-
-  const owned = await prisma.account.findMany({
-    where: { userId: user.id },
-    select: { id: true },
-  })
-  const ownedIds = owned.map((account) => account.id)
-
-  if (ownedIds.length === 0) {
-    throw createError({ statusCode: 404, statusMessage: 'No accounts to export' })
-  }
-
-  const scopedIds =
-    query.accountId && ownedIds.includes(query.accountId) ? [query.accountId] : ownedIds
-
-  const where: Prisma.EntryWhereInput = {
-    accountId: { in: scopedIds },
-    ...(query.from || query.to
-      ? {
-          bookedAt: {
-            ...(query.from ? { gte: new Date(`${query.from}T00:00:00.000Z`) } : {}),
-            ...(query.to ? { lte: new Date(`${query.to}T23:59:59.999Z`) } : {}),
-          },
-        }
-      : {}),
-  }
+  const where = await historyWhere(user.id, parseOrThrow(historyFilterSchema, getQuery(event)))
 
   const entries = await prisma.entry.findMany({
     where,
@@ -64,15 +42,12 @@ export default defineEventHandler(async (event) => {
           reference: true,
           title: true,
           type: true,
+          category: true,
           status: true,
           externalName: true,
           externalIban: true,
-          sourceAccount: {
-            select: { iban: true, user: { select: { firstName: true, lastName: true } } },
-          },
-          destinationAccount: {
-            select: { iban: true, user: { select: { firstName: true, lastName: true } } },
-          },
+          sourceAccount: PARTY,
+          destinationAccount: PARTY,
         },
       },
     },
@@ -86,6 +61,7 @@ export default defineEventHandler(async (event) => {
     'Account',
     'IBAN',
     'Type',
+    'Category',
     'Status',
     'Direction',
     'Amount',
@@ -97,7 +73,7 @@ export default defineEventHandler(async (event) => {
   function counterpartyOf(entry: (typeof entries)[number]): string {
     const { transfer } = entry
 
-    if (transfer.externalName) return transfer.externalName
+    if (transfer.externalName) return transfer.externalName === 'Card payment' ? transfer.title : transfer.externalName
 
     const other =
       entry.direction === 'CREDIT' ? transfer.sourceAccount : transfer.destinationAccount
@@ -118,6 +94,7 @@ export default defineEventHandler(async (event) => {
       entry.account.name,
       entry.account.iban,
       entry.transfer.type,
+      entry.transfer.category,
       entry.transfer.status,
       entry.direction,
       centsToDecimalString(entry.amountCents, entry.account.currency as CurrencyCode),

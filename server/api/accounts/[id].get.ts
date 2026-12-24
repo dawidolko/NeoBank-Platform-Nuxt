@@ -1,6 +1,8 @@
+// One account with its cards and recent entries.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'
+import { PARTY, showParties } from '../../utils/party'
 import { serializeBigInt } from '../../utils/serialize'
 
 export default defineEventHandler(async (event) => {
@@ -18,12 +20,8 @@ export default defineEventHandler(async (event) => {
         include: {
           transfer: {
             include: {
-              sourceAccount: {
-                select: { name: true, user: { select: { firstName: true, lastName: true } } },
-              },
-              destinationAccount: {
-                select: { name: true, user: { select: { firstName: true, lastName: true } } },
-              },
+              sourceAccount: PARTY,
+              destinationAccount: PARTY,
             },
           },
         },
@@ -35,5 +33,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Account not found' })
   }
 
-  return serializeBigInt({ account })
+  return serializeBigInt({ account: { ...account, entries: account.entries.map((entry) => showParties(user.id, entry)) } })
 })

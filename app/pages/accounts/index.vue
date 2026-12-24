@@ -1,152 +1,94 @@
+<!-- All accounts with their balances, and opening another one. -->
 <script setup lang="ts">
-useHead({ title: 'Accounts — NeoBank' })
-
-const { money } = useFormat()
+const { t, ts } = useI18n()
+const { money, maskIban } = useFormat()
+const { accountType, currencyName } = useLabels()
 const toast = useToast()
-const { errors, submitting, submit } = useFormErrors()
+useAppTitle(() => t('nav.accounts'))
 
-const { data, pending, refresh } = await useFetch('/api/accounts', { headers: useApiHeaders() })
+const { accounts, refresh, error } = await useAccounts()
+const open = computed(() => accounts.value.filter((account) => account.status !== 'CLOSED'))
+const closed = computed(() => accounts.value.filter((account) => account.status === 'CLOSED'))
+const totals = computed(() => {
+  const sums = new Map<string, bigint>()
+  for (const account of open.value) sums.set(account.currency, (sums.get(account.currency) ?? 0n) + BigInt(account.balanceCents))
 
-const showForm = ref(false)
-const form = reactive({ name: '', type: 'CHECKING', currency: 'PLN' })
-
-const accounts = computed(() => data.value?.accounts ?? [])
-const openAccounts = computed(() => accounts.value.filter((a) => a.status !== 'CLOSED'))
-const closedAccounts = computed(() => accounts.value.filter((a) => a.status === 'CLOSED'))
-
-const totalsByCurrency = computed(() => {
-  const totals = new Map<string, bigint>()
-
-  for (const account of openAccounts.value) {
-    totals.set(
-      account.currency,
-      (totals.get(account.currency) ?? 0n) + BigInt(account.balanceCents),
-    )
-  }
-
-  return [...totals.entries()]
+  return [...sums]
 })
 
-async function createAccount() {
-  const created = await submit(
-    () =>
-      $fetch<{ account: { name: string } }>('/api/accounts', {
-        method: 'POST',
-        body: { ...form },
-      }),
-    'Could not open the account.',
-  )
+const creating = ref(false)
+const form = reactive({ name: '', type: 'CHECKING', currency: 'PLN' })
+const { errors, submitting, formError, submit, clear } = useFormErrors()
 
+function start() {
+  clear()
+  Object.assign(form, { name: '', type: 'CHECKING', currency: 'PLN' })
+  creating.value = true
+}
+
+async function create() {
+  const created = await submit(() => $fetch<{ account: { id: string; name: string } }>('/api/accounts' as string, { method: 'POST', body: form }))
   if (!created) return
-
-  toast.success('Account opened', created.account.name)
-  showForm.value = false
-  form.name = ''
-  form.type = 'CHECKING'
-  form.currency = 'PLN'
+  toast.success(t('accounts.opened'), created.account.name)
+  creating.value = false
   await refresh()
 }
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <h1>Accounts</h1>
-        <p class="muted small">Open and manage your NeoBank accounts.</p>
-      </div>
-      <button class="btn" type="button" :aria-expanded="showForm" @click="showForm = !showForm">
-        {{ showForm ? 'Cancel' : 'Open new account' }}
-      </button>
-    </div>
+  <div class="page">
+    <header class="page-head">
+      <div><h1>{{ t('nav.accounts') }}</h1><p class="num">{{ totals.map(([code, cents]) => money(cents, code)).join(', ') }}</p></div>
+      <UiButton icon="plus" @click="start">{{ t('accounts.open') }}</UiButton>
+    </header>
+    <FormAlert v-if="error" :text="t('error.generic')" />
 
-    <div v-if="totalsByCurrency.length" class="grid grid-4">
-      <StatCard
-        v-for="[currency, total] in totalsByCurrency"
-        :key="currency"
-        :label="`Total ${currency}`"
-        :value="money(total, currency)"
-        hint="Across open accounts"
-      />
-    </div>
+    <section class="panel">
+      <ul class="list">
+        <li v-for="account in open" :key="account.id">
+          <NuxtLink :to="`/accounts/${account.id}`" class="row">
+            <MerchantMark :name="account.name" :icon="account.type === 'SAVINGS' ? 'piggy-bank' : 'wallet'" :size="44" />
+            <span class="text"><span class="strong clip">{{ ts(account.name) }}</span><span class="small muted">{{ accountType(account.type) }}, <span class="num">{{ maskIban(account.iban) }}</span></span></span>
+            <StatusBadge v-if="account.status !== 'ACTIVE'" :status="account.status" />
+            <span class="num balance">{{ money(account.balanceCents, account.currency) }}</span>
+            <AppIcon name="chevron-right" :size="18" class="go" />
+          </NuxtLink>
+        </li>
+      </ul>
+      <EmptyState v-if="!open.length" icon="wallet" :title="t('accounts.empty')" :text="t('accounts.emptyText')" />
+    </section>
 
-    <form v-if="showForm" class="card stack" novalidate @submit.prevent="createAccount">
-      <h2 class="card-title">New account</h2>
+    <section v-if="closed.length" class="panel">
+      <h2>{{ t('accounts.closed') }}</h2>
+      <ul class="list">
+        <li v-for="account in closed" :key="account.id">
+          <NuxtLink :to="`/accounts/${account.id}`" class="row"><span class="text"><span class="clip">{{ ts(account.name) }}</span><span class="small muted num">{{ maskIban(account.iban) }}</span></span><StatusBadge status="CLOSED" /></NuxtLink>
+        </li>
+      </ul>
+    </section>
 
-      <div v-if="errors.form" class="alert alert-error" role="alert">{{ errors.form }}</div>
-
-      <div class="grid grid-3">
-        <FormField v-slot="field" label="Account name" :error="errors.name">
-          <input
-            :id="field.id"
-            v-model="form.name"
-            class="input"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            maxlength="60"
-            placeholder="Holiday fund"
-          >
-        </FormField>
-
-        <FormField
-          v-slot="field"
-          label="Type"
-          :error="errors.type"
-          hint="Credit accounts include a 5 000 overdraft."
-        >
-          <select :id="field.id" v-model="form.type" class="select" :aria-describedby="field.describedBy">
-            <option value="CHECKING">Checking</option>
-            <option value="SAVINGS">Savings</option>
-            <option value="CREDIT">Credit</option>
-          </select>
-        </FormField>
-
-        <FormField v-slot="field" label="Currency" :error="errors.currency">
-          <select :id="field.id" v-model="form.currency" class="select">
-            <option value="PLN">PLN — Polish złoty</option>
-            <option value="EUR">EUR — Euro</option>
-            <option value="USD">USD — US dollar</option>
-            <option value="GBP">GBP — Pound sterling</option>
-          </select>
-        </FormField>
-      </div>
-
-      <div>
-        <button class="btn" type="submit" :disabled="submitting || form.name.trim().length < 2">
-          <span v-if="submitting" class="spinner" aria-hidden="true" />
-          {{ submitting ? 'Opening…' : 'Open account' }}
-        </button>
-      </div>
-    </form>
-
-    <div v-if="pending" class="grid grid-3">
-      <div v-for="n in 3" :key="n" class="card"><SkeletonBlock :rows="3" /></div>
-    </div>
-
-    <template v-else-if="openAccounts.length">
-      <div class="grid grid-3">
-        <AccountCard v-for="account in openAccounts" :key="account.id" :account="account" />
-      </div>
-
-      <section v-if="closedAccounts.length" class="stack">
-        <h2>Closed accounts</h2>
-        <div class="grid grid-3">
-          <AccountCard v-for="account in closedAccounts" :key="account.id" :account="account" />
-        </div>
-      </section>
-    </template>
-
-    <div v-else class="card">
-      <EmptyState
-        icon="landmark"
-        title="No accounts yet"
-        description="Open your first account to start moving money."
-      >
-        <template #action>
-          <button class="btn btn-sm" type="button" @click="showForm = true">Open an account</button>
-        </template>
-      </EmptyState>
-    </div>
+    <UiDialog :open="creating" :title="t('accounts.open')" @close="creating = false">
+      <form id="new-account" class="form" @submit.prevent="create">
+        <FormAlert v-if="formError" :text="formError" />
+        <UiField :label="t('accounts.name')" :error="errors.name"><UiInput v-model="form.name" data-autofocus maxlength="60" :placeholder="t('accounts.namePlaceholder')" /></UiField>
+        <UiRadioCards v-model="form.type" :legend="t('accounts.type')" :columns="2" :options="[{ value: 'CHECKING', label: accountType('CHECKING'), icon: 'wallet' }, { value: 'SAVINGS', label: accountType('SAVINGS'), icon: 'piggy-bank' }]" />
+        <UiField :label="t('accounts.currency')" :error="errors.currency"><UiSelect v-model="form.currency" :options="['PLN', 'EUR', 'USD', 'GBP'].map((value) => ({ value, label: value, hint: currencyName(value) }))" /></UiField>
+      </form>
+      <template #footer>
+        <UiButton variant="secondary" size="xl" @click="creating = false">{{ t('ui.cancel') }}</UiButton>
+        <UiButton type="submit" form="new-account" size="xl" :loading="submitting">{{ t('accounts.open') }}</UiButton>
+      </template>
+    </UiDialog>
   </div>
 </template>
+
+<style scoped>
+.list { margin: -8px -12px; }
+h2 + .list { margin-top: 8px; }
+.row { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 12px; border-radius: var(--r-tile); color: var(--ink); text-decoration: none; }
+.row:hover { background: var(--ground); }
+.text { display: grid; flex: 1; min-width: 0; }
+.balance { font-size: var(--t-17); font-weight: 600; }
+.go { color: var(--ink-3); }
+@media (max-width: 480px) { .go { display: none; } .balance { font-size: var(--t-15); } .row { gap: 12px; } }
+</style>

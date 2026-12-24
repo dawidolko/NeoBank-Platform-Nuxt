@@ -1,3 +1,4 @@
+// Writes audit log entries, inside the caller transaction when given one.
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 

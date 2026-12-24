@@ -15,16 +15,17 @@ sections explain the invariants the code exists to protect.
 
 ## Language
 
-**UI copy is always English. No exceptions.** Labels, buttons, hints, validation
-messages, page titles, empty states, error text — all English. Even if you find
-a string in another language, new code is English and old code gets translated
-when you touch it.
+**Every visible text lives in two languages.** Labels, buttons, hints, validation
+messages, page titles, empty states and error text come from `app/locales/en.ts`
+and `app/locales/pl.ts` through `useI18n()`, with the same keys in both files
+(`tests/locales.test.ts` compares them). Never write a visible text into a
+component. Code, comments, commits and documentation are English.
 
 User-supplied data (transfer titles, recipient names) is whatever the user
 typed. Render it as-is; never "normalize" it.
 
 The boundary: did a developer write this string, or did a user? Developer
-strings → English. Everything else → don't touch.
+strings go to the language files. Everything else → don't touch.
 
 ## Money
 
@@ -178,14 +179,14 @@ Use the shared pieces rather than re-implementing them per page:
 - `useFormErrors()` owns `submitting`, `errors` and a `submit(fn)` wrapper that
   maps a rejection onto field errors. Do not hand-roll the
   `(error as { data?: ... }).data?.data` cast — `extractApiError` does it.
-- `<FormField>` renders the label, wires `aria-describedby` to the error and
+- `<UiField>` renders the label, wires `aria-describedby` to the error and
   gives the control an id. Every input belongs in one.
 - `useToast()` for the outcome of a mutation. Every successful create, update or
   delete says so; failures surface the server's message.
 - `<ConfirmDialog>` before anything destructive, and the description must state
   the consequence ("signed out of every device", "cards will be blocked") rather
   than asking "are you sure?".
-- `<SkeletonBlock>` while data loads, `<AppPagination>` for paged lists,
+- `<SkeletonRows>` while data loads, `<PageNumbers>` for paged lists,
   `<EmptyState>` when a list is empty — with an action when one makes sense.
 
 Counterparty naming goes through `useCounterparty()`. Three pages previously had
@@ -197,31 +198,33 @@ Non-negotiable, and cheap if you use the components above:
 
 - Never remove the global `:focus-visible` outline.
 - Icons and decorative glyphs are `aria-hidden="true"`; if the icon carries
-  meaning, add a `.visually-hidden` text equivalent.
+  meaning, add a `.sr-only` text equivalent.
 - Error alerts get `role="alert"`; wide tables get a `<caption>`, `scope` on
   headers, and a `tabindex="0"` scroll region.
 - Use `100dvh`, never `100vh` — mobile browser chrome overflows the latter.
 
 ### Icons and charts
 
-`<AppIcon name="…">` renders an inline SVG from one map in the component — no
+`<AppIcon name="…">` renders an inline SVG from the map in `app/utils/icons.ts` — no
 emoji anywhere in the UI, since they render differently per platform. Add a path
-to `PATHS` rather than importing an icon package. `<SparkLine>` draws an area
-chart straight from minor-unit strings; there is no chart library.
+to that map rather than importing an icon package. The charts in
+`app/components/chart/` draw straight from minor-unit strings, are labelled and
+have a table view; there is no chart library.
 
 ### Styling
 
 Hand-written CSS in `app/assets/css/main.css` — no Tailwind, no UI framework.
 
-- **Use the tokens.** `var(--primary)`, `var(--space-4)`, `var(--text-sm)`,
-  `var(--radius)`, `var(--duration)` — never raw hex, px or ms. Spacing is a 4px
+- **Use the tokens.** `var(--brand)`, `var(--s-4)`, `var(--t-14)`,
+  `var(--r-control)`, `var(--normal)` — never raw hex, px or ms. Spacing is a 4px
   scale and type is a named scale; ad-hoc values like `13px` or `0.87rem` drift.
-- **Weights are 400/500/600/700 only** (`--weight-*`). Intermediate values like
+- **Weights are 400/500/600/700 only** . Intermediate values like
   650 silently round unless the variable font happens to load.
 - Both themes plus a manual `[data-theme]` override are defined; a hard-coded
   colour breaks at least one of them.
-- **Use the existing classes** before writing new ones: `.card`, `.btn`,
-  `.input`, `.badge`, `.table`, `.stack`, `.grid`, `.alert`, `.empty`.
+- **Use the existing controls** in `app/components/ui/` (`<UiButton>`,
+  `<UiInput>`, `<UiSelect>`, `<UiDialog>`, ...) and the shared classes before
+  writing new ones: `.panel`, `.form`, `.cols`, `.stack`, `.table`, `.facts`.
 - **Component-specific styles go in `<style scoped>`.** Only genuinely shared
   utilities belong in `main.css`.
 - Extract a component when the same markup appears **3+ times** or carries
@@ -255,7 +258,7 @@ dates beside it. `npm run db:verify` catches exactly this.
 ## Testing
 
 ```bash
-npm test          # 115 tests
+npm test          # unit and integration tests
 npm run db:verify # reconcile the ledger from SQL
 ```
 
@@ -310,9 +313,9 @@ save space: `effect` looks like test tooling but is a real runtime dependency of
 - [ ] Queries are scoped by `userId`; admin endpoints call `requireRole`.
 - [ ] New protected page passes `useApiHeaders()` to `useFetch`.
 - [ ] Mutations show a toast; destructive ones ask first via `<ConfirmDialog>`.
-- [ ] Inputs sit in `<FormField>`; icons are `aria-hidden`.
+- [ ] Inputs sit in `<UiField>`; icons are `aria-hidden`.
 - [ ] Colours and spacing come from tokens, not literals.
-- [ ] Copy is English.
+- [ ] Every new text is in `en.ts` and `pl.ts` under the same key.
 - [ ] Integration tests that create accounts also delete their transfers — the
       FK is SetNull, so orphaned transfers break `db:verify` for everyone.
 - [ ] Pagination goes through `paginate()`; list endpoints clamp out-of-range pages.

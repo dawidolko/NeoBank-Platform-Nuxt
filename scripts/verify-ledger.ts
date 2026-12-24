@@ -106,6 +106,17 @@ const checks: Check[] = [
       `),
   },
   {
+    name: 'exchanges have two legs',
+    detail: 'a currency exchange is one balanced transfer in each currency',
+    run: () =>
+      countRows(prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT "groupId" AS id FROM transfers
+        WHERE "groupId" IS NOT NULL
+        GROUP BY "groupId"
+        HAVING COUNT(*) <> 2 OR COUNT(DISTINCT currency) <> 2
+      `),
+  },
+  {
     name: 'running balances form an unbroken chain',
     detail: 'every entry starts from a balance another entry left behind',
     run: () =>

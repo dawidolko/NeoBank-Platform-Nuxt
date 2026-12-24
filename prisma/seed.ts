@@ -85,7 +85,7 @@ const SPEND_MERCHANTS = [
 ] as const
 
 const INCOME_SOURCES = [
-  'Salary — Softmind Sp. z o.o.',
+  'Salary, Softmind Sp. z o.o.',
   'Freelance invoice #2291',
   'Tax refund',
   'Interest payment',
@@ -187,13 +187,16 @@ async function bookTransfer(
 async function main() {
   console.log('🌱 Seeding NeoBank...')
 
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@neobank.dev'
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin12345!'
+  // The administrator everybody may enter from the public page. It is marked as shared, so the server keeps it read-only.
+  const demoAdminEmail = 'admin@neobank.dev'
+  const demoAdminPassword = 'Admin12345!'
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || demoAdminEmail
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || demoAdminPassword
   const customerEmail = process.env.SEED_CUSTOMER_EMAIL || 'anna.kowalska@example.com'
   const customerPassword = process.env.SEED_CUSTOMER_PASSWORD || 'Customer12345!'
 
   const [adminHash, customerHash] = await Promise.all([
-    argon2.hash(adminPassword, ARGON_OPTIONS),
+    argon2.hash(adminEmail === demoAdminEmail ? adminPassword : demoAdminPassword, ARGON_OPTIONS),
     argon2.hash(customerPassword, ARGON_OPTIONS),
   ])
 
@@ -205,10 +208,11 @@ async function main() {
    * hinted on the login screen.
    */
   const admin = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: { role: 'ADMIN', status: 'ACTIVE', passwordHash: adminHash },
+    where: { email: demoAdminEmail },
+    update: { role: 'ADMIN', status: 'ACTIVE', passwordHash: adminHash, demo: true },
     create: {
-      email: adminEmail,
+      demo: true,
+      email: demoAdminEmail,
       passwordHash: adminHash,
       firstName: 'Dawid',
       lastName: 'Olko',
@@ -217,10 +221,25 @@ async function main() {
     },
   })
 
+  // A real administrator is a different address with its own secret password; never one with the published password.
+  if (adminEmail !== demoAdminEmail) {
+    if (adminPassword === demoAdminPassword) {
+      console.warn('   SEED_ADMIN_EMAIL needs its own SEED_ADMIN_PASSWORD; no real administrator was created.')
+    } else {
+      const passwordHash = await argon2.hash(adminPassword, ARGON_OPTIONS)
+      await prisma.user.upsert({
+        where: { email: adminEmail },
+        update: { role: 'ADMIN', status: 'ACTIVE', passwordHash, demo: false },
+        create: { email: adminEmail, passwordHash, firstName: 'Bank', lastName: 'Administrator', role: 'ADMIN' },
+      })
+    }
+  }
+
   const customer = await prisma.user.upsert({
     where: { email: customerEmail },
-    update: { status: 'ACTIVE', passwordHash: customerHash },
+    update: { status: 'ACTIVE', passwordHash: customerHash, demo: true },
     create: {
+      demo: true,
       email: customerEmail,
       passwordHash: customerHash,
       firstName: 'Anna',
@@ -237,9 +256,10 @@ async function main() {
     ].map(async (person) =>
       prisma.user.upsert({
         where: { email: person.email },
-        update: {},
+        update: { demo: true },
         create: {
           ...person,
+          demo: true,
           passwordHash: customerHash,
           phone: `+48 6${randomInt(10, 99)} ${randomInt(100, 999)} ${randomInt(100, 999)}`,
         },
@@ -305,8 +325,8 @@ async function main() {
     await prisma.card.createMany({
       data: [
         { accountId: mainAccount.id, last4: '4291', brand: 'Visa', type: 'DEBIT', expiryMonth: 8, expiryYear: 2029 },
-        { accountId: mainAccount.id, last4: '7715', brand: 'Mastercard', type: 'CREDIT', expiryMonth: 3, expiryYear: 2028 },
-        { accountId: eurAccount.id, last4: '9032', brand: 'Visa', type: 'DEBIT', expiryMonth: 11, expiryYear: 2027 },
+        { accountId: mainAccount.id, last4: '7715', brand: 'Mastercard', type: 'CREDIT', expiryMonth: 3, expiryYear: 2028, design: 'ink' },
+        { accountId: eurAccount.id, last4: '9032', brand: 'Visa', type: 'DEBIT', expiryMonth: 11, expiryYear: 2027, design: 'grid' },
       ],
     })
   }
@@ -387,6 +407,51 @@ async function main() {
           link: '/standing-orders',
         },
       ],
+    })
+  }
+
+  // --- Goals, budgets and a payment request ---------------------------------
+  // No money moves here, so these are safe to add to a database with history.
+  if ((await prisma.savingsGoal.count({ where: { userId: customer.id } })) === 0) {
+    await prisma.savingsGoal.create({
+      data: {
+        userId: customer.id,
+        accountId: savingsAccount.id,
+        name: 'Emergency fund',
+        targetCents: 2_000_000n,
+        rules: {
+          create: { userId: customer.id, sourceAccountId: mainAccount.id, kind: 'ROUND_UP', roundToCents: 500n },
+        },
+      },
+    })
+  }
+
+  if ((await prisma.budget.count({ where: { userId: customer.id } })) === 0) {
+    await prisma.budget.createMany({
+      data: (
+        [
+          ['GROCERIES', 120_000n],
+          ['ENTERTAINMENT', 30_000n],
+          ['SHOPPING', 90_000n],
+        ] as const
+      ).map(([category, limitCents]) => ({ userId: customer.id, category, currency: 'PLN' as const, limitCents })),
+    })
+  }
+
+  const friend = secondaryCustomers[0]!
+  const friendAccount = accounts.get(`${friend.email}:main`)!
+
+  if ((await prisma.paymentRequest.count({ where: { requesterId: friend.id } })) === 0) {
+    await prisma.paymentRequest.create({
+      data: {
+        requesterId: friend.id,
+        requesterAccountId: friendAccount.id,
+        payerEmail: customer.email,
+        payerId: customer.id,
+        amountCents: 4_250n,
+        currency: 'PLN',
+        title: 'Concert tickets',
+      },
     })
   }
 
@@ -494,14 +559,16 @@ async function main() {
     })
 
     for (let i = 0; i < randomInt(9, 16); i += 1) {
+      const amountCents = BigInt(randomInt(1_200, 38_000))
+      const title = pick(SPEND_MERCHANTS)
       planned.push({
         account: mainAccount,
-        amountCents: BigInt(randomInt(1_200, 38_000)),
-        title: pick(SPEND_MERCHANTS),
+        amountCents,
+        title,
         type: 'EXTERNAL',
         direction: 'DEBIT',
         bookedAt: dayIn(randomInt(1, 28), randomInt(8, 21)),
-        externalName: 'Card payment',
+        externalName: title,
       })
     }
 
@@ -518,14 +585,16 @@ async function main() {
     }
 
     if (random() > 0.5) {
+      const amountCents = BigInt(randomInt(2_000, 25_000))
+      const title = pick(['Booking.com', 'Ryanair', 'Airbnb', 'Lufthansa'])
       planned.push({
         account: eurAccount,
-        amountCents: BigInt(randomInt(2_000, 25_000)),
-        title: pick(['Booking.com', 'Ryanair', 'Airbnb', 'Lufthansa']),
+        amountCents,
+        title,
         type: 'EXTERNAL',
         direction: 'DEBIT',
         bookedAt: dayIn(randomInt(5, 25), randomInt(9, 19)),
-        externalName: 'Card payment',
+        externalName: title,
       })
     }
   }

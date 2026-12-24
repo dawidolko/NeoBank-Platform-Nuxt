@@ -1,3 +1,4 @@
+// Shared Prisma client.
 import { PrismaClient } from '@prisma/client'
 
 /**

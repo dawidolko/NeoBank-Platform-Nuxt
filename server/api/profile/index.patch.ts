@@ -1,10 +1,13 @@
+// Updates personal details.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
+import { refuseShared } from '../../utils/demo'
 import { parseOrThrow, profileUpdateSchema } from '../../utils/validation'
 import { recordAudit } from '../../services/audit'
 
 export default defineEventHandler(async (event) => {
   const current = requireUser(event)
+  refuseShared(current)
   const input = parseOrThrow(profileUpdateSchema, await readBody(event))
 
   const user = await prisma.$transaction(async (tx) => {

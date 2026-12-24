@@ -1,105 +1,64 @@
+<!-- Every transfer in the bank, with the entries behind each one. -->
 <script setup lang="ts">
-useHead({ title: 'Transactions — Admin — NeoBank' })
+interface Party { iban: string; name: string; user: { firstName: string; lastName: string } | null }
+interface Transfer { id: string; reference: string; title: string; type: string; status: string; amountCents: string; currency: string; createdAt: string; externalName: string | null; externalIban: string | null; sourceAccount: Party | null; destinationAccount: Party | null }
 
+const { t, ts } = useI18n()
 const { money, dateTime } = useFormat()
+const { status: statusName } = useLabels()
 const { forSide } = useCounterparty()
+useAppTitle(() => t('nav.adminTransfers'))
 
+const typed = ref('')
 const search = ref('')
 const status = ref('')
 const page = ref(1)
-
-const query = computed(() => ({
-  page: page.value,
-  perPage: 25,
-  ...(search.value ? { search: search.value } : {}),
-  ...(status.value ? { status: status.value } : {}),
-}))
-
-const { data, pending } = await useFetch('/api/admin/transactions', { query, headers: useApiHeaders() })
-
-const transfers = computed(() => data.value?.transfers ?? [])
-const pagination = computed(() => data.value?.pagination)
-
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(typed, (value) => {
+  clearTimeout(timer)
+  timer = setTimeout(() => { search.value = value.trim() }, 250)
+})
 watch([search, status], () => { page.value = 1 })
-
+const { data, error } = await useFetch<{ transfers: Transfer[]; pagination: { pages: number; total: number } }>('/api/admin/transactions' as string, {
+  headers: useApiHeaders(), query: computed(() => ({ page: page.value, perPage: 25, ...(search.value ? { search: search.value } : {}), ...(status.value ? { status: status.value } : {}) })),
+})
+const transfers = computed(() => data.value?.transfers ?? [])
+const opened = ref('')
+const from = (row: Transfer) => (row.type === 'DEPOSIT' ? forSide(null, row.externalName, row.externalIban) : forSide(row.sourceAccount))
+const to = (row: Transfer) => (row.destinationAccount ? forSide(row.destinationAccount) : forSide(null, row.externalName, row.externalIban))
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <NuxtLink to="/admin" class="small">← Admin</NuxtLink>
-        <h1>All transactions</h1>
-        <p class="muted small">Bank-wide transfer ledger.</p>
+  <div class="page">
+    <h1>{{ t('nav.adminTransfers') }}</h1>
+    <FormAlert v-if="error" :text="t('error.generic')" />
+    <section class="panel">
+      <div class="filters">
+        <div class="search"><UiInput v-model="typed" type="search" icon="search" size="lg" clearable :placeholder="t('admin.searchTransfers')" :aria-label="t('admin.searchTransfers')" /></div>
+        <UiSelect v-model="status" :chip="t('admin.status')" :options="[{ value: '', label: t('admin.anyStatus') }, ...['COMPLETED', 'PENDING', 'FAILED', 'REVERSED'].map((value) => ({ value, label: statusName(value) }))]" />
       </div>
-      <div class="row">
-        <select v-model="status" class="select status-filter">
-          <option value="">All statuses</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="PENDING">Pending</option>
-          <option value="FAILED">Failed</option>
-          <option value="REVERSED">Reversed</option>
-        </select>
-        <input v-model.lazy="search" class="input search" placeholder="Reference, title or IBAN">
+      <div v-if="transfers.length" class="table-scroll" tabindex="0" role="region" :aria-label="t('nav.adminTransfers')">
+        <table class="table">
+          <thead><tr><th scope="col">{{ t('entry.title') }}</th><th scope="col">{{ t('activity.from') }}</th><th scope="col">{{ t('activity.to') }}</th><th scope="col">{{ t('admin.status') }}</th><th scope="col" class="right">{{ t('ledger.amount') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="row in transfers" :key="row.id">
+              <th scope="row"><button type="button" class="link-button" @click="opened = row.id">{{ ts(row.title) }}</button><span class="ref">{{ dateTime(row.createdAt) }}, {{ row.reference }}</span></th>
+              <td>{{ from(row) }}</td><td>{{ to(row) }}</td><td><StatusBadge :status="row.status" /></td><td class="right num strong">{{ money(row.amountCents, row.currency) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
-
-    <section class="card">
-      <SkeletonBlock v-if="pending" :rows="8" height="34px" />
-
-      <template v-else-if="transfers.length">
-        <div class="table-wrap" tabindex="0" role="region" aria-label="All transfers table">
-          <table class="table">
-            <caption class="visually-hidden">Bank-wide transfer ledger</caption>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Reference</th>
-                <th scope="col">Description</th>
-                <th scope="col">From</th>
-                <th scope="col">To</th>
-                <th scope="col">Type</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="align-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="transfer in transfers" :key="transfer.id">
-                <td class="tiny muted">{{ dateTime(transfer.createdAt) }}</td>
-                <td class="mono tiny">{{ transfer.reference }}</td>
-                <td class="truncate cell-title">{{ transfer.title }}</td>
-                <td class="tiny">{{ forSide(transfer.sourceAccount) }}</td>
-                <td class="tiny">
-                  {{ forSide(transfer.destinationAccount, transfer.externalName, transfer.externalIban) }}
-                </td>
-                <td><span class="badge">{{ transfer.type }}</span></td>
-                <td><StatusBadge :status="transfer.status" /></td>
-                <td class="align-right numeric">
-                  {{ money(transfer.amountCents, transfer.currency) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <AppPagination
-          v-if="pagination"
-          :page="pagination.page"
-          :pages="pagination.pages"
-          :total="pagination.total"
-          label="transfers"
-          @update:page="page = $event"
-        />
-      </template>
-
-      <EmptyState v-else icon="search" title="No transfers found" />
+      <EmptyState v-else icon="search" :title="t('activity.none')" :text="t('activity.noneText')" />
+      <PageNumbers v-if="data" :page="page" :pages="data.pagination.pages" :total="data.pagination.total" @change="page = $event" />
     </section>
+    <UiDialog :open="Boolean(opened)" :title="t('ledger.title')" @close="opened = ''"><LedgerLines v-if="opened" :transfer-id="opened" /></UiDialog>
   </div>
 </template>
 
 <style scoped>
-.search { max-width: 230px; }
-.status-filter { max-width: 160px; }
-.cell-title { max-width: 200px; }
-
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+.search { width: min(460px, 100%); }
+.link-button { min-height: 24px; text-align: left; }
+.ref { display: block; color: var(--ink-2); font-size: var(--t-12); font-weight: 400; }
+.table { min-width: 760px; }
 </style>

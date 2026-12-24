@@ -1,3 +1,4 @@
+// Signs a user in and starts a session.
 import { prisma } from '../../utils/prisma'
 import { createSession, verifyPassword } from '../../utils/auth'
 import { loginSchema, parseOrThrow } from '../../utils/validation'
@@ -81,6 +82,7 @@ export default defineEventHandler(async (event) => {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
+      demo: user.demo,
     },
   }
 })

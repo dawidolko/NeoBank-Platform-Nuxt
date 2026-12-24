@@ -1,8 +1,10 @@
+// Changes the role or status of a user.
 import { z } from 'zod'
 import { prisma } from '../../../utils/prisma'
-import { requireRole } from '../../../utils/auth'
+import { requireAdminWriter } from '../../../utils/demo'
 import { parseOrThrow } from '../../../utils/validation'
 import { recordAudit } from '../../../services/audit'
+import { TREASURY_EMAIL } from '../../../services/transfers'
 
 const updateSchema = z.object({
   status: z.enum(['ACTIVE', 'SUSPENDED', 'CLOSED']).optional(),
@@ -10,7 +12,7 @@ const updateSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  const admin = requireRole(event, 'ADMIN')
+  const admin = requireAdminWriter(event)
   const id = getRouterParam(event, 'id')
   const input = parseOrThrow(updateSchema, await readBody(event))
 
@@ -29,7 +31,8 @@ export default defineEventHandler(async (event) => {
 
   const target = await prisma.user.findUnique({ where: { id } })
 
-  if (!target) {
+  // The treasury owns the bank's exchange positions and is not an editable person.
+  if (!target || target.email === TREASURY_EMAIL) {
     throw createError({ statusCode: 404, statusMessage: 'User not found' })
   }
 

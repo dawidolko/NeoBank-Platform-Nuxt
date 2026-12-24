@@ -1,3 +1,4 @@
+// Books a demo top-up.
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
 import { depositSchema, parseOrThrow } from '../../utils/validation'

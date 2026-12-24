@@ -1,3 +1,4 @@
+// Sets the low balance alert of an account.
 import { prisma } from '../../../utils/prisma'
 import { requireUser } from '../../../utils/auth'
 import { lowBalanceSchema, parseOrThrow, requireUuidParam } from '../../../utils/validation'

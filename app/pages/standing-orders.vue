@@ -1,351 +1,119 @@
+<!-- Payments that go out by themselves: when, how much, pause and stop. -->
 <script setup lang="ts">
-useSeoMeta({ title: 'Standing orders — NeoBank', robots: 'noindex' })
+import { toIban } from '~~/shared/polishAccount'
 
-const { money, date, iban: formatIban } = useFormat()
+interface Order { id: string; recipientName: string; destinationIban: string; title: string; amountCents: string; interval: 'WEEKLY' | 'MONTHLY'; status: string; nextRunAt: string; lastError: string | null; sourceAccount: { name: string; currency: string } }
+
+const { t, ts } = useI18n()
+const { money, date, dayKey } = useFormat()
 const toast = useToast()
-const { errors, submitting, submit } = useFormErrors()
+useAppTitle(() => t('nav.standing'))
 
-const { data, pending, refresh } = await useFetch('/api/standing-orders', {
-  headers: useApiHeaders(),
-})
-const { data: accountData } = await useFetch('/api/accounts', { headers: useApiHeaders() })
-
+const headers = useApiHeaders()
+const [{ data, error, refresh }, { active, options }, { data: saved }] = await Promise.all([
+  useFetch<{ orders: Order[] }>('/api/standing-orders' as string, { headers }),
+  useAccounts(),
+  useFetch<{ beneficiaries: Array<{ id: string; name: string; iban: string }> }>('/api/beneficiaries' as string, { headers }),
+])
 const orders = computed(() => data.value?.orders ?? [])
-const accounts = computed(() =>
-  (accountData.value?.accounts ?? []).filter((account) => account.status === 'ACTIVE'),
-)
-
-const active = computed(() => orders.value.filter((order) => order.status === 'ACTIVE'))
-const paused = computed(() => orders.value.filter((order) => order.status === 'PAUSED'))
-
-/** Total committed per month, per currency — weekly orders count 4x. */
-const monthlyCommitment = computed(() => {
-  const totals = new Map<string, bigint>()
-
-  for (const order of active.value) {
-    const multiplier = order.interval === 'WEEKLY' ? 4n : 1n
-    const currency = order.sourceAccount.currency
-
-    totals.set(currency, (totals.get(currency) ?? 0n) + BigInt(order.amountCents) * multiplier)
+/** A month has four weekly payments or a little more; four keeps the figure honest and simple. */
+const monthly = computed(() => {
+  const sums = new Map<string, bigint>()
+  for (const order of orders.value.filter((item) => item.status === 'ACTIVE')) {
+    const { currency } = order.sourceAccount
+    sums.set(currency, (sums.get(currency) ?? 0n) + BigInt(order.amountCents) * (order.interval === 'WEEKLY' ? 4n : 1n))
   }
 
-  return [...totals.entries()]
+  return [...sums].map(([currency, cents]) => money(cents, currency)).join(', ')
 })
 
-const showForm = ref(false)
-const today = new Date().toISOString().slice(0, 10)
-
-const form = reactive({
-  sourceAccountId: '',
-  destinationIban: '',
-  recipientName: '',
-  title: '',
-  amount: '',
-  interval: 'MONTHLY',
-  startsOn: today,
-})
-
-watchEffect(() => {
-  if (!form.sourceAccountId && accounts.value.length) {
-    form.sourceAccountId = accounts.value[0]!.id
-  }
-})
-
-const canSubmit = computed(
-  () =>
-    Boolean(form.sourceAccountId) &&
-    form.destinationIban.replace(/\s/g, '').length > 8 &&
-    form.recipientName.trim().length >= 2 &&
-    form.title.trim().length >= 3 &&
-    /^\d+([.,]\d{1,2})?$/.test(form.amount.trim()),
-)
-
-const updating = ref<string | null>(null)
-const pendingCancel = ref<{ id: string; title: string } | null>(null)
-
-async function createOrder() {
-  const created = await submit(
-    () => $fetch<{ order: { id: string } }>('/api/standing-orders', { method: 'POST', body: { ...form } }),
-    'Could not create the standing order.',
-  )
-
-  if (!created) return
-
-  toast.success('Standing order created', `${form.title} — ${form.recipientName}`)
-  showForm.value = false
-  form.destinationIban = ''
-  form.recipientName = ''
-  form.title = ''
-  form.amount = ''
+const creating = ref(false)
+const today = dayKey(new Date())
+const form = reactive({ sourceAccountId: '', destinationIban: '', recipientName: '', title: '', amount: '', interval: 'MONTHLY', startsOn: today })
+const { errors, submitting, formError, submit, clear } = useFormErrors()
+const currency = computed(() => active.value.find((account) => account.id === form.sourceAccountId)?.currency)
+const people = computed(() => (saved.value?.beneficiaries ?? []).map((person) => ({ value: ts(person.name), label: ts(person.name), hint: `•••• ${person.iban.slice(-4)}` })))
+function fill(option: { value: string }) {
+  form.destinationIban = saved.value?.beneficiaries.find((person) => ts(person.name) === option.value)?.iban ?? form.destinationIban
+}
+function start() {
+  clear()
+  Object.assign(form, { sourceAccountId: active.value[0]?.id ?? '', destinationIban: '', recipientName: '', title: '', amount: '', interval: 'MONTHLY', startsOn: today })
+  creating.value = true
+}
+async function create() {
+  const ok = await submit(() => $fetch<unknown>('/api/standing-orders' as string, { method: 'POST', body: { ...form, destinationIban: toIban(form.destinationIban) } }))
+  if (!ok) return
+  toast.success(t('standing.created'))
+  creating.value = false
   await refresh()
 }
 
-async function setStatus(id: string, status: 'ACTIVE' | 'PAUSED' | 'CANCELLED', label: string) {
-  updating.value = id
-
-  try {
-    await $fetch(`/api/standing-orders/${id}`, { method: 'PATCH', body: { status } })
-    toast.success(label)
-    pendingCancel.value = null
-    await refresh()
-  } catch (error) {
-    toast.error('Could not update the standing order', extractApiError(error).message)
-  } finally {
-    updating.value = null
-  }
+const busy = ref('')
+const stopping = ref<Order | null>(null)
+async function set(order: Order, status: 'ACTIVE' | 'PAUSED' | 'CANCELLED') {
+  busy.value = order.id
+  await $fetch<unknown>(`/api/standing-orders/${order.id}` as string, { method: 'PATCH', body: { status } }).then(
+    () => toast.success(t(`standing.${status}`)),
+    (failure) => toast.error(t('error.generic'), extractApiError(failure).message),
+  )
+  busy.value = ''
+  stopping.value = null
+  await refresh()
 }
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <h1>Standing orders</h1>
-        <p class="muted small">Payments that repeat on their own.</p>
-      </div>
-      <button
-        class="btn"
-        type="button"
-        :aria-expanded="showForm"
-        :disabled="accounts.length === 0"
-        @click="showForm = !showForm"
-      >
-        <AppIcon :name="showForm ? 'x' : 'plus'" :size="15" />
-        {{ showForm ? 'Cancel' : 'New standing order' }}
-      </button>
-    </div>
+  <div class="page">
+    <header class="page-head"><div><h1>{{ t('nav.standing') }}</h1><p v-if="monthly">{{ t('standing.monthly', { amount: monthly }) }}</p></div><UiButton icon="plus" @click="start">{{ t('standing.new') }}</UiButton></header>
+    <FormAlert v-if="error" :text="t('error.generic')" />
+    <section class="panel">
+      <ul v-if="orders.length" class="list">
+        <li v-for="order in orders" :key="order.id">
+          <MerchantMark :name="order.recipientName" :size="44" />
+          <div class="text">
+            <p class="strong clip">{{ ts(order.recipientName) }}</p>
+            <p class="small muted">{{ ts(order.title) }}, {{ ts(order.sourceAccount.name) }}</p>
+            <p class="small muted">{{ t(order.interval === 'WEEKLY' ? 'standing.weekly' : 'standing.eachMonth') }}, {{ order.status === 'ACTIVE' ? t('standing.next', { date: date(order.nextRunAt) }) : t('status.PAUSED').toLocaleLowerCase() }}</p>
+            <p v-if="order.lastError" class="small failed">{{ t('standing.failed', { reason: ts(order.lastError) }) }}</p>
+          </div>
+          <span class="num amount">{{ money(order.amountCents, order.sourceAccount.currency) }}</span>
+          <span class="buttons">
+            <UiButton size="md" variant="secondary" :icon="order.status === 'ACTIVE' ? 'pause' : 'play'" :loading="busy === order.id" @click="set(order, order.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE')">{{ t(order.status === 'ACTIVE' ? 'standing.pause' : 'standing.resume') }}</UiButton>
+            <UiIconButton icon="trash" size="md" :label="t('standing.stop', { name: ts(order.recipientName) })" @click="stopping = order" />
+          </span>
+        </li>
+      </ul>
+      <EmptyState v-else icon="calendar-clock" :title="t('standing.empty')" :text="t('standing.emptyText')"><UiButton variant="secondary" @click="start">{{ t('standing.new') }}</UiButton></EmptyState>
+    </section>
 
-    <div v-if="monthlyCommitment.length" class="grid grid-4">
-      <StatCard
-        v-for="[currency, total] in monthlyCommitment"
-        :key="currency"
-        :label="`Committed monthly · ${currency}`"
-        :value="money(total, currency)"
-        :hint="`${active.length} active order${active.length === 1 ? '' : 's'}`"
-        icon="calendar-clock"
-      />
-    </div>
-
-    <form v-if="showForm" class="card stack" novalidate @submit.prevent="createOrder">
-      <h2 class="card-title">New standing order</h2>
-
-      <div v-if="errors.form" class="alert alert-error" role="alert">{{ errors.form }}</div>
-
-      <div class="grid form-grid">
-        <FormField v-slot="field" label="From account" :error="errors.sourceAccountId">
-          <select :id="field.id" v-model="form.sourceAccountId" class="select">
-            <option v-for="account in accounts" :key="account.id" :value="account.id">
-              {{ account.name }} — {{ money(account.balanceCents, account.currency) }}
-            </option>
-          </select>
-        </FormField>
-
-        <FormField v-slot="field" label="Amount" :error="errors.amount">
-          <input
-            :id="field.id"
-            v-model="form.amount"
-            class="input numeric"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            inputmode="decimal"
-            placeholder="280.00"
-          >
-        </FormField>
-
-        <FormField v-slot="field" label="Recipient IBAN" :error="errors.destinationIban">
-          <input
-            :id="field.id"
-            v-model="form.destinationIban"
-            class="input mono"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            autocomplete="off"
-            placeholder="PL00 0000 0000 0000 0000 0000 0000"
-          >
-        </FormField>
-
-        <FormField v-slot="field" label="Recipient name" :error="errors.recipientName">
-          <input
-            :id="field.id"
-            v-model="form.recipientName"
-            class="input"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            maxlength="120"
-            placeholder="Property Management Ltd"
-          >
-        </FormField>
-
-        <FormField v-slot="field" label="Reference" :error="errors.title">
-          <input
-            :id="field.id"
-            v-model="form.title"
-            class="input"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            maxlength="140"
-            placeholder="Monthly rent"
-          >
-        </FormField>
-
-        <FormField v-slot="field" label="Repeats" :error="errors.interval">
-          <select :id="field.id" v-model="form.interval" class="select">
-            <option value="MONTHLY">Every month</option>
-            <option value="WEEKLY">Every week</option>
-          </select>
-        </FormField>
-
-        <FormField v-slot="field" label="First payment" :error="errors.startsOn">
-          <input :id="field.id" v-model="form.startsOn" class="input" type="date" :min="today">
-        </FormField>
-      </div>
-
-      <div>
-        <button class="btn" type="submit" :disabled="submitting || !canSubmit">
-          <span v-if="submitting" class="spinner" aria-hidden="true" />
-          {{ submitting ? 'Creating…' : 'Create standing order' }}
-        </button>
-      </div>
-    </form>
-
-    <SkeletonBlock v-if="pending" :rows="4" height="60px" />
-
-    <template v-else-if="orders.length">
-      <section
-v-for="group in [
-        { title: 'Active', items: active },
-        { title: 'Paused', items: paused },
-      ].filter((g) => g.items.length)" :key="group.title" class="stack">
-        <h2>{{ group.title }}</h2>
-
-        <ul class="order-list">
-          <li v-for="order in group.items" :key="order.id" class="card order">
-            <div class="order-main">
-              <span class="order-icon" :class="order.status === 'PAUSED' ? 'is-paused' : ''">
-                <AppIcon :name="order.status === 'PAUSED' ? 'pause' : 'calendar-clock'" :size="17" />
-              </span>
-
-              <div class="order-info">
-                <p class="order-title">{{ order.title }}</p>
-                <p class="tiny muted">
-                  {{ order.recipientName }} ·
-                  <span class="mono">{{ formatIban(order.destinationIban) }}</span>
-                </p>
-                <p class="tiny subtle">
-                  From {{ order.sourceAccount.name }} ·
-                  {{ order.interval === 'WEEKLY' ? 'Weekly' : 'Monthly' }} ·
-                  Next {{ date(order.nextRunAt) }}
-                </p>
-                <p v-if="order.lastError" class="tiny error-note">
-                  <AppIcon name="alert-circle" :size="12" /> {{ order.lastError }}
-                </p>
-              </div>
-            </div>
-
-            <div class="order-side">
-              <p class="order-amount numeric">
-                {{ money(order.amountCents, order.sourceAccount.currency) }}
-              </p>
-
-              <div class="row order-actions">
-                <button
-                  class="btn btn-secondary btn-sm"
-                  type="button"
-                  :disabled="updating === order.id"
-                  @click="
-                    order.status === 'ACTIVE'
-                      ? setStatus(order.id, 'PAUSED', 'Standing order paused')
-                      : setStatus(order.id, 'ACTIVE', 'Standing order resumed')
-                  "
-                >
-                  <AppIcon :name="order.status === 'ACTIVE' ? 'pause' : 'refresh-cw'" :size="13" />
-                  {{ order.status === 'ACTIVE' ? 'Pause' : 'Resume' }}
-                </button>
-                <button
-                  class="btn btn-ghost btn-sm"
-                  type="button"
-                  :disabled="updating === order.id"
-                  @click="pendingCancel = { id: order.id, title: order.title }"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </li>
-        </ul>
-      </section>
-    </template>
-
-    <div v-else class="card">
-      <EmptyState
-        icon="calendar-clock"
-        title="No standing orders"
-        description="Schedule a payment once and NeoBank repeats it for you."
-      >
-        <template #action>
-          <button class="btn btn-sm" type="button" @click="showForm = true">
-            Create your first one
-          </button>
-        </template>
-      </EmptyState>
-    </div>
-
-    <ConfirmDialog
-      :open="pendingCancel !== null"
-      title="Cancel this standing order?"
-      :description="`${pendingCancel?.title} will stop permanently. Payments already made are not affected.`"
-      confirm-label="Cancel order"
-      cancel-label="Keep it"
-      tone="danger"
-      :pending="updating !== null"
-      @confirm="pendingCancel && setStatus(pendingCancel.id, 'CANCELLED', 'Standing order cancelled')"
-      @cancel="pendingCancel = null"
-    />
+    <UiDialog :open="creating" :title="t('standing.new')" wide @close="creating = false">
+      <form id="order" class="form" @submit.prevent="create">
+        <FormAlert v-if="formError" :text="formError" />
+        <div class="form-2">
+          <UiField :label="t('send.name')" :error="errors.recipientName"><UiCombobox v-model="form.recipientName" data-autofocus :options="people" @pick="fill" /></UiField>
+          <UiField :label="t('send.number')" :error="errors.destinationIban"><UiInput v-model="form.destinationIban" numeric autocomplete="off" spellcheck="false" /></UiField>
+          <UiField :label="t('send.amount')" :error="errors.amount"><UiInput v-model="form.amount" numeric inputmode="decimal" :suffix="currency" /></UiField>
+          <UiField :label="t('entry.title')" :error="errors.title"><UiInput v-model="form.title" maxlength="140" /></UiField>
+          <UiField :label="t('send.from')" :error="errors.sourceAccountId"><UiSelect v-model="form.sourceAccountId" :options="options" /></UiField>
+          <UiField :label="t('standing.first')" :error="errors.startsOn"><UiDateField v-model="form.startsOn" :min="today" /></UiField>
+        </div>
+        <UiRadioCards v-model="form.interval" :legend="t('standing.howOften')" :options="[{ value: 'MONTHLY', label: t('standing.eachMonth') }, { value: 'WEEKLY', label: t('standing.weekly') }]" />
+      </form>
+      <template #footer><UiButton variant="secondary" size="xl" @click="creating = false">{{ t('ui.cancel') }}</UiButton><UiButton type="submit" form="order" size="xl" :loading="submitting">{{ t('standing.create') }}</UiButton></template>
+    </UiDialog>
+    <ConfirmDialog :open="Boolean(stopping)" :title="t('standing.stopAsk')" :description="t('standing.stopText')" :confirm-label="t('standing.stopShort')" danger @confirm="stopping && set(stopping, 'CANCELLED')" @cancel="stopping = null" />
   </div>
 </template>
 
 <style scoped>
-.form-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); }
-
-.order-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
-
-.order {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.order-main { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; flex: 1; }
-
-.order-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.order-icon.is-paused { background: var(--warning-soft); color: var(--warning); }
-
-.order-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.order-title { font-weight: var(--weight-semibold); font-size: var(--text-base); }
-.error-note { color: var(--danger); display: inline-flex; align-items: center; gap: var(--space-1); }
-
-.order-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); }
-.order-amount { font-size: var(--text-lg); font-weight: var(--weight-bold); }
-.order-actions { flex-wrap: wrap; justify-content: flex-end; }
-
-@media (max-width: 560px) {
-  .order-side { align-items: stretch; width: 100%; }
-  .order-actions { justify-content: flex-start; }
-}
+.list li { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
+.list li:first-child { padding-top: 4px; }
+.list li:last-child { padding-bottom: 4px; }
+.list li + li { border-top: 1px solid var(--line); }
+.text { flex: 1; min-width: 0; }
+.amount { font-weight: 600; }
+.failed { color: var(--alert); }
+.buttons { display: flex; gap: 4px; min-width: 156px; justify-content: flex-end; }
+@media (max-width: 640px) { .list li { flex-wrap: wrap; align-items: flex-start; } .buttons { width: 100%; justify-content: flex-start; padding-left: 58px; } }
 </style>

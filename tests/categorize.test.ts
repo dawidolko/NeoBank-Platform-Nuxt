@@ -1,5 +1,8 @@
+// Tests for spending categories.
 import { describe, expect, it } from 'vitest'
-import { CATEGORY_META, categorize } from '../server/utils/categorize'
+import { CATEGORY_ICONS } from '../app/utils/categories'
+import en from '../app/locales/en'
+import { categorize } from '../server/utils/categorize'
 
 describe('categorize', () => {
   it('recognises common Polish and international merchants', () => {
@@ -63,8 +66,8 @@ describe('categorize', () => {
     )
 
     for (const category of produced) {
-      expect(CATEGORY_META[category], category).toBeDefined()
-      expect(CATEGORY_META[category].label.length).toBeGreaterThan(0)
+      expect(CATEGORY_ICONS[category], category).toBeDefined()
+      expect(en, category).toHaveProperty([`category.${category}`])
     }
   })
 })

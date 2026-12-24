@@ -1,8 +1,12 @@
+// Balances, money flow and recent activity for the dashboard.
 import { prisma } from '../utils/prisma'
 import { requireUser } from '../utils/auth'
+import { PARTY, showParties } from '../utils/party'
 import { serializeBigInt } from '../utils/serialize'
+import { bankDay, dayStart } from '../utils/bankDay'
+import { normalizeLayout } from '../../shared/overview'
 
-const RECENT_ENTRY_LIMIT = 8
+const RECENT_ENTRY_LIMIT = 7
 const FLOW_WINDOW_DAYS = 30
 /** Points on the balance sparkline. */
 const TREND_DAYS = 30
@@ -31,15 +35,12 @@ export default defineEventHandler(async (event) => {
               reference: true,
               title: true,
               type: true,
+              category: true,
               status: true,
               externalName: true,
               externalIban: true,
-              sourceAccount: {
-                select: { name: true, user: { select: { firstName: true, lastName: true } } },
-              },
-              destinationAccount: {
-                select: { name: true, user: { select: { firstName: true, lastName: true } } },
-              },
+              sourceAccount: PARTY,
+              destinationAccount: PARTY,
             },
           },
         },
@@ -87,56 +88,45 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // Daily closing balance per currency, for the dashboard trend chart.
-  const trendSince = new Date()
-  trendSince.setDate(trendSince.getDate() - TREND_DAYS)
-
-  const trendEntries = accountIds.length
+  // Walk backwards from today's balance to the opening position, then forwards
+  // again to produce one closing figure per day of the bank's calendar.
+  const days = Array.from({ length: TREND_DAYS + 1 }, (_, index) =>
+    bankDay(new Date(Date.now() - (TREND_DAYS - index) * 86_400_000)),
+  )
+  const primaryCurrency =
+    Object.entries(balancesByCurrency).sort(([, a], [, b]) => (b > a ? 1 : -1))[0]?.[0] ?? 'PLN'
+  const primaryIds = accounts.filter((account) => account.currency === primaryCurrency).map((account) => account.id)
+  const movements = primaryIds.length
     ? await prisma.entry.findMany({
-        where: { accountId: { in: accountIds }, bookedAt: { gte: trendSince } },
-        orderBy: [{ bookedAt: 'asc' }, { id: 'asc' }],
-        select: { accountId: true, amountCents: true, bookedAt: true },
+        where: { accountId: { in: primaryIds }, bookedAt: { gte: dayStart(days[0]!) } },
+        select: { amountCents: true, bookedAt: true },
       })
     : []
 
-  // Walk backwards from today's balance to reconstruct the opening position,
-  // then forwards again to produce one closing figure per day.
-  const primaryCurrency =
-    Object.entries(balancesByCurrency).sort(([, a], [, b]) => (b > a ? 1 : -1))[0]?.[0] ?? 'PLN'
-
-  const inPrimary = accounts.filter((account) => account.currency === primaryCurrency)
-  const primaryIds = new Set(inPrimary.map((account) => account.id))
-  const closingBalance = inPrimary.reduce((sum, account) => sum + account.balanceCents, 0n)
-  const movements = trendEntries.filter((entry) => primaryIds.has(entry.accountId))
-  const netMovement = movements.reduce((sum, entry) => sum + entry.amountCents, 0n)
-
-  let running = closingBalance - netMovement
-  const byDay = new Map<string, bigint>()
-  const firstDay = new Date(trendSince)
-
-  for (let offset = 0; offset <= TREND_DAYS; offset += 1) {
-    const day = new Date(firstDay)
-    day.setDate(day.getDate() + offset)
-    byDay.set(day.toISOString().slice(0, 10), 0n)
-  }
-
+  const movedOn = new Map<string, bigint>()
   for (const entry of movements) {
-    running += entry.amountCents
-    byDay.set(entry.bookedAt.toISOString().slice(0, 10), running)
+    const day = bankDay(entry.bookedAt)
+    movedOn.set(day, (movedOn.get(day) ?? 0n) + entry.amountCents)
   }
 
-  // Carry the last known balance across days with no activity.
-  let carried = closingBalance - netMovement
-  const balanceTrend = [...byDay.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, value]) => {
-      if (value !== 0n) carried = value
-      return { date, balanceCents: carried }
-    })
+  const closing = accounts
+    .filter((account) => account.currency === primaryCurrency)
+    .reduce((sum, account) => sum + account.balanceCents, 0n)
+  let running = movements.reduce((sum, entry) => sum - entry.amountCents, closing)
+  const balanceTrend = days.map((date) => {
+    running += movedOn.get(date) ?? 0n
+    return { date, balanceCents: running }
+  })
+
+  const { overviewLayout } = await prisma.user.findUniqueOrThrow({
+    where: { id: user.id },
+    select: { overviewLayout: true },
+  })
 
   return serializeBigInt({
     accounts,
-    recentEntries,
+    recentEntries: recentEntries.map((entry) => showParties(user.id, entry)),
+    layout: normalizeLayout(overviewLayout),
     summary: {
       balancesByCurrency,
       flowByCurrency,

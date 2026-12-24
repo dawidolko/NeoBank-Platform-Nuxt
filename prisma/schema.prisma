@@ -96,6 +96,10 @@ model User {
   phone        String?
   role         Role       @default(CUSTOMER)
   status       UserStatus @default(ACTIVE)
+  /// Seeded person whose sign-in is public: the server limits what the account may see and change.
+  demo         Boolean    @default(false)
+  /// Order of the blocks on the overview and the hidden ones; null means the default order.
+  overviewLayout Json?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -105,6 +109,10 @@ model User {
   auditLogs      AuditLog[]
   standingOrders StandingOrder[]
   notifications  Notification[]
+  goals           SavingsGoal[]
+  rules           AutomationRule[]
+  budgets         Budget[]
+  paymentRequests PaymentRequest[]
 
   @@index([role])
   @@index([status])
@@ -140,6 +148,8 @@ model Account {
   overdraftCents BigInt       @default(0)
   /// Warn the customer when the balance drops below this. Null disables it.
   lowBalanceCents BigInt?
+  /// The bank's own exchange positions. Never a payment destination.
+  system          Boolean @default(false)
   userId        String
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
@@ -150,6 +160,9 @@ model Account {
   outgoing       Transfer[]      @relation("SourceAccount")
   incoming       Transfer[]      @relation("DestinationAccount")
   standingOrders StandingOrder[]
+  goal           SavingsGoal?
+  rules          AutomationRule[]
+  requests       PaymentRequest[]
 
   @@index([userId])
   @@index([status])
@@ -169,6 +182,10 @@ model Transfer {
   externalName String?
   failureReason String?
   category     Category  @default(OTHER)
+  /// Set for card payments.
+  cardId       String?
+  /// Ties together the two transfers of one currency exchange.
+  groupId      String?
 
   sourceAccountId      String?
   destinationAccountId String?
@@ -179,11 +196,14 @@ model Transfer {
   sourceAccount      Account? @relation("SourceAccount", fields: [sourceAccountId], references: [id])
   destinationAccount Account? @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
   entries            Entry[]
+  card               Card?    @relation(fields: [cardId], references: [id], onDelete: SetNull)
 
   @@index([sourceAccountId])
   @@index([destinationAccountId])
   @@index([status])
   @@index([createdAt])
+  @@index([cardId, createdAt])
+  @@index([groupId])
   @@map("transfers")
 }
 
@@ -270,9 +290,17 @@ model Card {
   status     CardStatus @default(ACTIVE)
   expiryMonth Int
   expiryYear  Int
+  onlinePayments       Boolean @default(true)
+  perPaymentLimitCents BigInt?
+  dailyLimitCents      BigInt?
+  /// Online-only card with no plastic.
+  virtual              Boolean @default(false)
+  /// Name of the drawn design, from CARD_DESIGNS in shared/cardDesigns.ts.
+  design     String     @default("river")
   createdAt  DateTime   @default(now())
 
-  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account   Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  transfers Transfer[]
 
   @@index([accountId])
   @@map("cards")
@@ -284,6 +312,8 @@ enum NotificationKind {
   LOW_BALANCE
   SECURITY
   STANDING_ORDER
+  BUDGET
+  PAYMENT_REQUEST
 }
 
 /// In-app alerts. Deliberately not emails — there is no mail transport in this
@@ -322,4 +352,97 @@ model AuditLog {
   @@index([createdAt])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+/// A target held in its own savings account, so progress is a real balance.
+model SavingsGoal {
+  id          String    @id @default(uuid())
+  userId      String
+  accountId   String    @unique
+  name        String
+  targetCents BigInt
+  targetDate  DateTime?
+  createdAt   DateTime  @default(now())
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  rules   AutomationRule[]
+
+  @@index([userId])
+  @@map("savings_goals")
+}
+
+enum RuleKind {
+  ROUND_UP // round each card payment up and save the difference
+  DEPOSIT_SHARE // save a percentage of every deposit
+}
+
+model AutomationRule {
+  id              String   @id @default(uuid())
+  userId          String
+  goalId          String
+  sourceAccountId String
+  kind            RuleKind
+  roundToCents    BigInt?
+  percent         Int?
+  createdAt       DateTime @default(now())
+
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal          SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  sourceAccount Account     @relation(fields: [sourceAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, sourceAccountId, kind])
+  @@index([sourceAccountId, kind])
+  @@map("automation_rules")
+}
+
+/// A monthly spending limit for one category in one currency.
+model Budget {
+  id         String   @id @default(uuid())
+  userId     String
+  category   Category
+  currency   Currency
+  limitCents BigInt
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category, currency])
+  @@map("budgets")
+}
+
+enum RequestStatus {
+  PENDING
+  PAID
+  DECLINED
+  CANCELLED
+}
+
+/// "Please send me this much." Addressed by email, so creating one never
+/// reveals whether that address banks here.
+model PaymentRequest {
+  id                 String        @id @default(uuid())
+  requesterId        String
+  requesterAccountId String
+  payerEmail         String
+  /// The customer who held that address when the request was sent. Email is
+  /// not verified, so a later sign-up with it must not inherit the request.
+  payerId            String?
+  amountCents        BigInt
+  currency           Currency
+  title              String
+  status             RequestStatus @default(PENDING)
+  transferId         String?
+  /// Set when the request is one share of a split bill.
+  splitId            String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  requester        User    @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  requesterAccount Account @relation(fields: [requesterAccountId], references: [id], onDelete: Cascade)
+
+  @@index([requesterId])
+  @@index([payerEmail, status])
+  @@index([payerId, status])
+  @@map("payment_requests")
 }

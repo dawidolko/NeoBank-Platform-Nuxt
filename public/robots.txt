@@ -1,12 +1,18 @@
 User-agent: *
-Allow: /$
-Allow: /login
-Allow: /register
+Allow: /
 
 Disallow: /dashboard
 Disallow: /accounts
 Disallow: /transactions
 Disallow: /transfer
+Disallow: /cards
+Disallow: /exchange
+Disallow: /goals
+Disallow: /budgets
+Disallow: /requests
+Disallow: /statement
+Disallow: /insights
+Disallow: /standing-orders
 Disallow: /beneficiaries
 Disallow: /profile
 Disallow: /admin

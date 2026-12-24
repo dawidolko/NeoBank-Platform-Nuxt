@@ -1,3 +1,4 @@
+// Ends the current session.
 import { destroySession } from '../../utils/auth'
 import { recordAuditSafe } from '../../services/audit'
 

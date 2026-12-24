@@ -1,3 +1,4 @@
+// Tests for the request schemas.
 import { describe, expect, it } from 'vitest'
 import { loginSchema, registerSchema, transferSchema } from '../server/utils/validation'
 

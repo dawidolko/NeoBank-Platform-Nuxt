@@ -1,13 +1,15 @@
+// Paged list of all transfers for administrators.
 import type { Prisma } from '@prisma/client'
 import { paginate } from '../../utils/pagination'
 import { prisma } from '../../utils/prisma'
 import { requireRole } from '../../utils/auth'
+import { visibleTransfers } from '../../utils/demo'
 import { adminTransferQuerySchema, parseOrThrow } from '../../utils/validation'
 import { serializeBigInt } from '../../utils/serialize'
 
-/** Bank-wide transfer ledger — every transfer, regardless of owner. */
+/** Bank-wide transfer ledger; the public demo administrator only sees transfers between seeded people. */
 export default defineEventHandler(async (event) => {
-  requireRole(event, 'ADMIN')
+  const admin = requireRole(event, 'ADMIN')
 
   const { page, perPage, search, status } = parseOrThrow(
     adminTransferQuerySchema,
@@ -15,6 +17,7 @@ export default defineEventHandler(async (event) => {
   )
 
   const where: Prisma.TransferWhereInput = {
+    ...visibleTransfers(admin),
     ...(status ? { status } : {}),
     ...(search
       ? {

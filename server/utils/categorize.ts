@@ -1,3 +1,4 @@
+// Assigns a spending category to a transfer from keyword rules.
 import type { Category, TransferType } from '@prisma/client'
 
 /**
@@ -45,18 +46,4 @@ export function categorize(title: string, type: TransferType): Category {
   if (type === 'INTERNAL') return 'TRANSFER'
 
   return RULES.find((rule) => rule.patterns.test(title))?.category ?? 'OTHER'
-}
-
-/** Display metadata, kept next to the rules so a new category cannot miss it. */
-export const CATEGORY_META: Record<Category, { label: string; icon: string; hue: string }> = {
-  GROCERIES: { label: 'Groceries', icon: 'shopping-cart', hue: '142 62% 42%' },
-  TRANSPORT: { label: 'Transport', icon: 'car', hue: '31 92% 52%' },
-  ENTERTAINMENT: { label: 'Entertainment', icon: 'play', hue: '291 62% 56%' },
-  SHOPPING: { label: 'Shopping', icon: 'shopping-bag', hue: '199 89% 48%' },
-  BILLS: { label: 'Bills', icon: 'receipt', hue: '221 83% 60%' },
-  HEALTH: { label: 'Health', icon: 'heart', hue: '349 78% 56%' },
-  TRAVEL: { label: 'Travel', icon: 'plane', hue: '172 66% 42%' },
-  INCOME: { label: 'Income', icon: 'trending-up', hue: '142 71% 40%' },
-  TRANSFER: { label: 'Transfers', icon: 'arrow-left-right', hue: '215 20% 55%' },
-  OTHER: { label: 'Other', icon: 'circle', hue: '240 8% 58%' },
 }

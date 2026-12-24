@@ -8,8 +8,11 @@
  *
  * These cases pin the shapes each endpoint actually returns.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import en from '../app/locales/en'
 import { useCounterparty } from '../app/composables/useCounterparty'
+
+vi.stubGlobal('useI18n', () => ({ t: (key: keyof typeof en) => en[key], ts: (text: string) => text }))
 
 const { forEntry, forSide } = useCounterparty()
 
@@ -56,8 +59,18 @@ describe('forEntry', () => {
 
   it('only claims "your account" when there is genuinely no counterparty', () => {
     // This is the string that used to leak onto every dashboard row.
-    expect(forEntry({ type: 'INTERNAL' }, 'DEBIT')).toBe('Transfer to your account')
-    expect(forEntry({ type: 'INTERNAL' }, 'CREDIT')).toBe('Transfer from your account')
+    expect(forEntry({ type: 'INTERNAL' }, 'DEBIT')).toBe('To your own account')
+    expect(forEntry({ type: 'INTERNAL' }, 'CREDIT')).toBe('From your own account')
+  })
+
+  it('names an own account and an exchange instead of the customer', () => {
+    const own = { name: 'Savings', own: true, user: { firstName: 'Anna', lastName: 'Kowalska' } }
+    expect(forEntry({ type: 'INTERNAL', destinationAccount: own }, 'DEBIT')).toBe('Savings')
+    expect(forEntry({ type: 'INTERNAL', destinationAccount: { exchange: true } }, 'DEBIT')).toBe('Exchange')
+  })
+
+  it('shows the shop when an older row says only "Card payment"', () => {
+    expect(forEntry({ type: 'EXTERNAL', title: 'Netflix', externalName: 'Card payment' }, 'DEBIT')).toBe('Netflix')
   })
 
   it('never returns an empty label for any transfer type', () => {
@@ -79,7 +92,7 @@ describe('forSide', () => {
     expect(forSide(null, null, 'PL61109010140000071219812874')).toBe('•••• 2874')
   })
 
-  it('returns a dash when nothing identifies the side', () => {
-    expect(forSide(null)).toBe('—')
+  it('names an account in another bank when nothing identifies the side', () => {
+    expect(forSide(null)).toBe('Account in another bank')
   })
 })

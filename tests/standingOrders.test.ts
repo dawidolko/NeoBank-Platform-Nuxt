@@ -1,3 +1,4 @@
+// Tests for schedule arithmetic.
 import { describe, expect, it } from 'vitest'
 import { nextDueDate } from '../server/services/standingOrders'
 

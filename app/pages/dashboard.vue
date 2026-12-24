@@ -1,402 +1,226 @@
+<!-- Overview: what I have, what moved lately, and the blocks the customer chose, in their own order. -->
 <script setup lang="ts">
-useSeoMeta({
-  title: 'Overview — NeoBank',
-  description: 'Your balances, recent activity and 30-day money flow.',
-  robots: 'noindex',
-})
+import type { EntryLike } from '~/components/EntryRow.vue'
+import type { BankAccount } from '~/composables/useAccounts'
+import type { OverviewBlock, OverviewLayout } from '~~/shared/overview'
 
+interface Dashboard {
+  accounts: BankAccount[]
+  recentEntries: EntryLike[]
+  layout: OverviewLayout
+  summary: {
+    balancesByCurrency: Record<string, string>
+    flowByCurrency: Record<string, { inflowCents: string; outflowCents: string }>
+    primaryCurrency: string
+    balanceTrend: Array<{ date: string; balanceCents: string }>
+  }
+}
+interface Budget { id: string; category: string; currency: string; limitCents: string; spentCents: string; state: string }
+interface Goal { id: string; name: string; targetCents: string; account: { currency: string; balanceCents: string } }
+interface Order { id: string; recipientName: string; title: string; amountCents: string; status: string; nextRunAt: string; sourceAccount: { currency: string } }
+
+const { t, ts } = useI18n()
 const { user } = useAuth()
-const { money, signedMoney } = useFormat()
+const { money, moneyShort, signedMoney, date, toMajorUnits, maskIban } = useFormat()
+const { category } = useLabels()
+const toast = useToast()
+useAppTitle(() => t('nav.overview'))
 
-const { data, pending } = await useFetch('/api/dashboard', { headers: useApiHeaders() })
+const headers = useApiHeaders()
+const [{ data, error }, { data: spending }, { data: budgetData }, { data: goalData }, { data: orderData }, { data: requestData }] = await Promise.all([
+  useFetch<Dashboard>('/api/dashboard' as string, { headers }),
+  useFetch<{ currency: string; totalCents: string; categories: Array<{ category: string; amountCents: string; previousCents: string }> }>('/api/analytics/spending' as string, { headers, query: { days: 30 } }),
+  useFetch<{ budgets: Budget[] }>('/api/budgets' as string, { headers }),
+  useFetch<{ goals: Goal[] }>('/api/goals' as string, { headers }),
+  useFetch<{ orders: Order[] }>('/api/standing-orders' as string, { headers }),
+  useFetch<{ incoming: Array<{ status: string }> }>('/api/requests' as string, { headers }),
+])
 
 const summary = computed(() => data.value?.summary)
-const accounts = computed(() => data.value?.accounts ?? [])
-const openAccounts = computed(() => accounts.value.filter((account) => account.status !== 'CLOSED'))
-const recentEntries = computed(() => data.value?.recentEntries ?? [])
+const currency = computed(() => summary.value?.primaryCurrency ?? 'PLN')
+const others = computed(() => Object.entries(summary.value?.balancesByCurrency ?? {}).filter(([code]) => code !== currency.value))
+const flow = computed(() => summary.value?.flowByCurrency[currency.value])
+const trend = computed(() => (summary.value?.balanceTrend ?? []).map((point) => ({ label: date(point.date), value: toMajorUnits(point.balanceCents), text: money(point.balanceCents, currency.value) })))
+/** A new customer has nothing to draw yet, only a first step to take. */
+const untouched = computed(() => Boolean(accounts.value.length) && !data.value?.recentEntries.length)
+const change = computed(() => {
+  const points = summary.value?.balanceTrend ?? []
 
-const primaryCurrency = computed(() => summary.value?.primaryCurrency ?? 'PLN')
-const balances = computed(() => Object.entries(summary.value?.balancesByCurrency ?? {}))
-
-/** Flow figures for the currency the customer holds most of. */
-const primaryFlow = computed(() => {
-  const flow = summary.value?.flowByCurrency?.[primaryCurrency.value]
-
-  return {
-    inflowCents: flow?.inflowCents ?? '0',
-    outflowCents: flow?.outflowCents ?? '0',
-  }
+  return points.length ? BigInt(points.at(-1)!.balanceCents) - BigInt(points[0]!.balanceCents) : 0n
 })
+const waiting = computed(() => (requestData.value?.incoming ?? []).filter((request) => request.status === 'PENDING').length)
 
-const netFlowCents = computed(
-  () => BigInt(primaryFlow.value.inflowCents) - BigInt(primaryFlow.value.outflowCents),
-)
+const accounts = computed(() => (data.value?.accounts ?? []).filter((account) => account.status !== 'CLOSED'))
+const topCategories = computed(() => (spending.value?.categories ?? []).slice(0, 5).map((row) => ({
+  key: row.category, label: category(row.category), icon: CATEGORY_ICONS[row.category], value: Number(row.amountCents), previous: Number(row.previousCents),
+  text: money(row.amountCents, spending.value!.currency), to: `/transactions?category=${row.category}`,
+})))
+const budgets = computed(() => (budgetData.value?.budgets ?? []).slice(0, 4))
+const goals = computed(() => (goalData.value?.goals ?? []).slice(0, 4))
+const upcoming = computed(() => (orderData.value?.orders ?? []).filter((order) => order.status === 'ACTIVE').slice(0, 4))
+const share = (part: string, whole: string) => (BigInt(whole) > 0n ? Number((BigInt(part) * 100n) / BigInt(whole)) : 0)
 
-const trend = computed(() => summary.value?.balanceTrend ?? [])
+const labels = computed<Record<OverviewBlock, string>>(() => ({
+  accounts: t('nav.accounts'), activity: t('overview.activity'), spending: t('overview.spending'),
+  budgets: t('nav.budgets'), goals: t('nav.goals'), upcoming: t('overview.upcoming'),
+}))
+const layout = ref<OverviewLayout>(data.value?.layout ?? { order: [], hidden: [] })
+const blocks = computed(() => layout.value.order.filter((block) => !layout.value.hidden.includes(block)))
+const links: Record<OverviewBlock, string> = { accounts: '/accounts', activity: '/transactions', spending: '/insights', budgets: '/budgets', goals: '/goals', upcoming: '/standing-orders' }
 
-/** Change over the charted window, used for the headline delta. */
-const trendDelta = computed(() => {
-  const points = trend.value
-
-  if (points.length < 2) return 0n
-
-  return BigInt(points[points.length - 1]!.balanceCents) - BigInt(points[0]!.balanceCents)
-})
-
-const greeting = computed(() => {
-  const hour = new Date().getHours()
-
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-
-  return 'Good evening'
-})
-
-const quickActions = [
-  { to: '/transfer', icon: 'send', label: 'Send' },
-  { to: '/accounts', icon: 'plus', label: 'Top up' },
-  { to: '/transactions', icon: 'receipt', label: 'Statement' },
-  { to: '/beneficiaries', icon: 'users', label: 'Recipients' },
-] as const
-
-/** Largest outgoing payments in the window, as a simple ranked breakdown. */
-const topSpending = computed(() => {
-  const byName = new Map<string, bigint>()
-
-  for (const entry of recentEntries.value) {
-    if (entry.direction !== 'DEBIT') continue
-
-    const key = entry.transfer.title
-    const amount = BigInt(entry.amountCents)
-
-    byName.set(key, (byName.get(key) ?? 0n) + (amount < 0n ? -amount : amount))
-  }
-
-  const rows = [...byName.entries()].sort(([, a], [, b]) => (b > a ? 1 : b < a ? -1 : 0)).slice(0, 5)
-  const largest = rows[0]?.[1] ?? 1n
-
-  return rows.map(([title, total]) => ({
-    title,
-    total,
-    share: Number((total * 100n) / (largest || 1n)),
-  }))
-})
+const editing = ref(false)
+const saving = ref(false)
+const draft = ref<OverviewLayout>({ order: [], hidden: [] })
+function edit() {
+  draft.value = { order: [...layout.value.order], hidden: [...layout.value.hidden] }
+  editing.value = true
+}
+function toggle(block: OverviewBlock) {
+  const { hidden } = draft.value
+  draft.value.hidden = hidden.includes(block) ? hidden.filter((other) => other !== block) : [...hidden, block]
+}
+async function save() {
+  saving.value = true
+  await $fetch<{ layout: OverviewLayout }>('/api/profile/overview' as string, { method: 'PATCH', body: draft.value }).then(
+    (answer) => {
+      layout.value = answer.layout
+      editing.value = false
+    },
+    (failure) => toast.error(t('error.generic'), extractApiError(failure).message),
+  )
+  saving.value = false
+}
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <h1>{{ greeting }}, {{ user?.firstName }}</h1>
-        <p class="muted small">Here is where your money stands today.</p>
+  <div class="page">
+    <header class="page-head">
+      <h1>{{ t('overview.hello', { name: user?.firstName ?? '' }) }}</h1>
+      <UiButton variant="quiet" size="md" icon="sliders" @click="edit">{{ t('overview.edit') }}</UiButton>
+    </header>
+
+    <FormAlert v-if="error" :text="t('error.generic')" />
+
+    <NuxtLink v-if="waiting" to="/requests" class="waiting"><AppIcon name="arrow-down-left" :size="20" /><span>{{ t('overview.waiting', { n: waiting }) }}</span><AppIcon name="chevron-right" :size="18" /></NuxtLink>
+
+    <section class="panel total" :aria-label="t('overview.total')">
+      <div class="figures">
+        <p class="muted">{{ t('overview.totalIn', { currency }) }}</p>
+        <p class="amount num">{{ money(summary?.balancesByCurrency[currency] ?? 0, currency) }}</p>
+        <p class="small muted num">{{ t('overview.change', { amount: signedMoney(change, currency) }) }}</p>
+        <ul v-if="others.length" class="others"><li v-for="[code, cents] in others" :key="code" class="num">{{ money(cents, code) }}</li></ul>
+        <dl v-if="flow" class="flow">
+          <div><dt>{{ t('overview.in') }}</dt><dd class="num">{{ money(flow.inflowCents, currency) }}</dd></div>
+          <div><dt>{{ t('overview.out') }}</dt><dd class="num">{{ money(flow.outflowCents, currency) }}</dd></div>
+        </dl>
+        <div class="quick">
+          <UiButton to="/transfer" icon="send" size="xl">{{ t('nav.send') }}</UiButton>
+          <UiButton to="/requests" variant="secondary" size="xl">{{ t('overview.request') }}</UiButton>
+          <UiButton to="/exchange" variant="secondary" size="xl">{{ t('overview.exchange') }}</UiButton>
+        </div>
       </div>
+      <EmptyState v-if="untouched" icon="wallet" :title="t('overview.start')" :text="t('overview.startText')"><UiButton :to="`/accounts/${accounts[0]!.id}?top=1`" variant="secondary" size="xl" icon="plus">{{ t('account.top') }}</UiButton></EmptyState>
+      <ChartLineChart v-else-if="trend.length > 1" :points="trend" :label="t('overview.chart')" :axis="(value) => moneyShort(Math.round(value * 100), currency)" :height="248" class="trend" />
+    </section>
 
-      <nav class="quick-actions" aria-label="Quick actions">
-        <NuxtLink v-for="action in quickActions" :key="action.to" :to="action.to" class="quick">
-          <span class="quick-icon"><AppIcon :name="action.icon" :size="18" /></span>
-          <span class="tiny">{{ action.label }}</span>
-        </NuxtLink>
-      </nav>
-    </div>
+    <div class="blocks">
+      <section v-for="block in blocks" :key="block" class="panel block">
+        <header class="panel-head"><h2>{{ labels[block] }}</h2><UiButton :to="links[block]" variant="quiet" size="sm">{{ t('ui.seeAll') }}<span class="sr-only">: {{ labels[block] }}</span></UiButton></header>
 
-    <template v-if="pending">
-      <div class="card"><SkeletonBlock :rows="3" height="30px" /></div>
-      <div class="grid grid-3">
-        <div v-for="n in 3" :key="n" class="card"><SkeletonBlock :rows="3" /></div>
-      </div>
-      <div class="card"><SkeletonBlock :rows="6" /></div>
-    </template>
-
-    <template v-else>
-      <section class="hero-card card">
-        <div class="hero-grid">
-          <div class="hero-primary">
-            <span class="label">Total balance · {{ primaryCurrency }}</span>
-            <p class="hero-balance numeric">
-              {{ money(summary?.balancesByCurrency?.[primaryCurrency] ?? '0', primaryCurrency) }}
-            </p>
-            <p class="hero-delta small" :class="trendDelta >= 0n ? 'up' : 'down'">
-              <AppIcon :name="trendDelta >= 0n ? 'trending-up' : 'trending-down'" :size="15" />
-              {{ signedMoney(trendDelta, primaryCurrency) }}
-              <span class="muted">in the last 30 days</span>
-            </p>
-
-            <div class="hero-flows">
-              <div class="flow">
-                <span class="flow-dot in" aria-hidden="true" />
-                <div>
-                  <span class="tiny muted">Money in</span>
-                  <p class="numeric flow-value">
-                    {{ money(primaryFlow.inflowCents, primaryCurrency) }}
-                  </p>
-                </div>
-              </div>
-              <div class="flow">
-                <span class="flow-dot out" aria-hidden="true" />
-                <div>
-                  <span class="tiny muted">Money out</span>
-                  <p class="numeric flow-value">
-                    {{ money(primaryFlow.outflowCents, primaryCurrency) }}
-                  </p>
-                </div>
-              </div>
-              <div class="flow">
-                <span class="flow-dot net" aria-hidden="true" />
-                <div>
-                  <span class="tiny muted">Net</span>
-                  <p class="numeric flow-value" :class="netFlowCents >= 0n ? 'amount-positive' : ''">
-                    {{ signedMoney(netFlowCents, primaryCurrency) }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="hero-chart">
-            <SparkLine
-              :points="trend"
-              :tone="trendDelta >= 0n ? 'success' : 'danger'"
-              label="Balance over the last 30 days"
-            />
-            <div class="chart-axis tiny subtle">
-              <span>30 days ago</span>
-              <span>Today</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div v-if="balances.length > 1" class="grid grid-4">
-        <StatCard
-          v-for="[currency, amount] in balances"
-          :key="currency"
-          :label="`Total ${currency}`"
-          :value="money(amount as string, currency)"
-          hint="Across open accounts"
-          icon="globe"
-        />
-      </div>
-
-      <section class="stack">
-        <div class="row-between">
-          <h2>Your accounts</h2>
-          <NuxtLink to="/accounts" class="small link-arrow">
-            Manage accounts <AppIcon name="arrow-right" :size="14" />
-          </NuxtLink>
-        </div>
-
-        <div v-if="openAccounts.length" class="grid grid-3">
-          <AccountCard
-            v-for="(account, index) in openAccounts"
-            :key="account.id"
-            :account="account"
-            class="animate-rise"
-            :style="{ animationDelay: `${index * 60}ms` }"
-          />
-        </div>
-
-        <div v-else class="card">
-          <EmptyState icon="landmark" title="No accounts yet" description="Open one to get started.">
-            <template #action>
-              <NuxtLink to="/accounts" class="btn btn-sm">Open an account</NuxtLink>
-            </template>
-          </EmptyState>
-        </div>
-      </section>
-
-      <div class="grid dashboard-split">
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Recent activity</h2>
-            <NuxtLink to="/transactions" class="small link-arrow">
-              View all <AppIcon name="arrow-right" :size="14" />
+        <ul v-if="block === 'accounts'" class="rows">
+          <li v-for="account in accounts" :key="account.id">
+            <NuxtLink :to="`/accounts/${account.id}`" class="row">
+              <MerchantMark :name="account.name" :icon="account.type === 'SAVINGS' ? 'piggy-bank' : 'wallet'" />
+              <span class="text"><span class="strong clip">{{ ts(account.name) }}</span><span class="small muted num">{{ maskIban(account.iban) }}</span></span>
+              <span class="num strong">{{ money(account.balanceCents, account.currency) }}</span>
             </NuxtLink>
-          </div>
+          </li>
+        </ul>
 
-          <div v-if="recentEntries.length">
-            <TransactionRow
-              v-for="entry in recentEntries"
-              :key="entry.id"
-              :entry="entry"
-              :to="`/transactions/${entry.id}`"
-              show-account
-            />
-          </div>
+        <template v-else-if="block === 'activity'">
+          <ul v-if="data?.recentEntries.length" class="rows"><li v-for="entry in data.recentEntries" :key="entry.id"><EntryRow :entry="entry" when /></li></ul>
+          <EmptyState v-else compact icon="receipt" :title="t('activity.empty')" :text="t('activity.emptyText')" />
+        </template>
 
-          <EmptyState
-            v-else
-            icon="inbox"
-            title="No transactions yet"
-            description="Your activity will appear here once money starts moving."
-          >
-            <template #action>
-              <NuxtLink to="/transfer" class="btn btn-sm">Send your first transfer</NuxtLink>
-            </template>
-          </EmptyState>
-        </section>
+        <template v-else-if="block === 'spending'">
+          <template v-if="topCategories.length">
+            <p class="small muted note">{{ t('overview.spendingNote', { amount: money(spending!.totalCents, spending!.currency) }) }}</p>
+            <ChartBarList :rows="topCategories" />
+          </template>
+          <EmptyState v-else compact icon="chart-bar" :title="t('insights.empty')" :text="t('insights.emptyText')" />
+        </template>
 
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Top payments</h2>
-            <span class="tiny muted">Recent</span>
-          </div>
-
-          <ul v-if="topSpending.length" class="spend-list">
-            <li v-for="row in topSpending" :key="row.title" class="spend">
-              <div class="row-between spend-head">
-                <span class="truncate spend-title">{{ row.title }}</span>
-                <span class="numeric tiny">{{ money(row.total, primaryCurrency) }}</span>
-              </div>
-              <div class="meter" role="presentation">
-                <span class="meter-fill" :style="{ width: `${Math.max(row.share, 6)}%` }" />
-              </div>
+        <template v-else-if="block === 'budgets'">
+          <ul v-if="budgets.length" class="meters">
+            <li v-for="budget in budgets" :key="budget.id">
+              <p><span class="strong">{{ category(budget.category) }}</span><span class="num small muted">{{ t('budgets.of', { spent: money(budget.spentCents, budget.currency), limit: money(budget.limitCents, budget.currency) }) }}</span></p>
+              <UiMeter :value="share(budget.spentCents, budget.limitCents)" :label="category(budget.category)" :tone="budget.state === 'over' ? 'alert' : 'brand'" />
             </li>
           </ul>
+          <EmptyState v-else compact icon="scale" :title="t('budgets.empty')" :text="t('budgets.emptyText')"><UiButton to="/budgets" variant="secondary">{{ t('budgets.new') }}</UiButton></EmptyState>
+        </template>
 
-          <EmptyState v-else icon="chart-bar" title="Nothing spent yet" />
-        </section>
-      </div>
-    </template>
+        <template v-else-if="block === 'goals'">
+          <ul v-if="goals.length" class="meters">
+            <li v-for="goal in goals" :key="goal.id">
+              <p><span class="strong">{{ ts(goal.name) }}</span><span class="num small muted">{{ t('budgets.of', { spent: money(goal.account.balanceCents, goal.account.currency), limit: money(goal.targetCents, goal.account.currency) }) }}</span></p>
+              <UiMeter :value="share(goal.account.balanceCents, goal.targetCents)" :label="ts(goal.name)" />
+            </li>
+          </ul>
+          <EmptyState v-else compact icon="piggy-bank" :title="t('goals.empty')" :text="t('goals.emptyText')"><UiButton to="/goals" variant="secondary">{{ t('goals.new') }}</UiButton></EmptyState>
+        </template>
+
+        <template v-else>
+          <ul v-if="upcoming.length" class="rows">
+            <li v-for="order in upcoming" :key="order.id" class="row flat">
+              <MerchantMark :name="order.recipientName" />
+              <span class="text"><span class="strong clip">{{ ts(order.recipientName) }}</span><span class="small muted clip">{{ ts(order.title) }}, {{ date(order.nextRunAt) }}</span></span>
+              <span class="num strong">{{ money(order.amountCents, order.sourceAccount.currency) }}</span>
+            </li>
+          </ul>
+          <EmptyState v-else compact icon="calendar-clock" :title="t('standing.empty')" :text="t('standing.emptyText')"><UiButton to="/standing-orders" variant="secondary">{{ t('standing.new') }}</UiButton></EmptyState>
+        </template>
+      </section>
+    </div>
+
+    <UiDialog :open="editing" :title="t('overview.edit')" :description="t('overview.editText')" @close="editing = false">
+      <ReorderList v-model="draft.order" :labels="labels" :hidden="draft.hidden" @toggle="toggle" />
+      <template #footer>
+        <UiButton variant="secondary" size="xl" @click="editing = false">{{ t('ui.cancel') }}</UiButton>
+        <UiButton size="xl" :loading="saving" @click="save">{{ t('ui.save') }}</UiButton>
+      </template>
+    </UiDialog>
   </div>
 </template>
 
 <style scoped>
-.quick-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-
-.quick {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  min-width: 72px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text-muted);
-  transition:
-    border-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease),
-    transform var(--duration-fast) var(--ease);
-}
-
-.quick:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  transform: translateY(-2px);
-}
-
-.quick-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-full);
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-/* --- Hero ---------------------------------------------------------------- */
-
-.hero-card {
-  padding: var(--space-6);
-  background:
-    radial-gradient(120% 140% at 100% 0%, var(--primary-soft) 0%, transparent 60%),
-    var(--surface);
-  overflow: hidden;
-}
-
-.hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: var(--space-6);
-  align-items: center;
-}
-
-.hero-balance {
-  font-size: clamp(1.9rem, 4vw, 2.6rem);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin-top: var(--space-1);
-}
-
-.hero-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  font-weight: var(--weight-medium);
-}
-
-.hero-delta.up { color: var(--success); }
-.hero-delta.down { color: var(--danger); }
-
-.hero-flows {
-  display: flex;
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-
-.flow { display: flex; align-items: flex-start; gap: var(--space-2); }
-.flow-value { font-weight: var(--weight-semibold); font-size: var(--text-md); }
-
-.flow-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.flow-dot.in { background: var(--success); }
-.flow-dot.out { background: var(--text-subtle); }
-.flow-dot.net { background: var(--primary); }
-
-.hero-chart { height: 190px; display: flex; flex-direction: column; }
-.hero-chart > :first-child { flex: 1; min-height: 0; }
-
-.chart-axis {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--space-2);
-}
-
-/* --- Split ---------------------------------------------------------------- */
-
-.dashboard-split { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
-
-.link-arrow { display: inline-flex; align-items: center; gap: var(--space-1); }
-
-.spend-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
-.spend-head { gap: var(--space-3); margin-bottom: var(--space-2); }
-.spend-title { font-size: var(--text-sm); font-weight: var(--weight-medium); }
-
-.meter {
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--surface-muted);
-  overflow: hidden;
-}
-
-.meter-fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--primary) 0%, #6f4bf0 100%);
-}
-
-@media (max-width: 900px) {
-  .hero-grid { grid-template-columns: 1fr; }
-  .dashboard-split { grid-template-columns: 1fr; }
-  .hero-chart { height: 150px; }
-}
-
-@media (max-width: 560px) {
-  .quick-actions { width: 100%; }
-  .quick { flex: 1; min-width: 0; }
+.waiting { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-radius: var(--r-tile); background: var(--brand-tint); color: var(--brand-ink); font-weight: 600; }
+.waiting span { flex: 1; }
+.waiting:hover { background: var(--brand-tint-hover); text-decoration: none; }
+.total { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 36px; align-items: center; padding: 28px; }
+.amount { font-size: var(--t-40); font-weight: 600; letter-spacing: -0.035em; line-height: 1.15; }
+.others { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 10px; font-weight: 500; }
+.flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.flow dt { color: var(--ink-2); font-size: var(--t-13); }
+.flow dd { font-weight: 600; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick > * { flex: 1 1 auto; padding-inline: 14px; }
+.blocks { columns: 2; column-gap: 24px; margin-bottom: -24px; }
+.block { margin-bottom: 24px; break-inside: avoid; }
+.rows { margin-inline: -10px; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; border-radius: var(--r-tile); color: var(--ink); text-decoration: none; }
+a.row:hover { background: var(--ground); }
+.text { display: grid; flex: 1; min-width: 0; }
+.note { margin: -6px 0 6px; }
+.meters { display: grid; gap: 18px; padding-block: 6px; }
+.meters p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-bottom: 7px; }
+@media (max-width: 1080px) { .total { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+@media (max-width: 760px) {
+  .blocks { columns: 1; }
+  .block { margin-bottom: 20px; }
+  .total { padding: 18px 16px; }
+  .amount { font-size: 2.125rem; }
+  .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick > :first-child { grid-column: 1 / -1; }
 }
 </style>

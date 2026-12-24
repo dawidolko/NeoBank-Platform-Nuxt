@@ -1,3 +1,4 @@
+// Lists signed-in devices.
 import { prisma } from '../../utils/prisma'
 import { requireUser, SESSION_COOKIE, hashSessionToken } from '../../utils/auth'
 
@@ -7,7 +8,8 @@ export default defineEventHandler(async (event) => {
   const currentHash = token ? hashSessionToken(token) : null
 
   const sessions = await prisma.session.findMany({
-    where: { userId: user.id, expiresAt: { gt: new Date() } },
+    // A shared demo account is many strangers at once: each sees only their own visit.
+    where: { userId: user.id, expiresAt: { gt: new Date() }, ...(user.demo ? { tokenHash: currentHash ?? '' } : {}) },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,

@@ -1,203 +1,88 @@
+<!-- Saved recipients: search, send, add and remove. -->
 <script setup lang="ts">
-useHead({ title: 'Recipients — NeoBank' })
+import { inspectPolishAccount, toIban } from '~~/shared/polishAccount'
 
-const { iban: formatIban } = useFormat()
+interface Recipient { id: string; name: string; iban: string; bankName: string | null }
+
+const { t, ts } = useI18n()
+const { iban: group, maskIban } = useFormat()
 const toast = useToast()
-const { errors, submitting, submit } = useFormErrors()
+useAppTitle(() => t('nav.recipients'))
 
-const { data, pending, refresh } = await useFetch('/api/beneficiaries', {
-  headers: useApiHeaders(),
+const { data, error, refresh } = await useFetch<{ beneficiaries: Recipient[] }>('/api/beneficiaries' as string, { headers: useApiHeaders() })
+const all = computed(() => data.value?.beneficiaries ?? [])
+const search = ref('')
+const shown = computed(() => {
+  const needle = search.value.trim().toLocaleLowerCase()
+
+  return all.value.filter((recipient) => `${ts(recipient.name)} ${recipient.iban} ${recipient.bankName ?? ''}`.toLocaleLowerCase().includes(needle.replace(/\s/g, '')) || ts(recipient.name).toLocaleLowerCase().includes(needle))
 })
 
-const beneficiaries = computed(() => data.value?.beneficiaries ?? [])
-
+const adding = ref(false)
 const form = reactive({ name: '', iban: '', bankName: '' })
-
-const pendingRemoval = ref<{ id: string; name: string } | null>(null)
-const removing = ref(false)
-
-const canSubmit = computed(
-  () => form.name.trim().length >= 2 && form.iban.replace(/\s/g, '').length > 8,
-)
-
-async function addBeneficiary() {
-  const created = await submit(
-    () =>
-      $fetch<{ beneficiary: { id: string } }>('/api/beneficiaries', {
-        method: 'POST',
-        body: { ...form, bankName: form.bankName || undefined },
-      }),
-    'Could not save the recipient.',
-  )
-
-  if (!created) return
-
-  toast.success('Recipient saved', form.name.trim())
-  form.name = ''
-  form.iban = ''
-  form.bankName = ''
+const { errors, submitting, formError, submit, clear } = useFormErrors()
+const bank = computed(() => inspectPolishAccount(form.iban).bank)
+function start() {
+  clear()
+  Object.assign(form, { name: '', iban: '', bankName: '' })
+  adding.value = true
+}
+async function add() {
+  const ok = await submit(() => $fetch<unknown>('/api/beneficiaries' as string, { method: 'POST', body: { name: form.name, iban: toIban(form.iban), bankName: form.bankName || bank.value || undefined } }))
+  if (!ok) return
+  toast.success(t('recipients.saved'), form.name.trim())
+  adding.value = false
   await refresh()
 }
 
-async function confirmRemoval() {
-  if (!pendingRemoval.value) return
-
-  removing.value = true
-
-  try {
-    await $fetch(`/api/beneficiaries/${pendingRemoval.value.id}`, { method: 'DELETE' })
-    toast.success('Recipient removed', pendingRemoval.value.name)
-    pendingRemoval.value = null
-    await refresh()
-  } catch (error) {
-    toast.error('Could not remove recipient', extractApiError(error).message)
-  } finally {
-    removing.value = false
-  }
+const removing = ref<Recipient | null>(null)
+async function remove() {
+  await $fetch<unknown>(`/api/beneficiaries/${removing.value!.id}` as string, { method: 'DELETE' }).then(
+    () => toast.success(t('recipients.removed')),
+    (failure) => toast.error(t('error.generic'), extractApiError(failure).message),
+  )
+  removing.value = null
+  await refresh()
 }
 </script>
 
 <template>
-  <div class="stack recipients-page">
-    <header>
-      <h1>Recipients</h1>
-      <p class="muted small">Save the people and businesses you pay regularly.</p>
-    </header>
+  <div class="page">
+    <header class="page-head"><h1>{{ t('nav.recipients') }}</h1><UiButton icon="plus" @click="start">{{ t('recipients.add') }}</UiButton></header>
+    <FormAlert v-if="error" :text="t('error.generic')" />
+    <section class="panel">
+      <UiInput v-if="all.length > 3" v-model="search" type="search" icon="search" size="lg" clearable class="search" :placeholder="t('send.search')" :aria-label="t('send.search')" />
+      <ul v-if="shown.length" class="list">
+        <li v-for="recipient in shown" :key="recipient.id">
+          <MerchantMark :name="recipient.name" person :size="44" />
+          <span class="text"><span class="strong clip">{{ ts(recipient.name) }}</span><span class="small muted number"><span class="long">{{ group(recipient.iban) }}</span><span class="short">{{ maskIban(recipient.iban) }}</span></span><span v-if="recipient.bankName" class="small muted clip">{{ recipient.bankName }}</span></span>
+          <UiButton :to="`/transfer?to=${recipient.iban}`" size="md" variant="secondary">{{ t('nav.sendShort') }}<span class="sr-only">: {{ ts(recipient.name) }}</span></UiButton>
+          <UiIconButton icon="trash" size="md" :label="t('recipients.remove', { name: ts(recipient.name) })" @click="removing = recipient" />
+        </li>
+      </ul>
+      <EmptyState v-else-if="all.length" icon="search" :title="t('search.none')" compact />
+      <EmptyState v-else icon="users" :title="t('recipients.empty')" :text="t('recipients.emptyText')"><UiButton variant="secondary" @click="start">{{ t('recipients.add') }}</UiButton></EmptyState>
+    </section>
 
-    <div v-if="errors.form" class="alert alert-error" role="alert">{{ errors.form }}</div>
-
-    <div class="recipients-grid">
-      <form class="card stack" novalidate @submit.prevent="addBeneficiary">
-        <h2 class="card-title">Add a recipient</h2>
-
-        <FormField v-slot="field" label="Name" :error="errors.name">
-          <input
-            :id="field.id"
-            v-model="form.name"
-            class="input"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            maxlength="120"
-            placeholder="Jan Nowak"
-          >
-        </FormField>
-
-        <FormField v-slot="field" label="IBAN" :error="errors.iban">
-          <input
-            :id="field.id"
-            v-model="form.iban"
-            class="input mono"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            autocomplete="off"
-            placeholder="PL00 0000 0000 0000 0000 0000 0000"
-          >
-        </FormField>
-
-        <FormField v-slot="field" label="Bank" :error="errors.bankName" optional>
-          <input
-            :id="field.id"
-            v-model="form.bankName"
-            class="input"
-            :aria-describedby="field.describedBy"
-            maxlength="120"
-            placeholder="Santander"
-          >
-        </FormField>
-
-        <button class="btn" type="submit" :disabled="submitting || !canSubmit">
-          <span v-if="submitting" class="spinner" aria-hidden="true" />
-          {{ submitting ? 'Saving…' : 'Save recipient' }}
-        </button>
+    <UiDialog :open="adding" :title="t('recipients.add')" @close="adding = false">
+      <form id="recipient" class="form" @submit.prevent="add">
+        <FormAlert v-if="formError" :text="formError" />
+        <UiField :label="t('send.name')" :error="errors.name"><UiInput v-model="form.name" data-autofocus maxlength="120" autocomplete="off" /></UiField>
+        <UiField :label="t('send.number')" :error="errors.iban" :hint="bank ? t('send.bank', { bank }) : t('send.numberHint')"><UiInput v-model="form.iban" numeric autocomplete="off" spellcheck="false" /></UiField>
+        <UiField v-if="!bank" :label="t('recipients.bank')" optional :error="errors.bankName"><UiInput v-model="form.bankName" maxlength="120" /></UiField>
       </form>
-
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Saved recipients</h2>
-          <span class="tiny muted">{{ beneficiaries.length }} total</span>
-        </div>
-
-        <SkeletonBlock v-if="pending" :rows="4" height="40px" />
-
-        <ul v-else-if="beneficiaries.length" class="list">
-          <li v-for="beneficiary in beneficiaries" :key="beneficiary.id" class="recipient-row">
-            <div class="recipient-info">
-              <p class="recipient-name truncate">{{ beneficiary.name }}</p>
-              <p class="tiny muted mono truncate">{{ formatIban(beneficiary.iban) }}</p>
-              <p v-if="beneficiary.bankName" class="tiny muted">{{ beneficiary.bankName }}</p>
-            </div>
-
-            <div class="row recipient-actions">
-              <NuxtLink
-                :to="`/transfer?to=${beneficiary.iban}`"
-                class="btn btn-secondary btn-sm"
-                :aria-label="`Send money to ${beneficiary.name}`"
-              >
-                Send
-              </NuxtLink>
-              <button
-                class="btn btn-ghost btn-sm"
-                type="button"
-                :aria-label="`Remove ${beneficiary.name}`"
-                @click="pendingRemoval = { id: beneficiary.id, name: beneficiary.name }"
-              >
-                Remove
-              </button>
-            </div>
-          </li>
-        </ul>
-
-        <EmptyState
-          v-else
-          icon="users"
-          title="No recipients saved"
-          description="Add one using the form to speed up future transfers."
-        />
-      </section>
-    </div>
-
-    <ConfirmDialog
-      :open="pendingRemoval !== null"
-      title="Remove recipient?"
-      :description="`${pendingRemoval?.name} will be deleted from your saved recipients. Past transfers are not affected.`"
-      confirm-label="Remove"
-      tone="danger"
-      :pending="removing"
-      @confirm="confirmRemoval"
-      @cancel="pendingRemoval = null"
-    />
+      <template #footer><UiButton variant="secondary" size="xl" @click="adding = false">{{ t('ui.cancel') }}</UiButton><UiButton type="submit" form="recipient" size="xl" :loading="submitting">{{ t('ui.save') }}</UiButton></template>
+    </UiDialog>
+    <ConfirmDialog :open="Boolean(removing)" :title="t('recipients.removeAsk')" :description="removing ? ts(removing.name) : ''" :confirm-label="t('ui.remove')" danger @confirm="remove" @cancel="removing = null" />
   </div>
 </template>
 
 <style scoped>
-.recipients-page { max-width: 940px; }
-
-.recipients-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.list { list-style: none; margin: 0; padding: 0; }
-
-.recipient-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.recipient-row:last-child { border-bottom: none; }
-.recipient-info { min-width: 0; }
-.recipient-name { font-weight: 600; font-size: 0.9rem; }
-.recipient-actions { flex-shrink: 0; }
-
-@media (max-width: 820px) {
-  .recipients-grid { grid-template-columns: 1fr; }
-}
+.search { max-width: 460px; margin-bottom: 8px; }
+.list li { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 0; }
+.list li + li { border-top: 1px solid var(--line); }
+.text { display: grid; flex: 1; min-width: 0; }
+.short { display: none; }
+@media (max-width: 560px) { .long { display: none; } .short { display: inline; } }
+.number { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 </style>

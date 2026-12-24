@@ -1,170 +1,30 @@
+<!-- Opening one's own demo account. -->
 <script setup lang="ts">
-definePageMeta({ layout: 'auth' })
-
-usePublicSeo({
-  path: '/register',
-  title: 'Open a multi-currency account — NeoBank',
-  description:
-    'Open a NeoBank account with PLN, EUR, USD and GBP balances, instant transfers between customers and a complete, searchable history.',
-})
-
+definePageMeta({ layout: 'site' })
+const { t, link } = useI18n()
 const { register } = useAuth()
+const { errors, submitting, formError, submit } = useFormErrors()
+usePublicSeo('register', { title: `${t('site.register')} | NeoBank`, description: t('auth.registerText'), h1: t('site.register') })
 
-const form = reactive({
-  firstName: '',
-  lastName: '',
-  email: '',
-  phone: '',
-  password: '',
-})
-const { errors, submitting, submit } = useFormErrors()
-
-/** Mirrors the server rules in server/utils/validation.ts. */
-const passwordChecks = computed(() => [
-  { label: 'At least 10 characters', met: form.password.length >= 10 },
-  { label: 'One lowercase letter', met: /[a-z]/.test(form.password) },
-  { label: 'One uppercase letter', met: /[A-Z]/.test(form.password) },
-  { label: 'One digit', met: /\d/.test(form.password) },
-])
-
-const canSubmit = computed(
-  () =>
-    form.firstName.trim().length >= 2 &&
-    form.lastName.trim().length >= 2 &&
-    form.email.includes('@') &&
-    passwordChecks.value.every((check) => check.met),
-)
-
-async function onSubmit() {
-  const user = await submit(
-    () =>
-      register({
-        firstName: form.firstName,
-        lastName: form.lastName,
-        email: form.email,
-        password: form.password,
-        phone: form.phone || undefined,
-      }),
-    'Unable to create the account. Please try again.',
-  )
-
-  if (!user) return
-
-  await navigateTo('/dashboard')
+const form = reactive({ firstName: '', lastName: '', email: '', phone: '', password: '' })
+async function send() {
+  if (await submit(() => register({ ...form, phone: form.phone || undefined }))) await navigateTo('/dashboard')
 }
 </script>
 
 <template>
-  <div class="stack form-wrap">
-    <div>
-      <h1>Open your account</h1>
-      <p class="muted small">A personal PLN account is created for you straight away.</p>
-    </div>
-
-    <div v-if="errors.form" class="alert alert-error" role="alert">{{ errors.form }}</div>
-
-    <form class="stack" novalidate @submit.prevent="onSubmit">
-      <div class="grid grid-2 name-grid">
-        <div class="field">
-          <label class="field-label" for="firstName">First name</label>
-          <input
-            id="firstName"
-            v-model="form.firstName"
-            class="input"
-            :class="{ 'has-error': errors.firstName }"
-            autocomplete="given-name"
-            required
-          >
-          <span v-if="errors.firstName" class="field-error">{{ errors.firstName }}</span>
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="lastName">Last name</label>
-          <input
-            id="lastName"
-            v-model="form.lastName"
-            class="input"
-            :class="{ 'has-error': errors.lastName }"
-            autocomplete="family-name"
-            required
-          >
-          <span v-if="errors.lastName" class="field-error">{{ errors.lastName }}</span>
-        </div>
+  <AuthCard :title="t('site.register')" :text="t('auth.registerText')">
+    <form class="form" @submit.prevent="send">
+      <FormAlert v-if="formError" :text="formError" />
+      <div class="form-2">
+        <UiField :label="t('auth.firstName')" :error="errors.firstName"><UiInput v-model="form.firstName" autocomplete="given-name" /></UiField>
+        <UiField :label="t('auth.lastName')" :error="errors.lastName"><UiInput v-model="form.lastName" autocomplete="family-name" /></UiField>
       </div>
-
-      <div class="field">
-        <label class="field-label" for="email">Email address</label>
-        <input
-          id="email"
-          v-model="form.email"
-          class="input"
-          :class="{ 'has-error': errors.email }"
-          type="email"
-          autocomplete="email"
-          required
-        >
-        <span v-if="errors.email" class="field-error">{{ errors.email }}</span>
-      </div>
-
-      <div class="field">
-        <label class="field-label" for="phone">Phone number <span class="muted">(optional)</span></label>
-        <input
-          id="phone"
-          v-model="form.phone"
-          class="input"
-          :class="{ 'has-error': errors.phone }"
-          type="tel"
-          autocomplete="tel"
-          placeholder="+48 600 100 200"
-        >
-        <span v-if="errors.phone" class="field-error">{{ errors.phone }}</span>
-      </div>
-
-      <div class="field">
-        <label class="field-label" for="password">Password</label>
-        <input
-          id="password"
-          v-model="form.password"
-          class="input"
-          :class="{ 'has-error': errors.password }"
-          type="password"
-          autocomplete="new-password"
-          required
-        >
-        <ul v-if="form.password" class="checks">
-          <li v-for="check in passwordChecks" :key="check.label" :class="{ met: check.met }">
-            {{ check.met ? '✓' : '○' }} {{ check.label }}
-          </li>
-        </ul>
-        <span v-if="errors.password" class="field-error">{{ errors.password }}</span>
-      </div>
-
-      <button class="btn btn-block" type="submit" :disabled="submitting || !canSubmit">
-        <span v-if="submitting" class="spinner" aria-hidden="true" />
-        {{ submitting ? 'Creating account…' : 'Open account' }}
-      </button>
+      <UiField :label="t('auth.email')" :error="errors.email" :hint="t('auth.emailHint')"><UiInput v-model="form.email" type="email" autocomplete="email" autocapitalize="none" /></UiField>
+      <UiField :label="t('auth.phone')" optional :error="errors.phone"><UiInput v-model="form.phone" type="tel" autocomplete="tel" /></UiField>
+      <UiField :label="t('auth.password')" :error="errors.password" :hint="t('auth.passwordHint')"><UiInput v-model="form.password" type="password" autocomplete="new-password" /></UiField>
+      <UiButton type="submit" size="xl" block :loading="submitting">{{ t('auth.registerDo') }}</UiButton>
+      <p class="small">{{ t('auth.haveAccount') }} <NuxtLink :to="link('login')">{{ t('auth.loginDo') }}</NuxtLink></p>
     </form>
-
-    <p class="small muted">
-      Already have an account? <NuxtLink to="/login">Sign in</NuxtLink>
-    </p>
-  </div>
+  </AuthCard>
 </template>
-
-<style scoped>
-.form-wrap { max-width: 430px; width: 100%; }
-.name-grid { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-
-.checks {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.checks .met { color: var(--success); }
-</style>

@@ -1,3 +1,4 @@
+// Creates a demo customer account.
 import { prisma } from '../../utils/prisma'
 import { createSession, hashPassword } from '../../utils/auth'
 import { parseOrThrow, registerSchema } from '../../utils/validation'
@@ -65,6 +66,7 @@ export default defineEventHandler(async (event) => {
       firstName: user.firstName,
       lastName: user.lastName,
       role: user.role,
+      demo: user.demo,
     },
   }
 })
