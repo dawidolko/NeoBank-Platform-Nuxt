@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NeoBank">
-  <rect width="64" height="64" rx="15" fill="#08201a"/>
-  <path d="M18 44V18l28 26V18" fill="none" stroke="#edb54b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 51h32M16 56h32" stroke="#6fe0ae" stroke-width="2.5" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#00584c"/><path d="M8 24V8h4.600L20 18.700V8h4v16h-4.600L12 13.300V24Z" fill="#fff"/></svg>
