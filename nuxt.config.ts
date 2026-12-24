@@ -23,6 +23,10 @@ export default defineNuxtConfig({
       })
       pages.push(...polish)
     },
+    // A reader of a public page should not download the bank in the background.
+    'build:manifest'(manifest) {
+      for (const file of Object.values(manifest)) file.prefetch = false
+    },
   },
 
   nitro: {
