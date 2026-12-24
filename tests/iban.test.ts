@@ -78,13 +78,13 @@ describe('the browser checker', () => {
     const report = inspectIban('PL00 1090 1014 0000 0712 1981 2874')
 
     expect(report.valid).toBe(false)
-    expect(report.problem).toMatch(/checksum/)
+    expect(report.problem).toBe('checksum')
     expect(report.expectedCheckDigits).toBe('61')
   })
 
   it('knows the length of each country', () => {
-    expect(inspectIban('DE89370400440532013000')).toMatchObject({ valid: true, country: 'Germany' })
+    expect(inspectIban('DE89370400440532013000')).toMatchObject({ valid: true, country: 'DE' })
     expect(inspectIban('NO9386011117947')).toMatchObject({ valid: true, expectedLength: 15 })
-    expect(inspectIban('DE8937040044053201300').problem).toMatch(/22 characters/)
+    expect(inspectIban('DE8937040044053201300')).toMatchObject({ problem: 'length', expectedLength: 22 })
   })
 })

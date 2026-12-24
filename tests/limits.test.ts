@@ -10,7 +10,7 @@ import {
   accountRenameSchema,
   passwordChangeSchema,
   profileUpdateSchema,
-  statementExportSchema,
+  historyFilterSchema,
   adminTransferQuerySchema,
 } from '../server/utils/validation'
 
@@ -79,17 +79,17 @@ describe('passwordChangeSchema', () => {
   })
 })
 
-describe('statementExportSchema', () => {
+describe('historyFilterSchema', () => {
   it('accepts an empty query — exporting everything is valid', () => {
-    expect(statementExportSchema.parse({})).toEqual({})
+    expect(historyFilterSchema.parse({})).toEqual({})
   })
 
   it('rejects a malformed date', () => {
-    expect(statementExportSchema.safeParse({ from: '11-08-2026' }).success).toBe(false)
+    expect(historyFilterSchema.safeParse({ from: '11-08-2026' }).success).toBe(false)
   })
 
   it('rejects a non-uuid account filter', () => {
-    expect(statementExportSchema.safeParse({ accountId: 'all' }).success).toBe(false)
+    expect(historyFilterSchema.safeParse({ accountId: 'all' }).success).toBe(false)
   })
 })
 

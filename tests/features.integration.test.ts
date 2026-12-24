@@ -5,10 +5,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '@prisma/client'
 import { executeDeposit, executeExchange, TransferError } from '../server/services/transfers'
-import { createGoal, setRule } from '../server/services/goals'
+import { createGoal, deleteGoal, setRule } from '../server/services/goals'
 import { createVirtualCard, payWithCard, updateCard } from '../server/services/cards'
 import { createRequests, listRequests, payRequest } from '../server/services/paymentRequests'
 import { setBudget } from '../server/services/budgets'
+import { changeCategory, historyWhere } from '../server/services/history'
+import { readStatement } from '../server/services/statement'
+import { showParties } from '../server/utils/party'
+import { bankDay } from '../server/utils/bankDay'
 import { viewTransfer } from '../server/services/ledgerView'
 import { generateIban } from '../server/utils/iban'
 
@@ -206,5 +210,48 @@ suite('money features', () => {
     for (const account of accounts) {
       expect(account.balanceCents).toBe(account.entries.reduce((sum, e) => sum + e.amountCents, 0n))
     }
+  })
+
+  it('filters history to the caller and moves a payment to another category', async () => {
+    const card = await createVirtualCard(user.id, pln)
+    await payWithCard(user.id, card.id, { merchant: 'Biedronka', amountCents: 1_234n, online: true })
+
+    const where = await historyWhere(user.id, { category: 'GROCERIES', search: 'biedronka' })
+    const [entry] = await prisma.entry.findMany({ where, include: { transfer: true } })
+    expect(entry?.transfer.category).toBe('GROCERIES')
+    expect(await prisma.entry.count({ where: await historyWhere(friend.id, { search: 'biedronka' }) })).toBe(0)
+
+    await expect(changeCategory(friend.id, entry!.id, 'SHOPPING')).rejects.toBeInstanceOf(TransferError)
+    await changeCategory(user.id, entry!.id, 'SHOPPING')
+    expect((await prisma.transfer.findUniqueOrThrow({ where: { id: entry!.transferId } })).category).toBe('SHOPPING')
+  })
+
+  it('writes a statement whose closing balance is the balance of the account', async () => {
+    const today = bankDay()
+    const statement = await readStatement({ id: user.id, firstName: 'Anna', lastName: 'Test' }, { accountId: pln, from: today, to: today })
+
+    expect(statement.closingCents).toBe(await balance(pln))
+    expect(statement.openingCents + statement.inCents + statement.outCents).toBe(statement.closingCents)
+    await expect(readStatement({ id: friend.id, firstName: 'B', lastName: 'T' }, { accountId: pln, from: today, to: today })).rejects.toBeInstanceOf(TransferError)
+  })
+
+  it('shows own accounts by name and hides the names of other people\'s accounts', async () => {
+    const side = (userId: string, name: string) => ({ userId, system: false, name, iban: 'X', user: { firstName: 'A', lastName: 'B' } })
+    const { transfer } = showParties(user.id, { transfer: { sourceAccount: side(user.id, 'Mine'), destinationAccount: side(friend.id, 'Secret') } })
+
+    expect(transfer.sourceAccount).toMatchObject({ own: true, name: 'Mine' })
+    expect(transfer.destinationAccount).toMatchObject({ own: false })
+    expect(JSON.stringify(transfer)).not.toMatch(/Secret|userId/)
+  })
+
+  it('closes the empty account of a removed goal and keeps one with money', async () => {
+    const empty = await createGoal(user.id, { name: 'Empty', targetCents: 1_000n, currency: 'PLN' })
+    await deleteGoal(user.id, empty.id)
+    expect((await prisma.account.findUniqueOrThrow({ where: { id: empty.accountId } })).status).toBe('CLOSED')
+
+    const full = await createGoal(user.id, { name: 'Full', targetCents: 1_000n, currency: 'PLN' })
+    await executeDeposit({ userId: user.id, accountId: full.accountId, amountCents: 500n, title: 'Fund' })
+    await deleteGoal(user.id, full.id)
+    expect((await prisma.account.findUniqueOrThrow({ where: { id: full.accountId } })).status).toBe('ACTIVE')
   })
 })
