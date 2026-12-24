@@ -38,12 +38,13 @@ export function ibanNumericForm(iban: string): string {
 export interface IbanReport {
   iban: string
   grouped: string
+  /** Two letters of a country in the registry. */
   country: string | null
   expectedLength: number | null
   numeric: string | null
   remainder: number | null
   valid: boolean
-  problem: string | null
+  problem: 'shape' | 'country' | 'length' | 'checksum' | null
   /** What the check digits would have to be for the rest of the number to pass. */
   expectedCheckDigits: string | null
 }
@@ -56,16 +57,16 @@ export function inspectIban(input: string): IbanReport {
   const remainder = numeric === null ? null : mod97(numeric)
   const complete = shaped && entry !== undefined && iban.length === entry.length
 
-  let problem: string | null = null
-  if (!shaped) problem = 'An IBAN starts with two letters and two digits, followed by letters and digits only.'
-  else if (!entry) problem = `${iban.slice(0, 2)} is not a country code in the registry.`
-  else if (iban.length !== entry.length) problem = `${entry.name} IBANs have ${entry.length} characters; this has ${iban.length}.`
-  else if (remainder !== 1) problem = `The checksum fails: the remainder is ${remainder}, it must be 1.`
+  let problem: IbanReport['problem'] = null
+  if (!shaped) problem = 'shape'
+  else if (!entry) problem = 'country'
+  else if (iban.length !== entry.length) problem = 'length'
+  else if (remainder !== 1) problem = 'checksum'
 
   return {
     iban,
     grouped: iban.replace(/(.{4})/g, '$1 ').trim(),
-    country: entry?.name ?? null,
+    country: entry ? iban.slice(0, 2) : null,
     expectedLength: entry?.length ?? null,
     numeric,
     remainder,
