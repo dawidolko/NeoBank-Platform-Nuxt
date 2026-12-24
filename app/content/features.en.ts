@@ -38,7 +38,7 @@ export default {
   faq: [
     { q: 'Which currencies are there?', a: 'Polish złoty, euro, US dollar and pound sterling. Amounts in different currencies are never added together.' },
     { q: 'Can I use it on a phone?', a: 'Yes. The phone layout has a bottom bar with sending in the middle, and the site can be installed as an app where the browser supports it.' },
-    { q: 'What does the administrator see?', a: 'All customers, all transfers and the log of what happened. The administrator can suspend a customer, which signs them out at once.' },
+    { q: 'What does the administrator see?', a: 'The demo people, their transfers and the log of what happened. Anyone can enter this account, so it may look but not change anything, and it does not show visitors who opened their own account. In your own copy of the app an administrator sees every customer and can suspend one, which signs them out at once.' },
   ],
   related: ['ledger', 'security', 'iban', 'budget'],
   action: { title: 'Try any of it now', text: 'You enter as Anna, a customer with a few months of history.', button: 'Open the demo' },

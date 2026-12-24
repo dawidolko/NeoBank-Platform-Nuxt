@@ -31,7 +31,7 @@ const ordinary = computed(() => isBankingDay(form.day))
         <p class="muted">{{ t('elixir.arrives') }}</p>
         <p class="when">{{ day(arrival.day) }}</p>
         <p class="hour num">{{ clock(arrival.from) }}{{ locale === 'pl' ? ' do ' : ' to ' }}{{ clock(arrival.to) }}</p>
-        <p class="muted small">{{ t('elixir.session', { n: arrival.session }) }}<template v-if="!ordinary"> {{ t('elixir.free') }}</template></p>
+        <p class="muted small">{{ t('elixir.session', { n: arrival.session }) }}{{ ordinary ? '' : ` ${t('elixir.free')}` }}</p>
         <p class="muted small">{{ t('elixir.about') }}</p>
       </div>
     </div>

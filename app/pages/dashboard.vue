@@ -107,7 +107,7 @@ async function save() {
       <div class="figures">
         <p class="muted">{{ t('overview.totalIn', { currency }) }}</p>
         <p class="amount num">{{ money(summary?.balancesByCurrency[currency] ?? 0, currency) }}</p>
-        <p class="small muted">{{ t('overview.change', { amount: signedMoney(change, currency) }) }}</p>
+        <p class="small muted num">{{ t('overview.change', { amount: signedMoney(change, currency) }) }}</p>
         <ul v-if="others.length" class="others"><li v-for="[code, cents] in others" :key="code" class="num">{{ money(cents, code) }}</li></ul>
         <dl v-if="flow" class="flow">
           <div><dt>{{ t('overview.in') }}</dt><dd class="num">{{ money(flow.inflowCents, currency) }}</dd></div>

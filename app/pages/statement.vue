@@ -51,8 +51,10 @@ function whole(offset: number) {
       </article>
       <section class="panel form side no-print">
         <UiField :label="t('entry.account')"><UiSelect v-model="filter.accountId" :options="options" /></UiField>
-        <UiField :label="t('statement.from')"><UiDateField v-model="filter.from" :max="filter.to" /></UiField>
-        <UiField :label="t('statement.to')"><UiDateField v-model="filter.to" :min="filter.from" :max="today" /></UiField>
+        <div class="dates">
+          <UiField :label="t('statement.from')"><UiDateField v-model="filter.from" :max="filter.to" /></UiField>
+          <UiField :label="t('statement.to')"><UiDateField v-model="filter.to" :min="filter.from" :max="today" /></UiField>
+        </div>
         <div class="actions"><UiButton variant="secondary" size="md" @click="whole(0)">{{ t('statement.thisMonth') }}</UiButton><UiButton variant="secondary" size="md" @click="whole(-1)">{{ t('statement.lastMonth') }}</UiButton></div>
       </section>
     </div>
@@ -61,6 +63,7 @@ function whole(offset: number) {
 
 <style scoped>
 .cols { grid-template-columns: minmax(0, 1fr) 320px; }
+.dates { display: grid; gap: var(--s-4); }
 .paper { padding: 28px; }
 .paper-head { display: flex; justify-content: space-between; gap: 16px; }
 .number { font-variant-numeric: tabular-nums; }
@@ -69,7 +72,7 @@ function whole(offset: number) {
 .sums dd { font-weight: 600; }
 .ref { display: block; color: var(--ink-2); font-size: var(--t-12); font-weight: 400; }
 .waiting { opacity: 0.6; }
-@media (max-width: 1080px) { .cols { grid-template-columns: minmax(0, 1fr); } .side { order: -1; } }
+@media (max-width: 1080px) { .cols { grid-template-columns: minmax(0, 1fr); } .side { order: -1; } .dates { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 @media (max-width: 760px) { .sums { grid-template-columns: repeat(2, minmax(0, 1fr)); } .paper { padding: 16px; } .last { display: none; } .table th:nth-child(3), .table td:nth-child(3) { padding-right: 0; } }
 @media (max-width: 420px) { .paper-head .logo { display: none; } }
 @media print { .last { display: table-cell; } .cols { display: block; } }

@@ -25,7 +25,7 @@ const days = computed(() => {
 <template>
   <div class="days">
     <section v-for="day in days" :key="day.key">
-      <h3 class="day"><span>{{ day.label }}</span><span class="num">{{ day.total }}</span></h3>
+      <h2 class="day"><span>{{ day.label }}</span><span class="num">{{ day.total }}</span></h2>
       <ul><li v-for="entry in day.entries" :key="entry.id"><EntryRow :entry="entry" :account="account" /></li></ul>
     </section>
   </div>

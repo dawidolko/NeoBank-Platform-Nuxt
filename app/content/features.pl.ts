@@ -38,7 +38,7 @@ export default {
   faq: [
     { q: 'Jakie są waluty?', a: 'Złoty, euro, dolar amerykański i funt szterling. Kwot w różnych walutach nigdy nie dodajemy do siebie.' },
     { q: 'Czy działa na telefonie?', a: 'Tak. Na telefonie jest dolny pasek z przelewem w środku, a stronę można zainstalować jak aplikację, jeśli pozwala na to przeglądarka.' },
-    { q: 'Co widzi administrator?', a: 'Wszystkich klientów, wszystkie przelewy i dziennik zdarzeń. Może zawiesić klienta, co od razu go wylogowuje.' },
+    { q: 'Co widzi administrator?', a: 'Postacie z demo, ich przelewy i dziennik zdarzeń. Na to konto może wejść każdy, więc pozwala tylko oglądać i nie pokazuje osób, które założyły własne konto. We własnej kopii aplikacji administrator widzi wszystkich klientów i może kogoś zawiesić, co od razu tę osobę wylogowuje.' },
   ],
   related: ['ledger', 'security', 'iban', 'budget'],
   action: { title: 'Wypróbuj od razu', text: 'Wchodzisz jako Anna, klientka z historią z kilku miesięcy.', button: 'Otwórz demo' },

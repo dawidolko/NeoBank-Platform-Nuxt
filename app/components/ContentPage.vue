@@ -63,7 +63,7 @@ const headings = content.blocks.flatMap((block) => ('h2' in block ? [{ id: slug(
 .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 24px 80px; }
 .intro { max-width: 780px; }
 .crumbs { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink-2); font-size: var(--t-14); }
-.crumbs a { color: inherit; }
+.crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 h1 { margin-top: 12px; font-size: clamp(2rem, 1.3rem + 2.6vw, 3rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; }
 .lead { margin-top: 16px; color: var(--ink-2); font-size: 1.1875rem; line-height: 1.5; }
 .tool { margin-top: 32px; }
@@ -98,5 +98,5 @@ figcaption { margin-top: 8px; color: var(--ink-2); font-size: var(--t-14); }
 .next a:hover { background: var(--ground); }
 .next .muted { font-size: var(--t-14); }
 @media (max-width: 1000px) { .body { grid-template-columns: minmax(0, 720px); } .toc { display: none; } }
-@media (max-width: 480px) { .wrap { padding: 8px 16px 56px; } .lead { font-size: var(--t-17); } .prose { font-size: 1rem; } .prose h2 { font-size: 1.375rem; } }
+@media (max-width: 480px) { .wrap { padding: 8px 16px 56px; } .lead { font-size: var(--t-17); } .prose { font-size: 1rem; } .prose h2 { font-size: 1.375rem; } .table { font-size: var(--t-14); } .table :is(th, td) { padding-right: 8px; white-space: normal; } .table :is(th, td):last-child { padding-right: 0; } .table .right { white-space: nowrap; } .table thead .right { white-space: normal; } }
 </style>

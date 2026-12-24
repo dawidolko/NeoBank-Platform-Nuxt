@@ -25,7 +25,7 @@ const label = computed(() => [props.kind, props.brand, t('card.ending', { last4:
 </script>
 
 <template>
-  <div class="bank-card" :class="[look.name, { mini, frozen, bordered: look.name === 'paper' }]" :style="{ '--ground-c': look.ground, '--ink-c': look.ink }" :role="mini ? undefined : 'img'" :aria-label="mini ? undefined : label" :aria-hidden="mini || undefined">
+  <div class="bank-card" :class="[look.name, { mini, frozen, bordered: look.name === 'paper', edged: look.name === 'ink' }]" :style="{ '--ground-c': look.ground, '--ink-c': look.ink }" :role="mini ? undefined : 'img'" :aria-label="mini ? undefined : label" :aria-hidden="mini || undefined">
     <svg class="art" viewBox="0 0 320 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <template v-if="design === 'ink'">
         <g fill="none" stroke="#5c6675" stroke-width="1.5"><circle v-for="n in 8" :key="n" cx="320" cy="96" :r="n * 17" /></g><circle cx="320" cy="96" r="10" fill="#8fd4be" />
@@ -41,7 +41,7 @@ const label = computed(() => [props.kind, props.brand, t('card.ending', { last4:
         <rect x="132" y="66" width="188" height="11" fill="#00584c" /><rect x="164" y="87" width="156" height="11" fill="#8fcdb8" /><rect x="196" y="108" width="124" height="11" fill="#14181f" /><rect x="228" y="129" width="92" height="11" fill="#c5ccd3" />
       </template>
       <template v-else-if="design === 'coral'">
-        <path d="M320 0v202H214c0-37 24-62 53-101s53-64 53-101Z" fill="#d95f46" /><circle cx="226" cy="58" r="30" fill="#ffd9cf" />
+        <path d="M320 0v202H214c0-37 24-62 53-101s53-64 53-101Z" fill="#d95f46" /><circle cx="196" cy="86" r="30" fill="#ffd9cf" />
       </template>
       <template v-else>
         <path d="M122 202c34-62 84-34 116-86s34-76 82-90v176Z" fill="#0b7564" /><path d="M206 202c22-44 50-28 72-62s18-44 42-52v114Z" fill="#7fd0b8" />
@@ -63,6 +63,8 @@ const label = computed(() => [props.kind, props.brand, t('card.ending', { last4:
 .bank-card { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 320 / 202; overflow: hidden; border-radius: 16px; background: var(--ground-c); color: var(--ink-c); font-size: 14px; user-select: none; }
 .bordered { box-shadow: inset 0 0 0 1px #d5dadf; }
 .bordered .art { z-index: 0; }
+/* The dark card needs an edge of its own on the dark theme. */
+.edged::after { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%); content: ''; }
 .art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bank-card > span, .chip { position: absolute; }
 .name { top: 8.5%; left: 6.5%; font-size: clamp(14px, 6cqi, 20px); font-weight: 700; letter-spacing: -0.02em; }

@@ -63,7 +63,7 @@ onBeforeUnmount(() => watcher?.disconnect())
     </section>
 
     <section class="book" :aria-label="t('ledger.title')">
-      <h3>{{ t('ledger.title') }}</h3>
+      <h2>{{ t('ledger.title') }}</h2>
       <div class="lines" role="status">
         <template v-if="stage === 'booked' || stage === 'arrived'">
           <p v-for="entry in last" :key="`${entry.n}-${entry.account}`" class="line" :class="entry.account"><span><span class="strong">{{ entry.account === 'anna' ? 'Anna' : 'Piotr' }}</span><span class="small muted">{{ t('ledger.after', { amount: money(entry.after) }) }}</span></span><span class="num strong" :class="{ in: entry.cents > 0 }">{{ signedMoney(entry.cents) }}</span></p>
@@ -72,7 +72,7 @@ onBeforeUnmount(() => watcher?.disconnect())
       </div>
       <p class="sum"><span>{{ t('ledger.sum') }}</span><span class="num">{{ money(sumOfEntries(books)) }}</span></p>
       <p class="small muted">{{ t('show.sum') }}</p>
-      <NuxtLink :to="link('ledger')" class="small">{{ t('site.ledger') }}</NuxtLink>
+      <NuxtLink :to="link('ledger')" class="small lone">{{ t('site.ledger') }}</NuxtLink>
     </section>
 
     <section class="side" :aria-label="t('show.piotr')">
@@ -96,7 +96,7 @@ header, li { display: flex; align-items: center; gap: 12px; }
 .who { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
 .balance { margin: 14px 0 12px; font-size: var(--t-30); font-weight: 600; letter-spacing: -0.03em; }
 .book { display: flex; flex-direction: column; gap: 8px; box-shadow: none; background: none; }
-.lines { display: grid; align-content: start; gap: 8px; min-height: 148px; margin-top: 6px; }
+.lines { display: grid; align-content: start; gap: 8px; min-height: 148px; margin-top: 6px; overflow-x: clip; overflow-clip-margin: 12px; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 70px; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); animation: from-left var(--slow) var(--ease) both; }
 .line > :first-child { display: grid; line-height: 1.35; }
 .piotr { animation: from-right var(--slow) var(--ease) 420ms both; }

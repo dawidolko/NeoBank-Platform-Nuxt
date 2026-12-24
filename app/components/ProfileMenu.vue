@@ -8,7 +8,7 @@ const { user, fullName, initials, logout } = useAuth()
   <UiMenu :label="t('profile.menu')" :width="292">
     <template #trigger="{ toggle, setRef, attrs }">
       <button :ref="setRef" type="button" class="me" :aria-label="`${t('profile.menu')}: ${fullName}`" v-bind="attrs" @click="toggle">
-        <span class="face">{{ initials }}</span>
+        <span class="face" :data-initials="initials" />
       </button>
     </template>
     <template #default="{ close }">
@@ -28,6 +28,7 @@ const { user, fullName, initials, logout } = useAuth()
 <style scoped>
 .me { display: grid; place-items: center; width: var(--h-xl); height: var(--h-xl); border-radius: 50%; }
 .face { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-tint); color: var(--brand-ink); font-size: var(--t-13); font-weight: 600; }
+.face[data-initials]::before { content: attr(data-initials); }
 .me:hover .face { background: var(--brand-tint-hover); }
 .who { display: flex; align-items: center; gap: 12px; padding: 8px 10px 12px; }
 .text { display: grid; min-width: 0; line-height: 1.35; }

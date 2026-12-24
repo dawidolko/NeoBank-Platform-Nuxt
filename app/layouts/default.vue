@@ -57,8 +57,8 @@ useHead({ bodyAttrs: { class: 'in-app' } })
       <header class="top no-print">
         <NuxtLink to="/dashboard" class="phone-brand" aria-label="NeoBank"><LogoMark :size="28" /></NuxtLink>
         <DemoTag class="phone-brand" />
-        <button type="button" class="find" :aria-label="t('search.open')" @click="search = true">
-          <AppIcon name="search" :size="18" /><span class="find-text">{{ t('search.open') }}</span><kbd class="keys" aria-hidden="true">Ctrl K</kbd>
+        <button type="button" class="find" @click="search = true">
+          <AppIcon name="search" :size="18" /><span class="find-text">{{ t('search.open') }}</span><span class="keys" />
         </button>
         <NotificationBell />
         <ProfileMenu />
@@ -125,6 +125,7 @@ useHead({ bodyAttrs: { class: 'in-app' } })
 .find { display: flex; align-items: center; gap: 10px; width: min(360px, 100%); height: var(--h-lg); margin-right: auto; padding: 0 8px 0 14px; border-radius: var(--r-control); background: var(--fill); color: var(--ink-2); font-size: var(--t-14); }
 .find:hover { background: var(--fill-hover); }
 .find-text { flex: 1; }
+.keys::before { content: 'Ctrl K' / ''; }
 .keys { padding: 2px 7px; border-radius: 6px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--t-12); }
 .main { max-width: 1192px; margin: 0 auto; padding: 8px 32px 56px; }
 .phone-brand, .tabs { display: none; }
@@ -135,10 +136,12 @@ useHead({ bodyAttrs: { class: 'in-app' } })
   .shell, .shell.narrow { display: block; }
   .side { display: none; }
   .phone-brand { display: inline-flex; }
+  a.phone-brand { align-items: center; min-width: 44px; min-height: 44px; margin-right: -12px; }
   .top { height: 56px; padding: 0 8px 0 16px; gap: 4px; }
   .top .badge { margin-left: 6px; }
   .find { justify-content: center; width: 44px; margin-left: auto; margin-right: 0; padding: 0; background: none; }
-  .find-text, .keys { display: none; }
+  .keys { display: none; }
+  .find-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .main { padding: 8px 16px calc(96px + env(safe-area-inset-bottom)); }
 
   .tabs { position: fixed; inset: auto 0 0; z-index: var(--z-bar); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }

@@ -57,7 +57,7 @@ const tools = ['iban', 'account', 'budget', 'elixir'] as const
 
     <section class="part">
       <header class="say"><h2>{{ text.phone.title }}</h2><p>{{ text.phone.text }}</p></header>
-      <div class="phones"><ProductShot v-for="(name, index) in ['phone-home', 'phone-send', 'phone-history']" :key="name" phone :name="name" :alt="text.phone.alts[index]!" :width="390" :height="800" /></div>
+      <div class="phones" tabindex="0" role="region" :aria-label="text.phone.title"><ProductShot v-for="(name, index) in ['phone-home', 'phone-send', 'phone-history']" :key="name" phone :name="name" :alt="text.phone.alts[index]!" :width="390" :height="800" /></div>
     </section>
 
     <section class="part split">
@@ -66,7 +66,7 @@ const tools = ['iban', 'account', 'budget', 'elixir'] as const
     </section>
 
     <section class="part split">
-      <header class="say"><h2>{{ text.build.title }}</h2><p>{{ text.build.text }}</p><NuxtLink :to="link('nuxtPrisma')">{{ text.build.link }}</NuxtLink></header>
+      <header class="say"><h2>{{ text.build.title }}</h2><p>{{ text.build.text }}</p><NuxtLink :to="link('nuxtPrisma')" class="lone">{{ text.build.link }}</NuxtLink></header>
       <dl class="facts"><div v-for="[name, value] in text.build.rows" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></div></dl>
     </section>
 
@@ -91,11 +91,11 @@ h1 { max-width: 17ch; font-size: clamp(2.25rem, 1.2rem + 4.4vw, 4rem); font-weig
 .flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 .flip .say { order: 2; }
 .large-card { max-width: 500px; margin-inline: auto; border-radius: 24px; }
-.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-.swatches button { display: grid; place-items: center; width: 64px; height: 52px; border-radius: 12px; }
+.swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 64px)); gap: 6px; }
+.swatches button { display: grid; place-items: center; width: 100%; height: 52px; border-radius: 12px; }
 .swatches button:hover { background: var(--fill); }
 .swatches .on { box-shadow: inset 0 0 0 2px var(--brand); background: var(--brand-tint); }
-.swatches .bank-card { width: 48px; }
+.swatches .bank-card { width: min(48px, 84%); }
 .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: center; gap: clamp(16px, 4vw, 56px); padding: clamp(24px, 4vw, 56px); border-radius: 28px; background: var(--ground); }
 .split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 24px clamp(32px, 6vw, 88px); }
 .tools a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }

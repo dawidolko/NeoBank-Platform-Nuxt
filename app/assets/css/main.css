@@ -221,6 +221,13 @@ blockquote {
   margin: 0;
 }
 
+/* No single word left alone on the last line. */
+p,
+li,
+figcaption {
+  text-wrap: pretty;
+}
+
 h1,
 h2,
 h3,
@@ -278,6 +285,13 @@ a {
   text-decoration: none;
 }
 
+/* Inside a sentence colour alone does not say "link". */
+p > a:not(.btn) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
 a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -300,6 +314,7 @@ a:hover {
 
 /* Shared text helpers */
 .num {
+  font-kerning: none;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -341,7 +356,7 @@ a:hover {
   top: var(--s-2);
   left: var(--s-2);
   z-index: 200;
-  padding: 10px var(--s-4);
+  padding: 12px var(--s-4);
   border-radius: var(--r-control);
   background: var(--brand);
   color: var(--on-brand);
@@ -351,6 +366,19 @@ a:hover {
 
 .skip-link:focus {
   transform: none;
+}
+
+/* A link that stands alone is as tall as a finger. */
+.lone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+@media (pointer: coarse) {
+  .lone {
+    min-height: 44px;
+  }
 }
 
 /* Page scaffolding of the signed-in app */
