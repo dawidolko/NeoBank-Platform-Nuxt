@@ -603,13 +603,14 @@ a:hover {
   }
 }
 
-/* The panel opens from the menus inside the bank and on small screens, where a round button would cover text. */
-.in-app .a11yp__toggle {
+/* The panel opens from the menus inside the bank and on small screens, where a round button would cover text.
+   Its own style sheet arrives after this one, so these rules have to weigh more. */
+body.in-app .a11yp .a11yp__toggle {
   display: none;
 }
 
 @media (max-width: 1080px) {
-  .a11yp__toggle {
+  body .a11yp .a11yp__toggle {
     display: none;
   }
 }
