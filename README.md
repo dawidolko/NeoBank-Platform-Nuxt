@@ -4,7 +4,7 @@
 
 # NeoBank Platform
 
-> 🚀 **A demo bank where every złoty has two sides.** Accounts, cards, savings goals and an admin panel on a real double-entry ledger. No real money.
+> **A demo bank where every złoty has two sides.** Accounts, cards, savings goals and an admin panel on a real double-entry ledger. No real money.
 
 **NeoBank** is a working retail banking system built from scratch with **Nuxt 4**, **TypeScript**, **Prisma** and **PostgreSQL** — not a UI mock-up. Balances are derived from an immutable double-entry ledger, and money can only move through transactions that are guaranteed to balance. Customers hold multi-currency accounts with checksum-correct IBANs, send internal and external transfers, schedule standing orders, save towards goals, exchange currencies, split bills and print statements; administrators manage users and review an append-only audit trail.
 
@@ -18,17 +18,15 @@ The project demonstrates the engineering that banking correctness actually requi
 ![Vitest](https://img.shields.io/badge/Vitest-3.x-6E9F18?logo=vitest&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-**[Live site](https://neobank.dawidolko.pl)** · [Screenshots](#️-screenshots) · [Getting started](#-getting-started)
+**[Live site](https://neobank.dawidolko.pl)** · [Screenshots](#screenshots) · [Getting started](#getting-started)
 
----
+## Features
 
-## 🎯 Key Features
-
-### 🧾 Show the ledger
+### Show the ledger
 
 Click an amount on a statement, a balance or a confirmation and NeoBank opens the entries behind it: the debit, the credit, their sum of zero and the running balance. Balances of accounts that are not yours are withheld.
 
-### 🏦 Everyday banking
+### Everyday banking
 
 - **Overview you arrange yourself**: balance over 30 days, accounts, spending, budgets, what is due next and the latest transactions, in your order
 - **Transactions by day** with search, filter chips, a side panel, a category you can change, CSV and PDF
@@ -43,7 +41,7 @@ Click an amount on a statement, a balance or a confirmation and NeoBank opens th
 - **Polish and English** everywhere, light and dark themes, installable, with a readable page when there is no network
 - **One-click entry** as the demo customer or the read-only demo administrator
 
-### 🧮 Tools without an account
+### Tools without an account
 
 - **IBAN checker** and **Polish account number checker**: length, check digits, country or bank
 - **Household budget** for one month, compared with the 50/30/20 split, with CSV export
@@ -51,48 +49,46 @@ Click an amount on a statement, a balance or a confirmation and NeoBank opens th
 
 They run in the browser and send nothing.
 
-### 💰 Banking Core
+### Banking Core
 
-- 🌍 **Multi-Currency Accounts** — PLN, EUR, USD and GBP, each with its own valid IBAN (checksum-correct, ISO 13616 mod-97)
-- 📒 **Double-Entry Ledger** — every internal transfer writes exactly two entries (a debit and a credit) whose amounts sum to zero; an account balance always equals the sum of its entries
-- ⚡ **Instant Internal Transfers** between NeoBank accounts, plus external payouts to any valid IBAN — transfers between your own accounts are one click
-- 📉 **Overdrafts** — credit accounts may go negative up to a configured limit; everything else is hard-blocked at zero
-- 🚧 **Per-Transaction Ceilings** on transfers and deposits
-- 📤 **Statement Export** — download any filtered view as CSV, with spreadsheet formula injection neutralised
-- 🔁 **Standing Orders** — weekly or monthly payments that repeat on their own, executed by a Nitro scheduled task, with pause, resume and cancel
-- 💳 **Cards and Saved Recipients** for faster repeat transfers
+- **Multi-Currency Accounts**: PLN, EUR, USD and GBP, each with its own valid IBAN (checksum-correct, ISO 13616 mod-97)
+- **Double-Entry Ledger**: every internal transfer writes exactly two entries (a debit and a credit) whose amounts sum to zero; an account balance always equals the sum of its entries
+- **Instant Internal Transfers** between NeoBank accounts, plus external payouts to any valid IBAN — transfers between your own accounts are one click
+- **Overdrafts**: credit accounts may go negative up to a configured limit; everything else is hard-blocked at zero
+- **Per-Transaction Ceilings** on transfers and deposits
+- **Statement Export**: download any filtered view as CSV, with spreadsheet formula injection neutralised
+- **Standing Orders**: weekly or monthly payments that repeat on their own, executed by a Nitro scheduled task, with pause, resume and cancel
+- **Cards and Saved Recipients** for faster repeat transfers
 
-### 📊 Insight
+### Insight
 
-- 🍩 **Spending by Category** — every transfer is categorised automatically from its title, then shown as ranked, labelled bars with the period before marked, and by month; every chart has a table view
-- 📈 **Balance Trend** — a 30-day chart on the overview, drawn from the ledger with no chart library
-- 💱 **Money In / Out / Net, per currency** — a EUR movement never contaminates a PLN total
-- 🥇 **Top Payments** with proportional meters
-- 🔔 **In-App Notifications** for money received, low balance and standing orders, with an unread badge
-- ⚠️ **Low Balance Alerts** per account, firing once on the crossing rather than on every payment underneath the threshold
-- 🌗 **Light, Dark and System Themes**, remembered across visits and applied before first paint so there is no flash
+- **Spending by Category**: every transfer is categorised automatically from its title, then shown as ranked, labelled bars with the period before marked, and by month; every chart has a table view
+- **Balance Trend**: a 30-day chart on the overview, drawn from the ledger with no chart library
+- **Money In / Out / Net, per currency**: a EUR movement never contaminates a PLN total
+- **Top Payments** with proportional meters
+- **In-App Notifications** for money received, low balance and standing orders, with an unread badge
+- **Low Balance Alerts** per account, firing once on the crossing rather than on every payment underneath the threshold
+- **Light, Dark and System Themes**, remembered across visits and applied before first paint so there is no flash
 
-### 🔐 Accounts & Access
+### Accounts & Access
 
 - 🔑 Registration and sign-in with **Argon2id** password hashing (OWASP parameters)
-- 🧬 **Hashed Session Tokens** — only a SHA-256 digest is stored, so a leaked database yields no usable session cookies
-- 🛑 **Rate Limiting** on sign-in, registration and transfers
-- 👤 **Profile and Security Page** — edit your details, change your password, and review or revoke the devices you are signed in on
-- 🫂 **Shared demo accounts** are marked in the database: each visitor sees only their own session there, and nobody can change the password or end the visits of others
-- 🧑‍⚖️ **Role-Based Access** (`CUSTOMER` / `ADMIN`) enforced on both the API and the routes
+- **Hashed Session Tokens**: only a SHA-256 digest is stored, so a leaked database yields no usable session cookies
+- **Rate Limiting** on sign-in, registration and transfers
+- **Profile and Security Page**: edit your details, change your password, and review or revoke the devices you are signed in on
+- **Shared demo accounts** are marked in the database: each visitor sees only their own session there, and nobody can change the password or end the visits of others
+- **Role-Based Access** (`CUSTOMER` / `ADMIN`) enforced on both the API and the routes
 - 🚪 Suspending a user **revokes their live sessions**, not just future logins
 
-### 🛡️ Admin Panel
+### Admin Panel
 
 - 📊 Bank-wide statistics — customers, accounts, transfer volume, deposits held
-- 👥 **User Management** — suspend, reactivate, promote to administrator; every destructive action is confirmed and spells out its consequences first
+- **User Management**: suspend, reactivate, promote to administrator; every destructive action is confirmed and spells out its consequences first
 - 🧾 Full transfer ledger across all customers, with search and status filters
-- 📜 **Append-Only Audit Log**, filterable by action and entity
-- 🔒 **The public demo administrator is read-only.** The server refuses every write before it reaches a handler and shows only the seeded people, without network addresses
+- **Append-Only Audit Log**, filterable by action and entity
+- **The public demo administrator is read-only.** The server refuses every write before it reaches a handler and shows only the seeded people, without network addresses
 
----
-
-## 🖼️ Screenshots
+## Screenshots
 
 | Landing page | Overview |
 |---|---|
@@ -120,9 +116,7 @@ They run in the browser and send nothing.
 
 > Taken from the running app with the seeded demo data.
 
----
-
-## 🏗️ Architecture
+## Architecture
 
 ### Application Layer
 
@@ -144,9 +138,7 @@ They run in the browser and send nothing.
 
 **Failed transfers do not reveal who banks here.** If a destination IBAN exists inside NeoBank but cannot receive the money — frozen, or a different currency — the transfer is treated as external instead of being refused with a specific reason. Saying "that account is frozen" would confirm the IBAN belongs to a NeoBank customer and disclose its state. Only your *own* accounts get a descriptive error.
 
----
-
-## 💸 How the Money Works
+## How the Money Works
 
 Three rules make the ledger trustworthy. They are enforced in code, not by convention, and re-checked from SQL by `npm run db:verify`.
 
@@ -160,7 +152,7 @@ PostgreSQL may still abort a transaction with a serialization failure under cont
 
 > Verified under load: 80 concurrent bidirectional transfers complete with zero deadlocks, money perfectly conserved, and every transfer carrying exactly two balanced legs. When an account is funded for exactly *N* transfers and 3×*N* are fired at once, exactly *N* succeed and the rest are cleanly refused.
 
-### 🔎 Reconciling the Ledger
+### Reconciling the Ledger
 
 ```bash
 npm run db:verify
@@ -182,9 +174,7 @@ npm run db:verify
 
 The run prints a per-check line with the violation count and finishes with a summary of how many accounts, transfers and entries were inspected. CI runs it after seeding, so a schema or service change that silently breaks the ledger fails the build rather than reaching production.
 
----
-
-## 🧭 Screens
+## Screens
 
 | Route | Purpose |
 |---|---|
@@ -217,9 +207,7 @@ The run prints a per-check line with the violation count and finishes with a sum
 
 Every public page also has a Polish address below `/pl`, for example `/pl/sprawdz-iban`. `shared/site.ts` holds the whole list.
 
----
-
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### Frontend
 
@@ -228,30 +216,28 @@ Every public page also has a Polish address below `/pl`, for example `/pl/sprawd
 - **Own control set** in `app/components/ui`: buttons, fields, selects, date picker, dialogs, menus and toasts with every state, in sizes 32, 36, 40 and 44; no UI framework
 - **Hand-written CSS tokens** for the light and the dark theme, tested for contrast
 - **Self-hosted fonts**: Unbounded for titles and Instrument Sans for everything else, subset woff2 files in `public/fonts`, with their licences
-- **Inline SVG icon set** — no icon font, no third-party request
+- **Inline SVG icon set**: no icon font, no third-party request
 - **Inline charts** in `app/components/chart`, drawn from the ledger with no chart library
 
 ### Backend
 
 - **Nitro** server (bundled with Nuxt 4) — REST endpoints under `server/api`
-- **Prisma 6** — typed database access and versioned migrations
-- **PostgreSQL 17** — relational store with `SERIALIZABLE` transactions
-- **Zod 3** — validation schemas shared by every endpoint
-- **argon2** — Argon2id password hashing
-- **pdf-lib** — statements as PDF, on the server only
-- **Nitro scheduled tasks** — standing order execution
+- **Prisma 6**: typed database access and versioned migrations
+- **PostgreSQL 17**: relational store with `SERIALIZABLE` transactions
+- **Zod 3**: validation schemas shared by every endpoint
+- **argon2**: Argon2id password hashing
+- **pdf-lib**: statements as PDF, on the server only
+- **Nitro scheduled tasks**: standing order execution
 
 ### Infrastructure & Tooling
 
 - **Docker** & **Docker Compose** — dev and production stacks
 - **Vitest 3** (+ `@vitest/coverage-v8`, `@nuxt/test-utils`) — unit and integration tests against a real PostgreSQL
 - **ESLint 9** (`@nuxt/eslint`) and **vue-tsc** — linting and type checking
-- **tsx** — running the seed and ledger-verification scripts
-- **GitHub Actions** — lint, typecheck, test, reconcile, build, boot
+- **tsx**: running the seed and ledger-verification scripts
+- **GitHub Actions**: lint, typecheck, test, reconcile, build, boot
 
----
-
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -312,7 +298,7 @@ npm run db:seed               # load demo data
 npm run dev                   # http://localhost:3000
 ```
 
-### 📜 Scripts
+### Scripts
 
 | Command | Description |
 |---|---|
@@ -333,9 +319,7 @@ npm run dev                   # http://localhost:3000
 | `npm run db:reset` | Drop, re-migrate and re-seed |
 | `npm run db:studio` | Prisma Studio |
 
----
-
-## 🧪 Testing
+## Testing
 
 ```bash
 npm test
@@ -343,28 +327,26 @@ npm test
 
 192 tests covering the parts where a mistake costs money:
 
-- **Money handling** — parsing, formatting, round-trips, values beyond `Number.MAX_SAFE_INTEGER`, rejection of over-precise and negative amounts
-- **IBAN** — validated against real-world IBANs from six countries; rejects tampered check digits and transpositions that a length check alone would miss
-- **Validation** — every password rule, IBAN normalization, amount formats, profile and admin query schemas
-- **Rate limiting** — window expiry, per-identifier isolation so one account cannot lock out another, and reset after a successful sign-in
-- **Retry detection** — regression tests pinning the error shapes that must stay retryable (Prisma reports a raw-query serialization failure as `P2010` with the real `40001` only in the message; matching on the code alone silently disables every retry)
-- **Counterparty resolution** — pinned against the exact shape each endpoint returns, because the dashboard once omitted the account relations and labelled every transfer between two customers "Transfer to your account"
-- **Pagination clamping** — a page past the end resolves to the last page rather than stranding the visitor with no controls
-- **BigInt serialization** — the response path of every endpoint that returns money
-- **Categorisation** — merchant rules, and the guarantee that an internal transfer is never counted as spending
-- **Schedule arithmetic** — a monthly order on the 31st lands on the last day of a shorter month, and anchors to its due date so a late run never drifts
+- **Money handling**: parsing, formatting, round-trips, values beyond `Number.MAX_SAFE_INTEGER`, rejection of over-precise and negative amounts
+- **IBAN**: validated against real-world IBANs from six countries; rejects tampered check digits and transpositions that a length check alone would miss
+- **Validation**: every password rule, IBAN normalization, amount formats, profile and admin query schemas
+- **Rate limiting**: window expiry, per-identifier isolation so one account cannot lock out another, and reset after a successful sign-in
+- **Retry detection**: regression tests pinning the error shapes that must stay retryable (Prisma reports a raw-query serialization failure as `P2010` with the real `40001` only in the message; matching on the code alone silently disables every retry)
+- **Counterparty resolution**: pinned against the exact shape each endpoint returns, because the dashboard once omitted the account relations and labelled every transfer between two customers "Transfer to your account"
+- **Pagination clamping**: a page past the end resolves to the last page rather than stranding the visitor with no controls
+- **BigInt serialization**: the response path of every endpoint that returns money
+- **Categorisation**: merchant rules, and the guarantee that an internal transfer is never counted as spending
+- **Schedule arithmetic**: a monthly order on the 31st lands on the last day of a shorter month, and anchors to its due date so a late run never drifts
 - **New money rules**: round-ups, deposit shares, bill splits that add back to the total, budget thresholds, card refusal reasons and exchange rounding that never creates money
 - **New features** *(integration)*: goal rules, a frozen or limited card, balanced exchanges, a split share paid exactly once, and balances still equal to entries afterwards
-- **Limits** — overdraft and per-transaction ceiling enforcement
+- **Limits**: overdraft and per-transaction ceiling enforcement
 - **Shared demo accounts** *(integration)*: the real middleware and handlers run on a small server, and every write endpoint is tried as the demo administrator
 - **Languages, themes and pages**: equal keys in both language files, contrast of the colour tokens, unique titles, a complete sitemap
 - **Ledger integrity** *(integration, real PostgreSQL)* — balanced entries, overdraft and ceiling limits, complete rollback on failure, cross-user access refusal, non-disclosure of internal accounts, and a concurrency test asserting that racing transfers can never overdraw an account
 
 Integration tests skip themselves when `DATABASE_URL` is unset, so the unit suite runs anywhere.
 
----
-
-## 🚢 Production Deployment
+## Production Deployment
 
 ```bash
 export POSTGRES_USER=neobank
@@ -392,9 +374,7 @@ On start, the entrypoint waits for the database, applies migrations, optionally 
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | | the read-only demo administrator | A real administrator needs an address and a password of its own |
 | `APP_PORT` | | `3000` | Published host port |
 
----
-
-## 🔒 Security Notes
+## Security Notes
 
 - **Security headers** on every response: `frame-ancestors 'none'` plus `X-Frame-Options: DENY`, a restrictive CSP, `nosniff`, `Referrer-Policy` and a `Permissions-Policy` denying camera, microphone, geolocation and payment
 - API responses are `Cache-Control: no-store`
@@ -411,9 +391,7 @@ On start, the entrypoint waits for the database, applies migrations, optionally 
 
 > This is a portfolio project. It is not certified for real financial use — there is no KYC/AML, no PSD2 strong customer authentication, no payment-rail integration, and no two-factor authentication.
 
----
-
-## ♿ Accessibility
+## Accessibility
 
 - Every interactive control has a visible `:focus-visible` outline
 - Forms wire labels, `aria-invalid` and `aria-describedby` to their error text; errors are announced via `role="alert"`
@@ -425,15 +403,11 @@ On start, the entrypoint waits for the database, applies migrations, optionally 
 
 The accessibility panel (in the corner on wide screens, in the menu, the footer and the profile everywhere) changes text size, contrast, font and motion, and remembers the choice on the device. It sits on top of the markup and does not replace accessible markup.
 
----
-
-## 🔍 Search Engines
+## Search Engines
 
 The public pages are server-rendered with their own title, description, canonical link, social picture and JSON-LD, and are listed in `sitemap.xml` and `llms.txt`. The plan behind the pages, with phrases, titles and descriptions in both languages, is in [docs/seo.md](docs/seo.md). Signed-in pages are disallowed in `robots.txt`.
 
----
-
-## 📁 Project Structure
+## Project Structure
 
 ```
 NeoBank-Platform-Nuxt/
@@ -477,16 +451,16 @@ NeoBank-Platform-Nuxt/
 
 > `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` at the repository root document the project conventions for AI coding assistants — they point back to the "How the money works" and "Architecture" sections above as the invariants the code exists to protect.
 
----
+## Support
 
-## 📄 License
+If NeoBank was useful to you, you can support further work through [GitHub Sponsors](https://github.com/sponsors/dawidolko) or [Buy Coffee](https://buycoffee.to/dawidolko).
 
-[MIT](LICENSE) © Dawid Olko. Fonts and other third-party material keep their own licences, listed in [CREDITS.md](CREDITS.md).
+## License
 
----
+[MIT](LICENSE) © [Dawid Olko](https://dawidolko.pl). Fonts and other third-party material keep their own licences, listed in [CREDITS.md](CREDITS.md).
 
-## 👨‍💻 Author
+## Author
 
-**Dawid Olko** · Fullstack / AI Developer
+**Dawid Olko**, Fullstack / AI Developer
 
-[Portfolio](https://olkodawid.dawidolko.pl) · [CV](https://cv.dawidolko.pl) · [LinkedIn](https://www.linkedin.com/in/dawidolko/) · [GitHub](https://github.com/dawidolko)
+[Website](https://dawidolko.pl) · [Portfolio](https://olkodawid.dawidolko.pl) · [CV](https://cv.dawidolko.pl) · [LinkedIn](https://www.linkedin.com/in/dawidolko/) · [GitHub](https://github.com/dawidolko)
