@@ -1,28 +1,33 @@
-<!-- Cmd/Ctrl+K: jump to a page or account, or search transactions. -->
+<!-- Search over pages, accounts and transactions, opened with Ctrl K or the search button. -->
 <script setup lang="ts">
-const props = defineProps<{ groups: Array<{ links: Array<{ to: string; label: string; icon: string }> }> }>()
+import type { IconName } from '~/utils/icons'
+import type { EntryLike } from './EntryRow.vue'
+import { originalOfDemoText } from '~~/shared/serverText'
 
-interface Item { key: string; label: string; detail: string; icon: string; to: string }
+interface Item { key: string; label: string; detail: string; icon: IconName; to?: string; entry?: string }
 
-const open = useState('palette:open', () => false)
+const { t, ts, link } = useI18n()
+const { groups } = useAppNav()
+const { forEntry } = useCounterparty()
+const { search: open, entryId } = usePanels()
+const { money, signedMoney, date } = useFormat()
 const query = ref('')
 const active = ref(0)
 const accounts = ref<Item[]>([])
 const found = ref<Item[]>([])
-const input = ref<HTMLInputElement | null>(null)
-const { money, signedMoney, date } = useFormat()
+const listId = useId()
 
+const fold = (text: string) => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l')
 const pages = computed<Item[]>(() => [
-  ...props.groups.flatMap((group) => group.links).map((link) => ({ key: link.to, label: link.label, detail: 'Page', icon: link.icon, to: link.to })),
-  { key: 'statement', label: 'Print a statement', detail: 'Page', icon: 'download', to: '/statement' },
-  { key: 'how', label: 'How the ledger works', detail: 'Guide', icon: 'info', to: '/how-the-ledger-works' },
+  ...groups.value.flatMap((group) => group.links).map((page) => ({ key: page.to, label: page.label, detail: t('search.page'), icon: page.icon, to: page.to })),
+  { key: 'profile', label: t('nav.profile'), detail: t('search.page'), icon: 'user', to: '/profile' },
+  { key: 'how', label: t('nav.ledgerGuide'), detail: t('search.guide'), icon: 'book', to: link('ledger') },
 ])
 
 const results = computed(() => {
-  const needle = query.value.trim().toLowerCase()
-  const local = [...pages.value, ...accounts.value].filter((item) => item.label.toLowerCase().includes(needle))
+  const needle = fold(query.value.trim())
 
-  return [...local, ...found.value].slice(0, 30)
+  return [...[...pages.value, ...accounts.value].filter((item) => fold(item.label).includes(needle)), ...found.value].slice(0, 30)
 })
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -31,59 +36,55 @@ let latest = 0
 watch(query, (value) => {
   active.value = 0
   clearTimeout(timer)
-  found.value = []
   const search = value.trim()
   const request = ++latest
-  if (search.length < 2) return
+  if (search.length < 2) {
+    found.value = []
+    return
+  }
 
   timer = setTimeout(async () => {
-    const data = await $fetch<{ entries?: Array<{ id: string; amountCents: string; bookedAt: string; account: { currency: string }; transfer: { title: string } }> }>(
-      '/api/transactions', { query: { search, perPage: 8 } },
-    ).catch(() => null)
-
+    const answer = await $fetch<{ transactions: EntryLike[] }>('/api/transactions' as string, {
+      query: { search, searchAlt: originalOfDemoText(search), perPage: 8 },
+    }).catch(() => null)
     if (request !== latest) return
 
-    found.value = (data?.entries ?? []).map((entry) => ({
+    found.value = (answer?.transactions ?? []).map((entry) => ({
       key: entry.id,
-      label: entry.transfer.title,
-      detail: `${signedMoney(entry.amountCents, entry.account.currency)} on ${date(entry.bookedAt)}`,
-      icon: 'receipt',
-      to: `/transactions/${entry.id}`,
+      label: entry.transfer.type === 'DEPOSIT' ? ts(entry.transfer.title) : forEntry(entry.transfer, entry.direction as 'DEBIT' | 'CREDIT'),
+      detail: `${signedMoney(entry.amountCents, entry.account.currency)}, ${date(entry.bookedAt)}`,
+      icon: CATEGORY_ICONS[entry.transfer.category] ?? 'receipt',
+      entry: entry.id,
     }))
-  }, 250)
+  }, 220)
 })
 
 watch(open, async (value) => {
   if (!value) return
   query.value = ''
-  await nextTick()
-  input.value?.focus()
-
-  const data = await $fetch<{ accounts: Array<{ id: string; name: string; currency: string; balanceCents: string }> }>('/api/accounts').catch(() => null)
-  accounts.value = (data?.accounts ?? []).map((account) => ({
-    key: account.id,
-    label: account.name,
-    detail: money(account.balanceCents, account.currency),
-    icon: 'wallet',
-    to: `/accounts/${account.id}`,
+  found.value = []
+  const answer = await $fetch<{ accounts: Array<{ id: string; name: string; currency: string; balanceCents: string }> }>('/api/accounts' as string).catch(() => null)
+  accounts.value = (answer?.accounts ?? []).map((account) => ({
+    key: account.id, label: ts(account.name), detail: money(account.balanceCents, account.currency), icon: 'wallet', to: `/accounts/${account.id}`,
   }))
 })
 
 async function choose(item: Item | undefined) {
   if (!item) return
   open.value = false
-  await navigateTo(item.to)
+  if (item.entry) entryId.value = item.entry
+  else await navigateTo(item.to!)
 }
 
 function onKey(event: KeyboardEvent) {
-  const count = results.value.length
-  if (event.key === 'ArrowDown') active.value = (active.value + 1) % Math.max(count, 1)
-  else if (event.key === 'ArrowUp') active.value = (active.value - 1 + count) % Math.max(count, 1)
+  const count = Math.max(results.value.length, 1)
+  if (event.key === 'ArrowDown') active.value = (active.value + 1) % count
+  else if (event.key === 'ArrowUp') active.value = (active.value - 1 + count) % count
   else if (event.key === 'Enter') choose(results.value[active.value])
   else return
 
   event.preventDefault()
-  nextTick(() => document.getElementById(`palette-${active.value}`)?.scrollIntoView({ block: 'nearest' }))
+  nextTick(() => document.getElementById(`${listId}-${active.value}`)?.scrollIntoView({ block: 'nearest' }))
 }
 
 function shortcut(event: KeyboardEvent) {
@@ -94,47 +95,36 @@ function shortcut(event: KeyboardEvent) {
 }
 
 onMounted(() => window.addEventListener('keydown', shortcut))
-onUnmounted(() => window.removeEventListener('keydown', shortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
 </script>
 
 <template>
-  <AppModal :open="open" title="Search" size="md" @close="open = false">
-    <input
-      ref="input"
-      v-model="query"
-      class="input"
-      type="search"
-      role="combobox"
-      aria-label="Search pages, accounts and transactions"
-      aria-controls="palette-list"
-      aria-expanded="true"
-      :aria-activedescendant="results.length ? `palette-${active}` : undefined"
-      placeholder="Page, account, title or reference"
-      autocomplete="off"
-      @keydown="onKey"
-    >
-    <ul id="palette-list" class="results" role="listbox" aria-label="Results">
+  <UiDialog :open="open" :title="t('search.title')" hide-title wide @close="open = false">
+    <div class="query" data-autofocus>
+      <UiInput
+        v-model="query" icon="search" size="xl" :placeholder="t('search.placeholder')" :aria-label="t('search.title')" autocomplete="off"
+        role="combobox" aria-expanded="true" aria-autocomplete="list" :aria-controls="listId" :aria-activedescendant="results.length ? `${listId}-${active}` : undefined"
+        @keydown="onKey"
+      />
+    </div>
+    <ul v-if="results.length" :id="listId" role="listbox" :aria-label="t('search.title')" class="results">
       <li
-        v-for="(item, index) in results"
-        :id="`palette-${index}`"
-        :key="item.key"
-        role="option"
-        :aria-selected="index === active"
-        :class="{ active: index === active }"
-        @click="choose(item)"
-        @pointermove="active = index"
+        v-for="(item, index) in results" :id="`${listId}-${index}`" :key="item.key" role="option" :aria-selected="index === active" :class="{ active: index === active }"
+        @pointermove="active = index" @click="choose(item)"
       >
-        <AppIcon :name="item.icon as never" :size="18" />
-        <span class="truncate">{{ item.label }}</span>
-        <span class="tiny muted">{{ item.detail }}</span>
+        <AppIcon :name="item.icon" :size="18" /><span class="clip label">{{ item.label }}</span><span class="detail num">{{ item.detail }}</span>
       </li>
     </ul>
-    <p v-if="!results.length" class="muted small" role="status">Nothing matches "{{ query }}".</p>
-  </AppModal>
+    <EmptyState v-else icon="search" :title="t('search.none')" :text="t('search.noneText')" compact />
+  </UiDialog>
 </template>
 
 <style scoped>
-.results { list-style: none; margin: var(--space-3) 0 0; padding: 0; max-height: min(46dvh, 380px); overflow-y: auto; }
-.results li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-sm); cursor: pointer; }
-.results li.active { background: var(--primary-soft); }
+.query { margin-right: 48px; }
+.results { height: min(420px, 50dvh); margin: 12px -10px 0; overflow-y: auto; }
+.results li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
+.results svg { color: var(--ink-2); }
+.results .active { background: var(--fill); }
+.label { flex: 1; font-weight: 500; }
+.detail { color: var(--ink-2); font-size: var(--t-13); }
 </style>

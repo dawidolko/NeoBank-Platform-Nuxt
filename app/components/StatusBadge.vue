@@ -1,26 +1,16 @@
-<!-- Coloured label for account, card, transfer and user states. -->
+<!-- Status as a word; only the ones that need attention get the accent. -->
 <script setup lang="ts">
 const props = defineProps<{ status: string }>()
-
-/** Maps every enum value the API can return onto a badge tone. */
-const TONES: Record<string, string> = {
-  COMPLETED: 'badge-success',
-  ACTIVE: 'badge-success',
-  PENDING: 'badge-warning',
-  FROZEN: 'badge-warning',
-  SUSPENDED: 'badge-warning',
-  FAILED: 'badge-danger',
-  CLOSED: 'badge-danger',
-  BLOCKED: 'badge-danger',
-  REVERSED: 'badge-danger',
-  EXPIRED: 'badge-danger',
-  ADMIN: 'badge-primary',
-}
-
-const toneClass = computed(() => TONES[props.status] ?? '')
-const label = computed(() => props.status.charAt(0) + props.status.slice(1).toLowerCase())
+const { status: name } = useLabels()
+const tone = computed(() =>
+  ['ACTIVE', 'COMPLETED', 'PAID', 'ADMIN'].includes(props.status) ? 'good' : ['FAILED', 'SUSPENDED', 'BLOCKED', 'FROZEN', 'REVERSED'].includes(props.status) ? 'bad' : 'plain',
+)
 </script>
 
-<template>
-  <span class="badge" :class="toneClass">{{ label }}</span>
-</template>
+<template><span class="badge" :class="tone">{{ name(status) }}</span></template>
+
+<style scoped>
+.badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--fill); color: var(--ink-2); font-size: var(--t-12); font-weight: 600; white-space: nowrap; }
+.good { background: var(--brand-tint); color: var(--brand-ink); }
+.bad { background: var(--alert-tint); color: var(--alert); }
+</style>

@@ -1,43 +1,16 @@
-<!-- Confirmation modal shown before destructive actions. -->
+<!-- Asks before something that cannot be undone and says what will happen. -->
 <script setup lang="ts">
-withDefaults(
-  defineProps<{
-    open: boolean
-    title: string
-    description?: string
-    confirmLabel?: string
-    cancelLabel?: string
-    tone?: 'primary' | 'danger'
-    pending?: boolean
-  }>(),
-  {
-    description: undefined,
-    confirmLabel: 'Confirm',
-    cancelLabel: 'Cancel',
-    tone: 'primary',
-    pending: false,
-  },
-)
-
+defineProps<{ open: boolean; title: string; description?: string; confirmLabel: string; danger?: boolean; pending?: boolean }>()
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
+const { t } = useI18n()
 </script>
 
 <template>
-  <AppModal :open="open" :title="title" :description="description" @close="emit('cancel')">
+  <UiDialog :open="open" :title="title" :description="description" @close="emit('cancel')">
+    <slot />
     <template #footer>
-      <button class="btn btn-secondary" type="button" :disabled="pending" @click="emit('cancel')">
-        {{ cancelLabel }}
-      </button>
-      <button
-        class="btn"
-        :class="tone === 'danger' ? 'btn-danger' : ''"
-        type="button"
-        :disabled="pending"
-        @click="emit('confirm')"
-      >
-        <span v-if="pending" class="spinner" />
-        {{ pending ? 'Working…' : confirmLabel }}
-      </button>
+      <UiButton variant="secondary" size="xl" @click="emit('cancel')">{{ t('ui.cancel') }}</UiButton>
+      <UiButton :variant="danger ? 'danger' : 'primary'" size="xl" :loading="pending" @click="emit('confirm')">{{ confirmLabel }}</UiButton>
     </template>
-  </AppModal>
+  </UiDialog>
 </template>
