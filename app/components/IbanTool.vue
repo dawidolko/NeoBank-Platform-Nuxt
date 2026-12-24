@@ -12,7 +12,7 @@ const country = computed(() => {
   const code = report.value.country
   if (!code) return ''
 
-  return locale.value === 'en' ? IBAN_REGISTRY[code]!.name : (new Intl.DisplayNames('pl', { type: 'region' }).of(code) ?? IBAN_REGISTRY[code]!.name)
+  return locale.value === 'en' ? IBAN_REGISTRY[code]!.name : (POLISH_COUNTRIES.find(([key]) => key === code)?.[1] ?? IBAN_REGISTRY[code]!.name)
 })
 const verdict = computed(() => (report.value.valid ? t('iban.valid', { country: country.value }) : t(`iban.problem.${report.value.problem}` as never, { n: report.value.expectedLength ?? 0, have: report.value.iban.length })))
 const copied = ref(false)

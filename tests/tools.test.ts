@@ -1,5 +1,7 @@
 // The free tools: Elixir sessions and holidays, the Polish account number, the month planner and the pretend transfer.
 import { describe, expect, it } from 'vitest'
+import { ibanLengthRows, POLISH_COUNTRIES } from '../app/utils/ibanTable'
+import { IBAN_REGISTRY } from '../shared/ibanRegistry'
 import { easter, elixirArrival, isBankingDay, nextBankingDay, polishHolidays } from '../shared/elixir'
 import { planBudget } from '../shared/householdBudget'
 import { inspectPolishAccount, toIban } from '../shared/polishAccount'
@@ -69,5 +71,14 @@ describe('pretend transfer', () => {
 
   it('refuses what cannot happen', () => {
     for (const cents of [0, -1, 1.5, 10_000_000]) expect(bookTransfer(DEMO_OPENING, 'anna', cents)).toBe(DEMO_OPENING)
+  })
+})
+
+describe('IBAN country table', () => {
+  it('names every country of the registry once in both languages', () => {
+    const codes = Object.keys(IBAN_REGISTRY).sort()
+    expect(POLISH_COUNTRIES.map(([code]) => code).sort()).toEqual(codes)
+    for (const locale of ['en', 'pl'] as const) expect(ibanLengthRows(locale).map((row) => row[1]).sort()).toEqual(codes)
+    expect(ibanLengthRows('pl').find((row) => row[1] === 'PL')).toEqual(['Polska', 'PL', '28'])
   })
 })
