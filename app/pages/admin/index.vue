@@ -1,132 +1,61 @@
-<!-- Bank-wide figures, per currency. -->
+<!-- The whole demonstration bank in figures, for the administrator. -->
 <script setup lang="ts">
-useSeoMeta({ title: 'Administration | NeoBank demo', robots: 'noindex' })
+interface Stats { totals: { users: number; accounts: number; transfers: number }; volumeByCurrency: Record<string, string>; depositsByCurrency: Record<string, string>; transfersByStatus: Array<{ status: string; count: number }>; recentTransfers: Array<{ id: string; title: string; reference: string; amountCents: string; currency: string; status: string; createdAt: string; sourceAccount: { user: { firstName: string; lastName: string } } | null }> }
 
-const { money, dateTime } = useFormat()
-
-const { data, pending } = await useFetch('/api/admin/stats', { headers: useApiHeaders() })
-
-const totals = computed(() => data.value?.totals)
-const byStatus = computed(() => data.value?.transfersByStatus ?? [])
-const recent = computed(() => data.value?.recentTransfers ?? [])
-const deposits = computed(() => Object.entries(data.value?.depositsByCurrency ?? {}) as [string, string][])
-const volume = computed(() => Object.entries(data.value?.volumeByCurrency ?? {}) as [string, string][])
+const { t, ts } = useI18n()
+const { money, relative } = useFormat()
+const { status } = useLabels()
+useAppTitle(() => t('nav.adminHome'))
+const { data, error } = await useFetch<Stats>('/api/admin/stats' as string, { headers: useApiHeaders() })
+const opened = ref('')
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <h1>Administration</h1>
-        <p class="muted small">Bank-wide overview and controls.</p>
-      </div>
-      <nav class="row admin-nav" aria-label="Admin sections">
-        <NuxtLink to="/admin/users" class="btn btn-secondary btn-sm">Users</NuxtLink>
-        <NuxtLink to="/admin/transactions" class="btn btn-secondary btn-sm">Transactions</NuxtLink>
-        <NuxtLink to="/admin/audit" class="btn btn-secondary btn-sm">Audit log</NuxtLink>
-      </nav>
-    </div>
-
-    <div v-if="pending" class="card empty">Loading statistics…</div>
-
-    <template v-else>
-      <div class="grid grid-4">
-        <StatCard label="Customers" :value="String(totals?.users ?? 0)" hint="Registered users" />
-        <StatCard label="Accounts" :value="String(totals?.accounts ?? 0)" hint="Open accounts" />
-        <StatCard label="Transfers" :value="String(totals?.transfers ?? 0)" hint="All time" />
-        <StatCard
-          v-for="[currency, cents] in deposits"
-          :key="currency"
-          :label="`${currency} held for customers`"
-          :value="money(cents, currency)"
-          hint="Sum of balances"
-        />
-      </div>
-
-      <div class="grid grid-2">
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Transfers by status</h2>
-          </div>
-
-          <div class="stack status-list">
-            <div v-for="row in byStatus" :key="row.status" class="row-between status-row">
-              <StatusBadge :status="row.status" />
-              <span class="numeric">{{ row.count }}</span>
-            </div>
-          </div>
-
-          <div class="volume">
-            <span class="label">Completed volume</span>
-            <span v-for="[currency, cents] in volume" :key="currency" class="volume-value numeric">
-              {{ money(cents, currency) }}
-            </span>
-          </div>
+  <div class="page">
+    <header class="page-head"><h1>{{ t('nav.adminHome') }}</h1></header>
+    <FormAlert v-if="error" :text="t('error.generic')" />
+    <template v-if="data">
+      <dl class="panel totals">
+        <div><dt>{{ t('nav.adminUsers') }}</dt><dd class="num">{{ data.totals.users }}</dd></div>
+        <div><dt>{{ t('nav.accounts') }}</dt><dd class="num">{{ data.totals.accounts }}</dd></div>
+        <div><dt>{{ t('admin.transfers') }}</dt><dd class="num">{{ data.totals.transfers }}</dd></div>
+        <div v-for="row in data.transfersByStatus" :key="row.status"><dt>{{ t('admin.withStatus', { status: status(row.status) }) }}</dt><dd class="num">{{ row.count }}</dd></div>
+      </dl>
+      <div class="cols">
+        <section class="panel">
+          <header class="panel-head"><h2>{{ t('admin.latest') }}</h2><UiButton to="/admin/transactions" size="sm" variant="quiet">{{ t('ui.seeAll') }}</UiButton></header>
+          <ul class="list">
+            <li v-for="transfer in data.recentTransfers" :key="transfer.id">
+              <button type="button" @click="opened = transfer.id">
+                <span class="text"><span class="strong clip">{{ ts(transfer.title) }}</span><span class="small muted clip">{{ transfer.sourceAccount ? `${transfer.sourceAccount.user.firstName} ${transfer.sourceAccount.user.lastName}` : t('party.external') }}, {{ relative(transfer.createdAt) }}</span></span>
+                <StatusBadge v-if="transfer.status !== 'COMPLETED'" :status="transfer.status" /><span class="num strong">{{ money(transfer.amountCents, transfer.currency) }}</span>
+              </button>
+            </li>
+          </ul>
         </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Latest transfers</h2>
-            <NuxtLink to="/admin/transactions" class="small">View all →</NuxtLink>
-          </div>
-
-          <div v-if="recent.length" class="stack recent">
-            <div v-for="transfer in recent" :key="transfer.id" class="recent-row">
-              <div class="recent-info">
-                <p class="recent-title truncate">{{ transfer.title }}</p>
-                <p class="tiny muted">
-                  <span class="mono">{{ transfer.reference }}</span>
-                  · {{ dateTime(transfer.createdAt) }}
-                </p>
-              </div>
-              <div class="recent-amount">
-                <p class="numeric">{{ money(transfer.amountCents, transfer.currency) }}</p>
-                <StatusBadge :status="transfer.status" />
-              </div>
-            </div>
-          </div>
-
-          <EmptyState v-else icon="inbox" title="No transfers yet" />
+        <section class="panel">
+          <h2>{{ t('admin.byCurrency') }}</h2>
+          <p class="small muted">{{ t('admin.byCurrencyText') }}</p>
+          <table class="table">
+            <thead><tr><th scope="col">{{ t('accounts.currency') }}</th><th scope="col" class="right">{{ t('admin.held') }}</th><th scope="col" class="right">{{ t('admin.moved') }}</th></tr></thead>
+            <tbody><tr v-for="(cents, code) in data.depositsByCurrency" :key="code"><th scope="row">{{ code }}</th><td class="right num">{{ money(cents, code) }}</td><td class="right num">{{ money(data.volumeByCurrency[code] ?? 0, code) }}</td></tr></tbody>
+          </table>
         </section>
       </div>
     </template>
+    <UiDialog :open="Boolean(opened)" :title="t('ledger.title')" @close="opened = ''"><LedgerLines v-if="opened" :transfer-id="opened" /></UiDialog>
   </div>
 </template>
 
 <style scoped>
-.status-list { gap: 0; }
-
-.status-row {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.status-row:last-child { border-bottom: none; }
-
-.volume {
-  margin-top: 15px;
-  padding-top: 15px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.volume-value { font-size: 1.2rem; font-weight: 680; }
-
-.recent { gap: 0; }
-
-.recent-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.recent-row:last-child { border-bottom: none; }
-.recent-info { min-width: 0; }
-.recent-title { font-size: 0.88rem; font-weight: 570; }
-.recent-amount { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+.totals { display: flex; flex-wrap: wrap; gap: 16px 56px; }
+.totals dt { color: var(--ink-2); font-size: var(--t-13); }
+.totals dd { font-size: var(--t-24); font-weight: 600; letter-spacing: -0.02em; }
+.cols { grid-template-columns: minmax(0, 1fr) 420px; }
+.list { margin-inline: -10px; }
+.list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 10px; border-radius: var(--r-tile); }
+.list button:hover { background: var(--ground); }
+.text { display: grid; flex: 1; min-width: 0; }
+@media (max-width: 1180px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .table { font-size: var(--t-13); } .table th, .table td { padding-inline: 6px; } }
 </style>

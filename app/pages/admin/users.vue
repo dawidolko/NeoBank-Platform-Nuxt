@@ -1,214 +1,91 @@
-<!-- Administrator user management. -->
+<!-- Customers of the demonstration bank: search, suspend, give administrator access. -->
 <script setup lang="ts">
-useHead({ title: 'Users — Admin — NeoBank' })
+interface Person { id: string; firstName: string; lastName: string; email: string; role: string; status: string; createdAt: string; accounts: Array<{ balanceCents: string; currency: string }> }
 
-const { user: currentUser } = useAuth()
+const { t } = useI18n()
+const { user: me } = useAuth()
 const { money, date } = useFormat()
 const toast = useToast()
+useAppTitle(() => t('nav.adminUsers'))
 
+const typed = ref('')
 const search = ref('')
 const page = ref(1)
-
-const query = computed(() => ({
-  page: page.value,
-  perPage: 20,
-  ...(search.value ? { search: search.value } : {}),
-}))
-
-const { data, pending, refresh } = await useFetch('/api/admin/users', {
-  query,
-  headers: useApiHeaders(),
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(typed, (value) => {
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    search.value = value.trim()
+    page.value = 1
+  }, 250)
 })
-
+const { data, error, refresh } = await useFetch<{ users: Person[]; pagination: { pages: number; total: number } }>('/api/admin/users' as string, { headers: useApiHeaders(), query: computed(() => ({ page: page.value, perPage: 20, ...(search.value ? { search: search.value } : {}) })) })
 const users = computed(() => data.value?.users ?? [])
-const pagination = computed(() => data.value?.pagination)
 
-watch(search, () => { page.value = 1 })
+function held(person: Person) {
+  const sums = new Map<string, bigint>()
+  for (const account of person.accounts) sums.set(account.currency, (sums.get(account.currency) ?? 0n) + BigInt(account.balanceCents))
 
-interface PendingAction {
-  id: string
-  name: string
-  payload: { status?: string; role?: string }
-  title: string
-  description: string
-  confirmLabel: string
-  tone: 'primary' | 'danger'
+  return [...sums].map(([code, cents]) => money(cents, code)).join(', ')
 }
 
-const pendingAction = ref<PendingAction | null>(null)
-const applying = ref(false)
-
-function balanceSummary(accounts: Array<{ balanceCents: string; currency: string }>): string {
-  if (accounts.length === 0) return '—'
-
-  const byCurrency = new Map<string, bigint>()
-
-  for (const account of accounts) {
-    byCurrency.set(
-      account.currency,
-      (byCurrency.get(account.currency) ?? 0n) + BigInt(account.balanceCents),
-    )
-  }
-
-  return [...byCurrency.entries()].map(([currency, total]) => money(total, currency)).join(' · ')
-}
-
-function askStatusChange(row: { id: string; firstName: string; lastName: string; status: string }) {
-  const name = `${row.firstName} ${row.lastName}`
-  const suspending = row.status === 'ACTIVE'
-
-  pendingAction.value = {
-    id: row.id,
-    name,
-    payload: { status: suspending ? 'SUSPENDED' : 'ACTIVE' },
-    title: suspending ? 'Suspend this customer?' : 'Reactivate this customer?',
-    description: suspending
-      ? `${name} will be signed out of every device immediately and blocked from signing in until reactivated.`
-      : `${name} will be able to sign in and use their accounts again.`,
-    confirmLabel: suspending ? 'Suspend' : 'Reactivate',
-    tone: suspending ? 'danger' : 'primary',
-  }
-}
-
-function askRoleChange(row: { id: string; firstName: string; lastName: string; role: string }) {
-  const name = `${row.firstName} ${row.lastName}`
-  const promoting = row.role !== 'ADMIN'
-
-  pendingAction.value = {
-    id: row.id,
-    name,
-    payload: { role: promoting ? 'ADMIN' : 'CUSTOMER' },
-    title: promoting ? 'Grant administrator access?' : 'Revoke administrator access?',
-    description: promoting
-      ? `${name} will be able to see every customer's balances, the full ledger and the audit log, and to suspend other users.`
-      : `${name} will lose access to the admin panel and keep only their customer account.`,
-    confirmLabel: promoting ? 'Grant admin' : 'Revoke admin',
-    tone: 'danger',
-  }
-}
-
-async function applyAction() {
-  if (!pendingAction.value) return
-
-  applying.value = true
-
-  const { id, name, payload, confirmLabel } = pendingAction.value
-
-  try {
-    await $fetch(`/api/admin/users/${id}`, { method: 'PATCH', body: payload })
-    toast.success(`${confirmLabel} applied`, name)
-    pendingAction.value = null
-    await refresh()
-  } catch (error) {
-    toast.error('Could not update the user', extractApiError(error).message)
-  } finally {
-    applying.value = false
-  }
+const asking = ref<{ person: Person; kind: 'suspend' | 'restore' | 'promote' | 'demote' } | null>(null)
+const busy = ref(false)
+const BODY = { suspend: { status: 'SUSPENDED' }, restore: { status: 'ACTIVE' }, promote: { role: 'ADMIN' }, demote: { role: 'CUSTOMER' } }
+async function apply() {
+  if (!asking.value) return
+  busy.value = true
+  const { person, kind } = asking.value
+  await $fetch<unknown>(`/api/admin/users/${person.id}` as string, { method: 'PATCH', body: BODY[kind] }).then(
+    () => toast.success(t('admin.changed'), `${person.firstName} ${person.lastName}`),
+    (failure) => toast.error(t('error.generic'), extractApiError(failure).message),
+  )
+  busy.value = false
+  asking.value = null
+  await refresh()
 }
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <NuxtLink to="/admin" class="small">← Admin</NuxtLink>
-        <h1>Users</h1>
-        <p class="muted small">Suspend access or grant administrator rights.</p>
-      </div>
-      <FormField v-slot="field" label="Search" class="search-field">
-        <input
-          :id="field.id"
-          v-model.lazy="search"
-          class="input search"
-          type="search"
-          placeholder="Name or email"
-        >
-      </FormField>
-    </div>
-
-    <section class="card">
-      <SkeletonBlock v-if="pending" :rows="6" height="34px" />
-
-      <template v-else-if="users.length">
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Users table">
-          <table class="table">
-            <caption class="visually-hidden">Registered customers</caption>
-            <thead>
-              <tr>
-                <th scope="col">Customer</th>
-                <th scope="col">Role</th>
-                <th scope="col">Status</th>
-                <th scope="col">Accounts</th>
-                <th scope="col">Balances</th>
-                <th scope="col">Joined</th>
-                <th scope="col" class="align-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in users" :key="row.id">
-                <td>
-                  <div class="cell-name">{{ row.firstName }} {{ row.lastName }}</div>
-                  <div class="tiny muted truncate">{{ row.email }}</div>
-                </td>
-                <td><StatusBadge :status="row.role" /></td>
-                <td><StatusBadge :status="row.status" /></td>
-                <td class="numeric">{{ row.accounts.length }}</td>
-                <td class="tiny numeric">{{ balanceSummary(row.accounts) }}</td>
-                <td class="tiny muted">{{ date(row.createdAt) }}</td>
-                <td class="align-right">
-                  <span v-if="row.id === currentUser?.id" class="tiny muted">You</span>
-                  <div v-else class="row actions">
-                    <button
-                      class="btn btn-secondary btn-sm"
-                      type="button"
-                      :aria-label="`${row.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'} ${row.firstName} ${row.lastName}`"
-                      @click="askStatusChange(row)"
-                    >
-                      {{ row.status === 'ACTIVE' ? 'Suspend' : 'Reactivate' }}
-                    </button>
-                    <button
-                      class="btn btn-ghost btn-sm"
-                      type="button"
-                      :aria-label="`${row.role === 'ADMIN' ? 'Revoke admin from' : 'Make admin'} ${row.firstName} ${row.lastName}`"
-                      @click="askRoleChange(row)"
-                    >
-                      {{ row.role === 'ADMIN' ? 'Revoke admin' : 'Make admin' }}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <AppPagination
-          v-if="pagination"
-          :page="pagination.page"
-          :pages="pagination.pages"
-          :total="pagination.total"
-          label="users"
-          @update:page="page = $event"
-        />
-      </template>
-
-      <EmptyState v-else icon="search" title="No users found" description="Try a different search." />
+  <div class="page">
+    <h1>{{ t('nav.adminUsers') }}</h1>
+    <FormAlert v-if="error" :text="t('error.generic')" />
+    <section class="panel">
+      <div class="search"><UiInput v-model="typed" type="search" icon="search" size="lg" clearable :placeholder="t('admin.searchUsers')" :aria-label="t('admin.searchUsers')" /></div>
+      <ul class="list">
+        <li v-for="person in users" :key="person.id">
+          <MerchantMark :name="`${person.firstName} ${person.lastName}`" person :size="44" />
+          <span class="text"><span class="strong clip">{{ person.firstName }} {{ person.lastName }}</span><span class="small muted clip">{{ person.email }}</span><span class="small muted">{{ t('admin.joined', { date: date(person.createdAt) }) }}</span></span>
+          <span class="tags"><StatusBadge v-if="person.role === 'ADMIN'" status="ADMIN" /><StatusBadge v-if="person.status !== 'ACTIVE'" :status="person.status" /></span>
+          <span class="num held">{{ held(person) }}</span>
+          <UiMenu v-if="person.id !== me?.id" :label="t('admin.actions', { name: person.firstName })">
+            <template #trigger="{ toggle, setRef, attrs }"><button :ref="setRef" type="button" class="dots" :aria-label="t('admin.actions', { name: `${person.firstName} ${person.lastName}` })" v-bind="attrs" @click="toggle"><AppIcon name="more" :size="20" /></button></template>
+            <template #default="{ close }">
+              <UiMenuItem icon="lock" :danger="person.status === 'ACTIVE'" @click="close(); asking = { person, kind: person.status === 'ACTIVE' ? 'suspend' : 'restore' }">{{ t(person.status === 'ACTIVE' ? 'admin.suspend' : 'admin.restore') }}</UiMenuItem>
+              <UiMenuItem icon="shield" @click="close(); asking = { person, kind: person.role === 'ADMIN' ? 'demote' : 'promote' }">{{ t(person.role === 'ADMIN' ? 'admin.demote' : 'admin.promote') }}</UiMenuItem>
+            </template>
+          </UiMenu>
+          <span v-else class="dots" />
+        </li>
+      </ul>
+      <EmptyState v-if="!users.length" icon="search" :title="t('search.none')" compact />
+      <PageNumbers v-if="data" :page="page" :pages="data.pagination.pages" :total="data.pagination.total" @change="page = $event" />
     </section>
-
     <ConfirmDialog
-      :open="pendingAction !== null"
-      :title="pendingAction?.title ?? ''"
-      :description="pendingAction?.description"
-      :confirm-label="pendingAction?.confirmLabel"
-      :tone="pendingAction?.tone"
-      :pending="applying"
-      @confirm="applyAction"
-      @cancel="pendingAction = null"
+      :open="Boolean(asking)" :title="asking ? t(`admin.${asking.kind}Ask`, { name: `${asking.person.firstName} ${asking.person.lastName}` }) : ''" :description="asking ? t(`admin.${asking.kind}Text`) : ''"
+      :confirm-label="asking ? t(`admin.${asking.kind}`) : ''" :danger="asking?.kind !== 'restore'" :pending="busy" @confirm="apply" @cancel="asking = null"
     />
   </div>
 </template>
 
 <style scoped>
-.search-field { max-width: 260px; }
-.cell-name { font-weight: 600; }
-.actions { justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.search { max-width: 460px; margin-bottom: 8px; }
+.list li { display: flex; align-items: center; gap: 12px; min-height: 80px; padding: 10px 0; }
+.list li + li { border-top: 1px solid var(--line); }
+.text { display: grid; flex: 1; min-width: 0; }
+.tags { display: flex; gap: 6px; }
+.held { max-width: 320px; font-weight: 500; text-align: right; white-space: normal; }
+.dots { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-control); color: var(--ink-2); }
+button.dots:hover { background: var(--fill); }
+@media (max-width: 760px) { .list li { flex-wrap: wrap; } .text { flex-basis: 50%; } .held { order: 5; width: 100%; max-width: none; padding-left: 56px; text-align: left; } .tags { order: 6; padding-left: 56px; } }
 </style>

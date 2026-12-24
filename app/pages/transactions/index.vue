@@ -1,253 +1,118 @@
-<!-- Filterable transaction history with CSV export. -->
+<!-- The whole history: grouped by day, narrowed with search and chips, details at the side. -->
 <script setup lang="ts">
-const ledger = useLedger()
-useHead({ title: 'Transactions — NeoBank' })
+import type { EntryLike } from '~/components/EntryRow.vue'
+import { originalOfDemoText } from '~~/shared/serverText'
 
+const { t, ts, locale } = useI18n()
+const { dayKey } = useFormat()
+const { category } = useLabels()
 const route = useRoute()
 const router = useRouter()
-const { signedMoney, dateTime, maskIban } = useFormat()
-const { forEntry } = useCounterparty()
+useAppTitle(() => t('nav.activity'))
 
-const { data: accountData } = await useFetch('/api/accounts', { headers: useApiHeaders() })
-const accounts = computed(() => accountData.value?.accounts ?? [])
+const read = (name: string) => (typeof route.query[name] === 'string' ? (route.query[name] as string) : '')
+const filters = reactive({ search: read('search'), accountId: read('accountId'), direction: read('direction'), category: read('category'), from: read('from'), to: read('to') })
+const page = ref(Number(read('page')) || 1)
+const search = ref(filters.search)
 
-const filters = reactive({
-  accountId: (route.query.accountId as string) ?? '',
-  type: (route.query.type as string) ?? '',
-  search: (route.query.search as string) ?? '',
-  from: (route.query.from as string) ?? '',
-  to: (route.query.to as string) ?? '',
-  page: Number(route.query.page) || 1,
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(search, (value) => {
+  clearTimeout(timer)
+  timer = setTimeout(() => { filters.search = value.trim() }, 250)
 })
+watch(filters, () => { page.value = 1 })
 
-const query = computed(() => {
-  const params: Record<string, string | number> = { page: filters.page, perPage: 20 }
+/** Only what is set; the same object goes to the list, the address and the CSV file. */
+const chosen = computed(() => Object.fromEntries(Object.entries(filters).filter(([, value]) => value)))
+const wanted = computed(() => {
+  const alt = locale.value === 'pl' && filters.search ? originalOfDemoText(filters.search) : undefined
 
-  if (filters.accountId) params.accountId = filters.accountId
-  if (filters.type) params.type = filters.type
-  if (filters.search) params.search = filters.search
-  if (filters.from) params.from = filters.from
-  if (filters.to) params.to = filters.to
-
-  return params
+  return { ...chosen.value, ...(alt ? { searchAlt: alt } : {}) }
 })
+const query = computed(() => ({ ...wanted.value, page: page.value, perPage: 30 }))
 
-const { data, pending } = await useFetch('/api/transactions', {
-  query,
-  headers: useApiHeaders(),
+const [{ accounts }, { data, pending, error }] = await Promise.all([
+  useAccounts(),
+  useFetch<{ transactions: EntryLike[]; pagination: { page: number; pages: number; total: number } }>('/api/transactions' as string, { query, headers: useApiHeaders() }),
+])
+const entries = computed(() => data.value?.transactions ?? [])
+
+watch([chosen, page], () => {
+  router.replace({ query: { ...chosen.value, ...(page.value > 1 ? { page: String(page.value) } : {}) } })
 })
-
-const transactions = computed(() => data.value?.transactions ?? [])
-const pagination = computed(() => data.value?.pagination)
-
-watch(
-  () => [filters.accountId, filters.type, filters.search, filters.from, filters.to],
-  () => { filters.page = 1 },
-)
-
-// Mirror the full filter set into the URL so a filtered statement is shareable.
-watch(query, (params) => {
-  const clean: Record<string, string> = {}
-
-  for (const [key, value] of Object.entries(params)) {
-    if (key === 'perPage' || (key === 'page' && value === 1)) continue
-    clean[key] = String(value)
-  }
-
-  router.replace({ query: clean })
-})
-
-function resetFilters() {
-  filters.accountId = ''
-  filters.type = ''
-  filters.search = ''
-  filters.from = ''
-  filters.to = ''
-  filters.page = 1
+function turn(next: number) {
+  page.value = next
+  window.scrollTo({ top: 0 })
 }
 
-const hasFilters = computed(
-  () => Boolean(filters.accountId || filters.type || filters.search || filters.from || filters.to),
-)
+function reset() {
+  search.value = ''
+  Object.assign(filters, { search: '', accountId: '', direction: '', category: '', from: '', to: '' })
+}
 
-const exportUrl = computed(() => {
-  const params = new URLSearchParams()
+const period = computed({
+  get: () => {
+    if (!filters.from && !filters.to) return ''
+    if (filters.to) return 'own'
 
-  if (filters.accountId) params.set('accountId', filters.accountId)
-  if (filters.from) params.set('from', filters.from)
-  if (filters.to) params.set('to', filters.to)
-
-  const qs = params.toString()
-
-  return `/api/transactions/export${qs ? `?${qs}` : ''}`
+    return [7, 30, 90].find((days) => filters.from === back(days))?.toString() ?? 'own'
+  },
+  set: (value) => {
+    filters.to = ''
+    filters.from = value && value !== 'own' ? back(Number(value)) : value === 'own' ? filters.from || back(30) : ''
+    if (value === 'own') filters.to = dayKey(new Date())
+  },
 })
+const back = (days: number) => dayKey(new Date(Date.now() - (days - 1) * 86_400_000))
+
+const csv = computed(() => `/api/transactions/export?${new URLSearchParams(wanted.value)}`)
+const pdf = computed(() => `/statement?${new URLSearchParams({ ...(filters.accountId ? { account: filters.accountId } : {}), ...(filters.from ? { from: filters.from } : {}), ...(filters.to ? { to: filters.to } : {}) })}`)
+const filtered = computed(() => Object.keys(chosen.value).length > 0)
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <h1>Transactions</h1>
-        <p class="muted small">Every entry across your accounts.</p>
+  <div class="page">
+    <header class="page-head">
+      <h1>{{ t('nav.activity') }}</h1>
+      <div class="actions">
+        <UiButton variant="secondary" icon="download" :href="csv">{{ t('activity.csv') }}</UiButton>
+        <UiButton variant="secondary" icon="file" :to="pdf">{{ t('activity.pdf') }}</UiButton>
       </div>
-      <div class="row">
-        <a class="btn btn-secondary btn-sm" :href="exportUrl" download>Export CSV</a>
-        <NuxtLink to="/statement" class="btn btn-secondary btn-sm">Statement</NuxtLink>
-        <NuxtLink to="/transfer" class="btn btn-sm">Send money</NuxtLink>
-      </div>
-    </div>
+    </header>
 
-    <section class="card">
-      <h2 class="visually-hidden">Filters</h2>
+    <section class="panel">
       <div class="filters">
-        <FormField v-slot="field" label="Account">
-          <select :id="field.id" v-model="filters.accountId" class="select">
-            <option value="">All accounts</option>
-            <option v-for="account in accounts" :key="account.id" :value="account.id">
-              {{ account.name }}
-            </option>
-          </select>
-        </FormField>
-
-        <FormField v-slot="field" label="Type">
-          <select :id="field.id" v-model="filters.type" class="select">
-            <option value="">All types</option>
-            <option value="INTERNAL">Internal</option>
-            <option value="EXTERNAL">External</option>
-            <option value="DEPOSIT">Deposit</option>
-            <option value="WITHDRAWAL">Withdrawal</option>
-          </select>
-        </FormField>
-
-        <FormField v-slot="field" label="From">
-          <input :id="field.id" v-model="filters.from" class="input" type="date">
-        </FormField>
-
-        <FormField v-slot="field" label="To">
-          <input :id="field.id" v-model="filters.to" class="input" type="date">
-        </FormField>
-
-        <FormField v-slot="field" label="Search" class="filter-search">
-          <input
-            :id="field.id"
-            v-model.lazy="filters.search"
-            class="input"
-            type="search"
-            placeholder="Title, reference or recipient"
-          >
-        </FormField>
-
-        <div class="field filter-reset">
-          <button
-            class="btn btn-secondary"
-            type="button"
-            :disabled="!hasFilters"
-            @click="resetFilters"
-          >
-            Clear
-          </button>
+        <div class="search"><UiInput v-model="search" type="search" icon="search" size="lg" clearable :placeholder="t('activity.search')" :aria-label="t('activity.search')" /></div>
+        <div class="chips" role="group" :aria-label="t('activity.filters')">
+          <UiSelect v-model="filters.accountId" :chip="t('entry.account')" :options="[{ value: '', label: t('activity.allAccounts') }, ...accounts.map((account) => ({ value: account.id, label: ts(account.name) }))]" />
+          <UiSelect v-model="filters.category" :chip="t('entry.category')" :options="[{ value: '', label: t('activity.allCategories') }, ...[...SPENDING_CATEGORIES, 'INCOME', 'TRANSFER'].map((value) => ({ value, label: category(value), icon: CATEGORY_ICONS[value] }))]" />
+          <UiSelect v-model="filters.direction" :chip="t('activity.direction')" :options="[{ value: '', label: t('activity.both') }, { value: 'IN', label: t('activity.in'), icon: 'arrow-down-left' }, { value: 'OUT', label: t('activity.out'), icon: 'arrow-up-right' }]" />
+          <UiSelect v-model="period" :chip="t('activity.period')" :options="[{ value: '', label: t('activity.anyTime') }, { value: '7', label: t('activity.days', { n: 7 }) }, { value: '30', label: t('activity.days', { n: 30 }) }, { value: '90', label: t('activity.days', { n: 90 }) }, { value: 'own', label: t('activity.ownPeriod') }]" />
+          <template v-if="period === 'own'"><UiDateField v-model="filters.from" :chip="t('activity.from')" :max="filters.to || undefined" /><UiDateField v-model="filters.to" :chip="t('activity.to')" :min="filters.from || undefined" /></template>
+          <UiButton v-if="filtered" variant="quiet" size="md" @click="reset">{{ t('activity.reset') }}</UiButton>
         </div>
       </div>
-    </section>
 
-    <section class="card">
-      <SkeletonBlock v-if="pending" :rows="8" height="34px" />
+      <FormAlert v-if="error" :text="t('error.generic')" />
+      <SkeletonRows v-else-if="pending && !entries.length" :rows="8" />
+      <EntryDays v-else-if="entries.length" :entries="entries" account class="flush" :class="{ waiting: pending }" />
+      <EmptyState v-else-if="filtered" icon="search" :title="t('activity.none')" :text="t('activity.noneText')"><UiButton variant="secondary" @click="reset">{{ t('activity.reset') }}</UiButton></EmptyState>
+      <EmptyState v-else icon="receipt" :title="t('activity.empty')" :text="t('activity.emptyText')" />
 
-      <template v-else-if="transactions.length">
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Transactions table">
-          <table class="table">
-            <caption class="visually-hidden">
-              Your transactions, newest first
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Description</th>
-                <th scope="col">Counterparty</th>
-                <th scope="col">Account</th>
-                <th scope="col">Type</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="align-right">Amount</th>
-                <th scope="col" class="align-right">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="entry in transactions" :key="entry.id">
-                <td class="tiny muted">{{ dateTime(entry.bookedAt) }}</td>
-                <td>
-                  <NuxtLink :to="`/transactions/${entry.id}`" class="cell-title truncate">
-                    {{ entry.transfer.title }}
-                  </NuxtLink>
-                  <div class="tiny muted mono">{{ entry.transfer.reference }}</div>
-                </td>
-                <td>
-                  <div class="truncate">{{ forEntry(entry.transfer, entry.direction) }}</div>
-                  <div v-if="entry.transfer.externalIban" class="tiny muted mono">
-                    {{ maskIban(entry.transfer.externalIban) }}
-                  </div>
-                </td>
-                <td class="tiny">{{ entry.account.name }}</td>
-                <td><span class="badge">{{ entry.transfer.type }}</span></td>
-                <td><StatusBadge :status="entry.transfer.status" /></td>
-                <td class="align-right numeric">
-                  <span :class="entry.direction === 'CREDIT' ? 'amount-positive' : 'amount-negative'">
-                    <button type="button" class="ledger-link" :aria-label="`${signedMoney(entry.amountCents, entry.account.currency)}, show the ledger`" @click="ledger.openTransfer(entry.transferId)">
-                      {{ signedMoney(entry.amountCents, entry.account.currency) }}
-                    </button>
-                  </span>
-                </td>
-                <td class="align-right numeric tiny muted">
-                  {{ signedMoney(entry.balanceAfterCents, entry.account.currency).replace('+', '') }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <AppPagination
-          v-if="pagination"
-          :page="pagination.page"
-          :pages="pagination.pages"
-          :total="pagination.total"
-          label="transactions"
-          @update:page="filters.page = $event"
-        />
-      </template>
-
-      <EmptyState
-        v-else
-        icon="search"
-        title="No transactions found"
-        :description="
-          hasFilters
-            ? 'Try widening your filters or clearing them.'
-            : 'Activity will appear here once money moves.'
-        "
-      >
-        <template v-if="hasFilters" #action>
-          <button class="btn btn-secondary btn-sm" type="button" @click="resetFilters">
-            Clear filters
-          </button>
-        </template>
-      </EmptyState>
+      <PageNumbers v-if="data" :page="page" :pages="data.pagination.pages" :total="data.pagination.total" @change="turn" />
     </section>
   </div>
 </template>
 
 <style scoped>
-.filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  align-items: end;
-}
-
-.filter-search { grid-column: span 2; }
-.filter-reset { justify-content: flex-end; }
-.cell-title { font-weight: 570; max-width: 220px; display: block; color: inherit; }
-.cell-title:hover { color: var(--primary); }
-
-@media (max-width: 700px) {
-  .filter-search { grid-column: span 1; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+.search { max-width: 480px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.flush { margin-inline: -10px; }
+.waiting { opacity: 0.6; }
+@media (max-width: 640px) {
+  .page-head .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .chips { flex-wrap: nowrap; margin-inline: -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .chips > :deep(*) { flex-shrink: 0; }
 }
 </style>

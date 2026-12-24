@@ -1,9 +1,15 @@
-<!-- Root component: the layout outlet, route announcer and toast host. -->
+<!-- Root component: the layout outlet, messages and the update notice. -->
+<script setup lang="ts">
+const { locale } = useI18n()
+useHead({ htmlAttrs: { lang: locale } })
+</script>
+
 <template>
   <div>
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
+    <NuxtLoadingIndicator color="var(--brand)" :height="2" />
+    <NuxtRouteAnnouncer />
+    <NuxtLayout><NuxtPage /></NuxtLayout>
     <ToastHost />
+    <UpdateNotice />
   </div>
 </template>

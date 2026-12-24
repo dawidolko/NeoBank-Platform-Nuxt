@@ -1,402 +1,169 @@
-<!-- One account: balance, cards, statement, top-up, rename and close. -->
+<!-- One account: its number, movements, warning level, and the proof that its balance is right. -->
 <script setup lang="ts">
+import type { EntryLike } from '~/components/EntryRow.vue'
+import type { BankAccount } from '~/composables/useAccounts'
+
+type Full = BankAccount & { entries: Array<Omit<EntryLike, 'account'>>; cards: Array<{ id: string; last4: string; design: string; status: string; brand: string }> }
+
 const route = useRoute()
-const router = useRouter()
-const { money, iban, date } = useFormat()
+const { t, ts } = useI18n()
+const { money, iban, date, toInput } = useFormat()
+const { accountType } = useLabels()
 const toast = useToast()
-const ledger = useLedger()
 
-const { data, pending, error, refresh } = await useFetch(`/api/accounts/${route.params.id}`, {
-  headers: useApiHeaders(),
-})
+const { data, error, refresh } = await useFetch<{ account: Full }>(`/api/accounts/${route.params.id}` as string, { headers: useApiHeaders() })
+if (error.value) throw createError({ statusCode: 404, fatal: true })
+const account = computed(() => data.value!.account)
+const active = computed(() => account.value.status === 'ACTIVE')
+const entries = computed(() => account.value.entries.map((entry) => ({ ...entry, account: { name: account.value.name, currency: account.value.currency } })))
+useAppTitle(() => ts(account.value.name))
 
-const account = computed(() => data.value?.account)
+const dialog = ref<'' | 'top' | 'rename' | 'alert' | 'close' | 'proof'>('')
+const value = ref('')
+const { errors, submitting, formError, submit, clear } = useFormErrors()
 
-useHead({ title: () => `${account.value?.name ?? 'Account'} — NeoBank` })
+function show(kind: typeof dialog.value) {
+  clear()
+  value.value = kind === 'rename' ? account.value.name : kind === 'alert' ? toInput(account.value.lowBalanceCents) : ''
+  dialog.value = kind
+}
 
-const copied = ref(false)
-const depositAmount = ref('')
-const depositErrors = useFormErrors()
+// The overview of a new customer sends them straight to the first deposit.
+onMounted(() => { if (route.query.top) show('top') })
 
-const renaming = ref(false)
-const renameValue = ref('')
-const renameErrors = useFormErrors()
-
-const closing = ref(false)
-const closePending = ref(false)
-
-const alertValue = ref('')
-const alertErrors = useFormErrors()
-
-watchEffect(() => {
-  const threshold = account.value?.lowBalanceCents
-
-  alertValue.value = threshold ? (Number(BigInt(threshold)) / 100).toFixed(2) : ''
-})
-
-async function saveAlert(clear = false) {
-  if (!account.value) return
-
-  const result = await alertErrors.submit(
-    () =>
-      $fetch<{ account: { lowBalanceCents: string | null } }>(
-        `/api/accounts/${account.value!.id}/alert`,
-        { method: 'PATCH', body: { amount: clear ? null : alertValue.value } },
-      ),
-    'Could not update the alert.',
-  )
-
-  if (!result) return
-
-  toast.success(clear ? 'Alert removed' : 'Alert saved')
+async function send(done: string, action: () => Promise<unknown>) {
+  if (!(await submit(action))) return
+  toast.success(done)
+  dialog.value = ''
   await refresh()
 }
 
-const canClose = computed(
-  () => account.value?.status === 'ACTIVE' && BigInt(account.value.balanceCents) === 0n,
-)
+const path = computed(() => `/api/accounts/${account.value.id}` as string)
+const topUp = () => send(t('account.topped'), () => $fetch<unknown>('/api/transfers/deposit' as string, { method: 'POST', body: { accountId: account.value.id, amount: value.value, title: 'Top-up' } }))
+const rename = () => send(t('account.renamed'), () => $fetch<unknown>(path.value, { method: 'PATCH', body: { name: value.value } }))
+const saveAlert = (amount: string | null) => send(t(amount ? 'account.alertSaved' : 'account.alertRemoved'), () => $fetch<unknown>(`${path.value}/alert`, { method: 'PATCH', body: { amount } }))
 
-async function copyIban() {
-  if (!account.value) return
+async function close() {
+  const ok = await submit(() => $fetch<unknown>(path.value, { method: 'DELETE' }).then(() => true))
+  if (!ok) return toast.error(t('account.notClosed'), formError.value)
+  toast.success(t('account.closed'))
+  await navigateTo('/accounts')
+}
 
+interface Proof { balanceCents: string; sumCents: string; entryCount: number; currency: string }
+const proof = ref<Proof | null>(null)
+async function prove() {
+  proof.value = null
+  show('proof')
+  proof.value = await $fetch<{ account: Proof }>(`/api/ledger/account/${account.value.id}` as string).then((answer) => answer.account, () => null)
+}
+
+const copied = ref(false)
+async function copy() {
   try {
     await navigator.clipboard.writeText(account.value.iban)
     copied.value = true
     setTimeout(() => { copied.value = false }, 2000)
   } catch {
-    toast.error('Could not copy', 'Your browser blocked clipboard access.')
-  }
-}
-
-async function addFunds() {
-  if (!account.value) return
-
-  const result = await depositErrors.submit(
-    () =>
-      $fetch<{ transfer: { amountCents: string; currency: string } }>('/api/transfers/deposit', {
-        method: 'POST',
-        body: { accountId: account.value!.id, amount: depositAmount.value, title: 'Top-up' },
-      }),
-    'Could not add funds.',
-  )
-
-  if (!result) return
-
-  toast.success('Funds added', money(result.transfer.amountCents, result.transfer.currency))
-  depositAmount.value = ''
-  await refresh()
-}
-
-function startRename() {
-  renameValue.value = account.value?.name ?? ''
-  renaming.value = true
-}
-
-async function saveRename() {
-  if (!account.value) return
-
-  const result = await renameErrors.submit(
-    () =>
-      $fetch<{ account: { name: string } }>(`/api/accounts/${account.value!.id}`, {
-        method: 'PATCH',
-        body: { name: renameValue.value },
-      }),
-    'Could not rename the account.',
-  )
-
-  if (!result) return
-
-  toast.success('Account renamed', result.account.name)
-  renaming.value = false
-  await refresh()
-}
-
-async function confirmClose() {
-  if (!account.value) return
-
-  closePending.value = true
-
-  try {
-    await $fetch(`/api/accounts/${account.value.id}`, { method: 'DELETE' })
-    toast.success('Account closed', account.value.name)
-    closing.value = false
-    await router.push('/accounts')
-  } catch (requestError) {
-    toast.error('Could not close account', extractApiError(requestError).message)
-  } finally {
-    closePending.value = false
+    toast.error(t('ui.copyFailed'))
   }
 }
 </script>
 
 <template>
-  <div v-if="pending" class="stack">
-    <div class="card"><SkeletonBlock :rows="2" height="26px" /></div>
-    <div class="card"><SkeletonBlock :rows="5" /></div>
-  </div>
-
-  <div v-else-if="!account" class="card">
-    <EmptyState
-      icon="search"
-      title="Account not found"
-      :description="
-        error?.statusCode === 404
-          ? 'This account does not exist, or it is not yours.'
-          : 'We could not load this account. Please try again.'
-      "
-    >
-      <template #action>
-        <NuxtLink to="/accounts" class="btn btn-sm">Back to accounts</NuxtLink>
-      </template>
-    </EmptyState>
-  </div>
-
-  <div v-else class="stack">
-    <div class="row-between">
+  <div class="page">
+    <header class="page-head">
       <div>
-        <NuxtLink to="/accounts" class="small link-back">
-          <AppIcon name="arrow-left" :size="14" /> All accounts
-        </NuxtLink>
-        <h1>{{ account.name }}</h1>
-        <p class="muted small mono">{{ iban(account.iban) }}</p>
+        <NuxtLink to="/accounts" class="back"><AppIcon name="arrow-left" :size="16" />{{ t('nav.accounts') }}</NuxtLink>
+        <h1>{{ ts(account.name) }}</h1>
+        <p>{{ accountType(account.type) }}<StatusBadge v-if="!active" :status="account.status" class="state" /></p>
       </div>
-
-      <div class="row">
-        <button class="btn btn-secondary btn-sm" type="button" @click="ledger.openAccount(account.id)">
-          <AppIcon name="receipt" :size="14" /> Show the ledger
-        </button>
-        <NuxtLink :to="`/statement?account=${account.id}`" class="btn btn-secondary btn-sm">Statement</NuxtLink>
-        <button class="btn btn-secondary btn-sm" type="button" @click="copyIban">
-          <AppIcon :name="copied ? 'check' : 'copy'" :size="14" />
-          {{ copied ? 'Copied' : 'Copy IBAN' }}
-        </button>
-        <button class="btn btn-secondary btn-sm" type="button" @click="startRename">Rename</button>
-        <NuxtLink
-          v-if="account.status === 'ACTIVE'"
-          :to="`/transfer?from=${account.id}`"
-          class="btn btn-sm"
-        >
-          Send money
-        </NuxtLink>
+      <div v-if="active" class="actions">
+        <UiButton icon="send" :to="`/transfer?from=${account.id}`">{{ t('nav.send') }}</UiButton>
+        <UiButton variant="secondary" icon="plus" @click="show('top')">{{ t('account.top') }}</UiButton>
+        <UiButton variant="secondary" icon="file" :to="`/statement?account=${account.id}`">{{ t('account.statement') }}</UiButton>
       </div>
-    </div>
+    </header>
 
-    <div class="grid grid-4">
-      <StatCard
-        label="Balance"
-        :value="money(account.balanceCents, account.currency)"
-        :hint="`${account.currency} account`"
-      />
-      <StatCard label="Account type" :value="account.type" hint="Product" />
-      <StatCard
-        label="Overdraft"
-        :value="money(account.overdraftCents, account.currency)"
-        hint="Available credit"
-      />
-      <div class="card stat-status">
-        <span class="label">Status</span>
-        <StatusBadge :status="account.status" />
-        <span class="tiny muted">Opened {{ date(account.createdAt) }}</span>
-      </div>
-    </div>
-
-    <div class="grid grid-2">
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Recent activity</h2>
-          <NuxtLink :to="`/transactions?accountId=${account.id}`" class="small">View all →</NuxtLink>
-        </div>
-
-        <div v-if="account.entries?.length">
-          <TransactionRow
-            v-for="entry in account.entries"
-            :key="entry.id"
-            :entry="entry"
-            :currency="account.currency"
-          />
-        </div>
-
-        <EmptyState v-else icon="inbox" title="No activity yet" />
+    <div class="cols">
+      <section class="panel">
+        <header class="panel-head"><h2>{{ t('overview.activity') }}</h2><UiButton :to="`/transactions?accountId=${account.id}`" variant="quiet" size="sm">{{ t('ui.seeAll') }}</UiButton></header>
+        <EntryDays v-if="entries.length" :entries="entries" class="flush" />
+        <EmptyState v-else icon="receipt" :title="t('activity.empty')" :text="t('activity.emptyText')"><UiButton v-if="active" variant="secondary" @click="show('top')">{{ t('account.top') }}</UiButton></EmptyState>
       </section>
 
       <div class="stack">
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Cards</h2>
-          </div>
-
-          <div v-if="account.cards?.length" class="stack card-list">
-            <div v-for="card in account.cards" :key="card.id" class="bank-card">
-              <div class="row-between">
-                <span class="card-brand">{{ card.brand }}</span>
-                <StatusBadge :status="card.status" />
-              </div>
-              <p class="card-number mono">•••• •••• •••• {{ card.last4 }}</p>
-              <div class="row-between">
-                <span class="tiny">{{ card.type }}</span>
-                <span class="tiny numeric">
-                  {{ String(card.expiryMonth).padStart(2, '0') }}/{{ String(card.expiryYear).slice(-2) }}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <EmptyState v-else icon="credit-card" title="No cards issued" />
+        <section class="panel">
+          <p class="muted">{{ t('account.balance') }}</p>
+          <p class="amount num">{{ money(account.balanceCents, account.currency) }}</p>
+          <p v-if="BigInt(account.overdraftCents) > 0n" class="small muted">{{ t('account.overdraft', { amount: money(account.overdraftCents, account.currency) }) }}</p>
+          <button type="button" class="link-button proof" @click="prove">{{ t('account.proof') }}</button>
+          <dl class="facts">
+            <div class="number"><dt>IBAN</dt><dd class="num">{{ iban(account.iban) }}</dd></div>
+            <div><dt>{{ t('account.since') }}</dt><dd>{{ date(account.createdAt) }}</dd></div>
+          </dl>
+          <UiButton variant="secondary" size="lg" block :icon="copied ? 'check' : 'copy'" @click="copy">{{ t(copied ? 'ui.copied' : 'account.copy') }}</UiButton>
         </section>
 
-        <section v-if="account.status === 'ACTIVE'" class="card stack">
-          <h2 class="card-title">Add funds</h2>
-          <p class="tiny muted">Simulates an incoming payment into this account.</p>
-
-          <form class="deposit-form" @submit.prevent="addFunds">
-            <FormField v-slot="field" label="Amount" :error="depositErrors.errors.value.amount || depositErrors.errors.value.form">
-              <div class="row deposit-row">
-                <input
-                  :id="field.id"
-                  v-model="depositAmount"
-                  class="input numeric"
-                  :class="{ 'has-error': field.invalid }"
-                  :aria-invalid="field.invalid"
-                  :aria-describedby="field.describedBy"
-                  inputmode="decimal"
-                  placeholder="250.00"
-                >
-                <button
-                  class="btn"
-                  type="submit"
-                  :disabled="depositErrors.submitting.value || !depositAmount"
-                >
-                  {{ depositErrors.submitting.value ? 'Adding…' : 'Add' }}
-                </button>
-              </div>
-            </FormField>
-          </form>
+        <section v-if="active" class="panel settings">
+          <h2>{{ t('account.settings') }}</h2>
+          <ul>
+            <li><span class="text"><span class="strong">{{ t('account.alert') }}</span><span class="small muted">{{ account.lowBalanceCents ? t('account.alertOn', { amount: money(account.lowBalanceCents, account.currency) }) : t('account.alertOff') }}</span></span><UiButton variant="secondary" size="md" @click="show('alert')">{{ t('ui.edit') }}<span class="sr-only">: {{ t('account.alert') }}</span></UiButton></li>
+            <li><span class="text"><span class="strong">{{ t('accounts.name') }}</span><span class="small muted clip">{{ ts(account.name) }}</span></span><UiButton variant="secondary" size="md" @click="show('rename')">{{ t('ui.edit') }}<span class="sr-only">: {{ t('accounts.name') }}</span></UiButton></li>
+            <li><span class="text"><span class="strong">{{ t('account.close') }}</span><span class="small muted">{{ t(BigInt(account.balanceCents) === 0n ? 'account.closeReady' : 'account.closeNot') }}</span></span><UiButton variant="secondary" size="md" :disabled="BigInt(account.balanceCents) !== 0n" @click="show('close')">{{ t('account.closeShort') }}</UiButton></li>
+          </ul>
         </section>
 
-        <section v-if="account.status === 'ACTIVE'" class="card stack">
-          <h2 class="card-title">Low balance alert</h2>
-          <p class="tiny muted">
-            Get notified when this account drops below a threshold. Fires once per
-            crossing, not on every payment underneath it.
-          </p>
-
-          <form class="stack-sm" @submit.prevent="saveAlert(false)">
-            <FormField
-              v-slot="field"
-              label="Notify me below"
-              :error="alertErrors.errors.value.amount || alertErrors.errors.value.form"
-            >
-              <div class="row deposit-row">
-                <input
-                  :id="field.id"
-                  v-model="alertValue"
-                  class="input numeric"
-                  :class="{ 'has-error': field.invalid }"
-                  :aria-invalid="field.invalid"
-                  :aria-describedby="field.describedBy"
-                  inputmode="decimal"
-                  placeholder="5000.00"
-                >
-                <button class="btn" type="submit" :disabled="alertErrors.submitting.value || !alertValue">
-                  Save
-                </button>
-                <button
-                  v-if="account.lowBalanceCents"
-                  class="btn btn-ghost"
-                  type="button"
-                  :disabled="alertErrors.submitting.value"
-                  @click="saveAlert(true)"
-                >
-                  Clear
-                </button>
-              </div>
-            </FormField>
-          </form>
-        </section>
-
-        <section class="card stack">
-          <h2 class="card-title">Close account</h2>
-          <p class="tiny muted">
-            {{
-              account.status === 'CLOSED'
-                ? 'This account is already closed.'
-                : canClose
-                  ? 'Closing keeps your statement history but stops all new activity.'
-                  : 'Move the remaining balance out before this account can be closed.'
-            }}
-          </p>
-          <div>
-            <button
-              class="btn btn-danger btn-sm"
-              type="button"
-              :disabled="!canClose"
-              @click="closing = true"
-            >
-              Close account
-            </button>
-          </div>
+        <section v-if="account.cards.length" class="panel">
+          <h2>{{ t('nav.cards') }}</h2>
+          <ul class="cards"><li v-for="card in account.cards" :key="card.id"><BankCard mini :design="card.design" /><span class="num">•••• {{ card.last4 }}</span><StatusBadge v-if="card.status !== 'ACTIVE'" :status="card.status" /></li></ul>
         </section>
       </div>
     </div>
 
-    <AppModal :open="renaming" title="Rename account" @close="renaming = false">
-      <form id="rename-form" @submit.prevent="saveRename">
-        <FormField v-slot="field" label="Account name" :error="renameErrors.errors.value.name || renameErrors.errors.value.form">
-          <input
-            :id="field.id"
-            v-model="renameValue"
-            class="input"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            maxlength="60"
-          >
-        </FormField>
+    <UiDialog :open="dialog === 'top'" :title="t('account.top')" :description="t('account.topText')" @close="dialog = ''">
+      <form id="top" class="form" @submit.prevent="topUp">
+        <UiField :label="t('send.amount')" :error="errors.amount || formError"><UiInput v-model="value" data-autofocus numeric inputmode="decimal" :suffix="account.currency" placeholder="100,00" /></UiField>
       </form>
+      <template #footer><UiButton variant="secondary" size="xl" @click="dialog = ''">{{ t('ui.cancel') }}</UiButton><UiButton type="submit" form="top" size="xl" :loading="submitting">{{ t('account.topShort') }}</UiButton></template>
+    </UiDialog>
 
-      <template #footer>
-        <button class="btn btn-secondary" type="button" @click="renaming = false">Cancel</button>
-        <button
-          class="btn"
-          type="submit"
-          form="rename-form"
-          :disabled="renameErrors.submitting.value || renameValue.trim().length < 2"
-        >
-          {{ renameErrors.submitting.value ? 'Saving…' : 'Save name' }}
-        </button>
-      </template>
-    </AppModal>
+    <UiDialog :open="dialog === 'rename'" :title="t('accounts.name')" @close="dialog = ''">
+      <form id="rename" class="form" @submit.prevent="rename"><UiField :label="t('accounts.name')" :error="errors.name || formError"><UiInput v-model="value" data-autofocus maxlength="60" /></UiField></form>
+      <template #footer><UiButton variant="secondary" size="xl" @click="dialog = ''">{{ t('ui.cancel') }}</UiButton><UiButton type="submit" form="rename" size="xl" :loading="submitting">{{ t('ui.save') }}</UiButton></template>
+    </UiDialog>
 
-    <ConfirmDialog
-      :open="closing"
-      title="Close this account?"
-      :description="`${account.name} will stop accepting transfers and its cards will be blocked. Your transaction history stays available.`"
-      confirm-label="Close account"
-      tone="danger"
-      :pending="closePending"
-      @confirm="confirmClose"
-      @cancel="closing = false"
-    />
+    <UiDialog :open="dialog === 'alert'" :title="t('account.alert')" :description="t('account.alertText')" @close="dialog = ''">
+      <form id="alert" class="form" @submit.prevent="saveAlert(value)"><UiField :label="t('account.alertLevel')" :error="errors.amount || formError"><UiInput v-model="value" data-autofocus numeric inputmode="decimal" :suffix="account.currency" /></UiField></form>
+      <template #footer><UiButton v-if="account.lowBalanceCents" variant="secondary" size="xl" @click="saveAlert(null)">{{ t('account.alertRemove') }}</UiButton><UiButton type="submit" form="alert" size="xl" :loading="submitting">{{ t('ui.save') }}</UiButton></template>
+    </UiDialog>
+
+    <ConfirmDialog :open="dialog === 'close'" :title="t('account.closeAsk')" :description="t('account.closeText')" :confirm-label="t('account.close')" danger :pending="submitting" @confirm="close" @cancel="dialog = ''" />
+
+    <UiDialog :open="dialog === 'proof'" :title="t('account.proofTitle')" :description="t('account.proofText')" @close="dialog = ''">
+      <SkeletonRows v-if="!proof" :rows="2" />
+      <dl v-else class="facts">
+        <div><dt>{{ t('account.entries') }}</dt><dd class="num">{{ proof.entryCount }}</dd></div>
+        <div><dt>{{ t('account.entrySum') }}</dt><dd class="num strong">{{ money(proof.sumCents, proof.currency) }}</dd></div>
+        <div><dt>{{ t('account.stored') }}</dt><dd class="num strong">{{ money(proof.balanceCents, proof.currency) }}</dd></div>
+        <div><dt>{{ t('account.difference') }}</dt><dd class="num strong in">{{ money(BigInt(proof.sumCents) - BigInt(proof.balanceCents), proof.currency) }}</dd></div>
+      </dl>
+    </UiDialog>
   </div>
 </template>
 
 <style scoped>
-.account-actions { flex-wrap: wrap; }
-.stat-status { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-.card-list { gap: 11px; }
-
-.bank-card {
-  padding: 15px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.card-brand { font-weight: 650; font-size: 0.88rem; }
-.card-number { font-size: 0.95rem; letter-spacing: 0.06em; }
-.deposit-row { gap: 9px; align-items: stretch; }
-.deposit-row .input { flex: 1; }
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; color: var(--ink-2); font-size: var(--t-14); font-weight: 500; }
+.state { margin-left: 8px; }
+.flush { margin-inline: -10px; }
+.amount { font-size: var(--t-30); font-weight: 600; letter-spacing: -0.03em; line-height: 1.25; }
+.proof { min-height: 32px; font-size: var(--t-14); }
+.facts { margin: 8px 0 14px; }
+.number { flex-wrap: wrap; }
+.settings li { display: flex; align-items: center; gap: 12px; min-height: 64px; border-bottom: 1px solid var(--line); }
+.settings li:last-child { border-bottom: 0; }
+.text { display: grid; flex: 1; min-width: 0; }
+.cards { display: grid; gap: 12px; margin-top: 12px; }
+.cards li { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 1080px) { .cols > .stack { order: -1; } }
 </style>

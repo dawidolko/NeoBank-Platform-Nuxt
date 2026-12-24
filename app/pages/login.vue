@@ -1,100 +1,30 @@
-<!-- Sign-in form with one-click demo entry. -->
+<!-- Sign in with an email and a password, or enter the demo with one button. -->
 <script setup lang="ts">
-definePageMeta({ layout: 'auth' })
-
-usePublicSeo({
-  path: '/login',
-  title: 'Sign in to the NeoBank demo bank',
-  description:
-    'Sign in to the NeoBank demo bank, or enter as a demo customer or administrator with one button. No real money is involved.',
-  crumb: 'Sign in',
-})
-
+definePageMeta({ layout: 'site' })
+const { t, link } = useI18n()
 const { login } = useAuth()
 const route = useRoute()
-const { errors, submitting, submit } = useFormErrors()
+const { errors, submitting, formError, submit } = useFormErrors()
+usePublicSeo('login', { title: `${t('auth.login')} | NeoBank`, description: t('auth.loginText'), h1: t('auth.login') })
 
 const form = reactive({ email: '', password: '' })
+async function send() {
+  if (!(await submit(() => login(form.email, form.password)))) return
+  const { redirect } = route.query
 
-const canSubmit = computed(() => form.email.includes('@') && form.password.length > 0)
-
-async function onSubmit() {
-  const user = await submit(
-    () => login(form.email, form.password),
-    'Unable to sign in. Please try again.',
-  )
-
-  if (!user) return
-
-  // Only follow a same-origin path — never an absolute URL from the query.
-  const redirect = route.query.redirect
-  const target =
-    typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
-      ? redirect
-      : '/dashboard'
-
-  await navigateTo(target)
+  // Only a path on this site is followed, never an address from outside.
+  await navigateTo(typeof redirect === 'string' && /^\/(?![/\\])/.test(redirect) ? redirect : '/dashboard')
 }
-
 </script>
 
 <template>
-  <div class="stack form-wrap">
-    <div>
-      <h1>Sign in to the demo bank</h1>
-      <p class="muted small">Sign in to your NeoBank account.</p>
-    </div>
-
-    <div v-if="errors.form" class="alert alert-error" role="alert">{{ errors.form }}</div>
-
-    <form class="stack" novalidate @submit.prevent="onSubmit">
-      <div class="field">
-        <label class="field-label" for="email">Email address</label>
-        <input
-          id="email"
-          v-model="form.email"
-          class="input"
-          :class="{ 'has-error': errors.email }"
-          type="email"
-          autocomplete="email"
-          required
-        >
-        <span v-if="errors.email" class="field-error">{{ errors.email }}</span>
-      </div>
-
-      <div class="field">
-        <label class="field-label" for="password">Password</label>
-        <input
-          id="password"
-          v-model="form.password"
-          class="input"
-          :class="{ 'has-error': errors.password }"
-          type="password"
-          autocomplete="current-password"
-          required
-        >
-        <span v-if="errors.password" class="field-error">{{ errors.password }}</span>
-      </div>
-
-      <button class="btn btn-block" type="submit" :disabled="submitting || !canSubmit">
-        <span v-if="submitting" class="spinner" aria-hidden="true" />
-        {{ submitting ? 'Signing in…' : 'Sign in' }}
-      </button>
+  <AuthCard :title="t('auth.login')" :text="t('auth.loginText')">
+    <form class="form" @submit.prevent="send">
+      <FormAlert v-if="formError" :text="formError" />
+      <UiField :label="t('auth.email')" :error="errors.email"><UiInput v-model="form.email" type="email" autocomplete="username" autocapitalize="none" /></UiField>
+      <UiField :label="t('auth.password')" :error="errors.password"><UiInput v-model="form.password" type="password" autocomplete="current-password" /></UiField>
+      <UiButton type="submit" size="xl" block :loading="submitting">{{ t('auth.loginDo') }}</UiButton>
+      <p class="small">{{ t('auth.noAccount') }} <NuxtLink :to="link('register')">{{ t('site.register') }}</NuxtLink></p>
     </form>
-
-    <div class="demo">
-      <p class="label">Or skip the typing</p>
-      <DemoButtons />
-    </div>
-
-    <p class="small muted">
-      No account yet? <NuxtLink to="/register">Open one in a minute</NuxtLink>
-    </p>
-  </div>
+  </AuthCard>
 </template>
-
-<style scoped>
-.form-wrap { max-width: 380px; width: 100%; }
-.demo { display: flex; flex-direction: column; gap: var(--space-3); }
-.demo :deep(.btn) { width: 100%; }
-</style>

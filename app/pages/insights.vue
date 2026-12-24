@@ -1,221 +1,82 @@
-<!-- Spending by category and by month. -->
+<!-- Where the money went: by month and by category, always beside the period before. -->
 <script setup lang="ts">
-useSeoMeta({ title: 'Insights — NeoBank', robots: 'noindex' })
+interface Spending { currency: string; days: number; from: string; totalCents: string; previousTotalCents: string; categories: Array<{ category: string; amountCents: string; previousCents: string; count: number; share: number }>; months: Array<{ month: string; amountCents: string }> }
 
-const { money } = useFormat()
+const { t, tn } = useI18n()
+const { money, moneyShort, month, date, percent, dayKey } = useFormat()
+const { category } = useLabels()
+useAppTitle(() => t('nav.insights'))
 
 const days = ref(90)
 const currency = ref('')
+const { accounts } = await useAccounts()
+const currencies = computed(() => [...new Set(accounts.value.map((account) => account.currency))])
+const { data, error, pending } = await useFetch<Spending>('/api/analytics/spending' as string, { headers: useApiHeaders(), query: computed(() => ({ days: days.value, ...(currency.value ? { currency: currency.value } : {}) })) })
+const code = computed({ get: () => currency.value || data.value?.currency || 'PLN', set: (value) => { currency.value = value } })
 
-const query = computed(() => ({
-  days: days.value,
-  ...(currency.value ? { currency: currency.value } : {}),
-}))
+const change = computed(() => {
+  const now = Number(data.value?.totalCents ?? 0)
+  const before = Number(data.value?.previousTotalCents ?? 0)
+  if (!before) return ''
+  const share = Math.round(((now - before) / before) * 100)
 
-const { data, pending } = await useFetch('/api/analytics/spending', {
-  query,
-  headers: useApiHeaders(),
+  return share === 0 ? t('insights.same') : t(share > 0 ? 'insights.more' : 'insights.less', { share: percent(Math.abs(share)) })
 })
-const { data: accountData } = await useFetch('/api/accounts', { headers: useApiHeaders() })
-
-const currencies = computed(() => [
-  ...new Set((accountData.value?.accounts ?? []).map((account) => account.currency)),
-])
-
-const categories = computed(() => data.value?.categories ?? [])
-const months = computed(() => data.value?.months ?? [])
-const totalCents = computed(() => data.value?.totalCents ?? '0')
-const activeCurrency = computed(() => data.value?.currency ?? 'PLN')
-
-/** Average per 30 days over the selected window, for a like-for-like figure. */
-const monthlyAverage = computed(() => {
-  const total = BigInt(totalCents.value)
-  const windowDays = BigInt(data.value?.days ?? days.value)
-
-  return windowDays > 0n ? (total * 30n) / windowDays : 0n
-})
-
-const largestMonth = computed(() =>
-  months.value.reduce((max, month) => (BigInt(month.amountCents) > max ? BigInt(month.amountCents) : max), 0n),
-)
-
-function monthLabel(month: string): string {
-  const [year, index] = month.split('-')
-
-  return new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit' }).format(
-    new Date(Number(year), Number(index) - 1, 1),
-  )
-}
+const average = computed(() => (data.value ? (BigInt(data.value.totalCents) * 30n) / BigInt(data.value.days) : 0n))
+const thisMonth = dayKey(new Date()).slice(0, 7)
+const columns = computed(() => (data.value?.months ?? []).map((row, index) => ({
+  key: row.month, label: month(row.month), value: Number(row.amountCents), text: money(row.amountCents, data.value!.currency), short: moneyShort(row.amountCents, data.value!.currency),
+  partial: row.month === thisMonth || index === 0,
+})))
+const rows = computed(() => (data.value?.categories ?? []).map((row) => ({
+  key: row.category, label: category(row.category), icon: CATEGORY_ICONS[row.category], value: Number(row.amountCents), previous: Number(row.previousCents), text: money(row.amountCents, data.value!.currency),
+  note: `${percent(row.share)}, ${tn('insights.payments', row.count)}`, to: `/transactions?category=${row.category}&from=${data.value!.from}`,
+})))
 </script>
 
 <template>
-  <div class="stack">
-    <div class="row-between">
-      <div>
-        <h1>Insights</h1>
-        <p class="muted small">Where your money actually goes.</p>
+  <div class="page">
+    <header class="page-head">
+      <h1>{{ t('nav.insights') }}</h1>
+      <div class="actions">
+        <UiSegmented v-model="days" :label="t('activity.period')" :options="[{ value: 30, label: t('insights.days', { n: 30 }) }, { value: 90, label: t('insights.days', { n: 90 }) }, { value: 365, label: t('insights.year') }]" />
+        <UiSelect v-if="currencies.length > 1" v-model="code" size="lg" :label="t('accounts.currency')" :options="currencies.map((value) => ({ value, label: value }))" class="currency" />
       </div>
+    </header>
+    <FormAlert v-if="error" :text="t('error.generic')" />
 
-      <div class="row filters">
-        <FormField v-slot="field" label="Currency">
-          <select :id="field.id" v-model="currency" class="select">
-            <option value="">Primary</option>
-            <option v-for="code in currencies" :key="code" :value="code">{{ code }}</option>
-          </select>
-        </FormField>
+    <section v-if="data && rows.length" class="panel top" :class="{ waiting: pending }">
+      <div><p class="muted">{{ t('insights.total', { date: date(data.from) }) }}</p><p class="amount num">{{ money(data.totalCents, data.currency) }}</p><p v-if="change" class="small">{{ change }}</p></div>
+      <div><p class="muted">{{ t('insights.average') }}</p><p class="amount second num">{{ money(average, data.currency) }}</p></div>
+    </section>
 
-        <FormField v-slot="field" label="Period">
-          <select :id="field.id" v-model.number="days" class="select">
-            <option :value="30">Last 30 days</option>
-            <option :value="90">Last 90 days</option>
-            <option :value="180">Last 6 months</option>
-            <option :value="365">Last year</option>
-          </select>
-        </FormField>
-      </div>
+    <div v-if="data && rows.length" class="two" :class="{ waiting: pending }">
+      <section class="panel">
+        <ChartFrame :title="t('insights.byCategory')" :columns="[t('entry.category'), t('entry.panel'), t('ledger.amount'), t('insights.before')]" :rows="data.categories.map((row) => [category(row.category), row.count, money(row.amountCents, data!.currency), money(row.previousCents, data!.currency)])">
+          <p class="small muted note"><span class="key" aria-hidden="true" />{{ t('insights.mark') }}</p>
+          <ChartBarList :rows="rows" />
+        </ChartFrame>
+      </section>
+      <section class="panel">
+        <ChartFrame :title="t('insights.byMonth')" :columns="[t('insights.month'), t('ledger.amount')]" :rows="columns.map((column) => [month(column.key, 'long'), column.text])">
+          <ChartColumnChart :columns="columns" :label="t('insights.byMonth')" />
+          <p class="small muted">{{ t('insights.partial') }}</p>
+        </ChartFrame>
+      </section>
     </div>
-
-    <template v-if="pending">
-      <div class="card"><SkeletonBlock :rows="6" /></div>
-    </template>
-
-    <template v-else-if="categories.length">
-      <div class="grid grid-3">
-        <StatCard
-          label="Total spent"
-          :value="money(totalCents, activeCurrency)"
-          :hint="`Last ${data?.days ?? days} days`"
-          icon="chart-pie"
-        />
-        <StatCard
-          label="Monthly average"
-          :value="money(monthlyAverage, activeCurrency)"
-          hint="Normalised to 30 days"
-          icon="calendar-clock"
-        />
-        <StatCard
-          label="Largest category"
-          :value="categories[0]?.label ?? '—'"
-          :hint="categories[0] ? `${categories[0].share}% of spending` : undefined"
-          icon="chart-bar"
-        />
-      </div>
-
-      <div class="grid insights-split">
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">By category</h2>
-            <span class="tiny muted">{{ activeCurrency }}</span>
-          </div>
-
-          <div class="breakdown">
-            <DonutChart
-              :slices="categories"
-              center-label="Total"
-              :center-value="money(totalCents, activeCurrency)"
-            />
-
-            <ul class="legend">
-              <li v-for="row in categories" :key="row.category" class="legend-row">
-                <span class="legend-dot" :style="{ background: `hsl(${row.hue})` }" />
-                <span class="legend-label truncate">{{ row.label }}</span>
-                <span class="tiny muted numeric">{{ row.share }}%</span>
-                <span class="numeric legend-amount">
-                  {{ money(row.amountCents, activeCurrency) }}
-                </span>
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">By month</h2>
-          </div>
-
-          <ul v-if="months.length" class="bars">
-            <li v-for="row in months" :key="row.month" class="bar-row">
-              <span class="tiny muted bar-label">{{ monthLabel(row.month) }}</span>
-              <span class="bar-track">
-                <span
-                  class="bar-fill"
-                  :style="{
-                    width: `${largestMonth > 0n ? Number((BigInt(row.amountCents) * 100n) / largestMonth) : 0}%`,
-                  }"
-                />
-              </span>
-              <span class="tiny numeric bar-value">{{ money(row.amountCents, activeCurrency) }}</span>
-            </li>
-          </ul>
-
-          <EmptyState v-else icon="chart-bar" title="Not enough history yet" />
-        </section>
-      </div>
-    </template>
-
-    <div v-else class="card">
-      <EmptyState
-        icon="chart-pie"
-        title="No spending in this period"
-        description="Once money leaves an account it is categorised and shown here."
-      >
-        <template #action>
-          <NuxtLink to="/transactions" class="btn btn-sm">View transactions</NuxtLink>
-        </template>
-      </EmptyState>
-    </div>
+    <section v-else-if="data" class="panel"><EmptyState icon="chart-bar" :title="t('insights.empty')" :text="t('insights.emptyText')" /></section>
   </div>
 </template>
 
 <style scoped>
-.filters { align-items: flex-end; flex-wrap: wrap; gap: var(--space-3); }
-.filters :deep(.select) { min-width: 0; }
-
-.insights-split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
-
-.breakdown {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-}
-
-.legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 220px; display: flex; flex-direction: column; }
-
-.legend-row {
-  display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.legend-row:last-child { border-bottom: none; }
-.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
-.legend-label { font-size: var(--text-sm); }
-.legend-amount { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
-
-.bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
-
-.bar-row {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.bar-track { height: 8px; border-radius: var(--radius-full); background: var(--surface-muted); overflow: hidden; }
-
-.bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--primary);
-  transition: width var(--duration-slow) var(--ease-out);
-}
-
-@media (max-width: 900px) {
-  .insights-split { grid-template-columns: minmax(0, 1fr); }
-}
+.currency { width: 104px; }
+.top { display: flex; flex-wrap: wrap; gap: 16px 64px; }
+.amount { font-size: var(--t-30); font-weight: 600; letter-spacing: -0.03em; line-height: 1.25; }
+.second { font-weight: 500; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.note { display: flex; align-items: center; gap: 8px; margin: -6px 0 4px; }
+.key { width: 2px; height: 14px; border-radius: 1px; background: var(--ink); }
+.waiting { opacity: 0.6; }
+@media (max-width: 960px) { .two { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+@media (max-width: 480px) { .actions { width: 100%; } .actions > .seg { flex: 1; } }
 </style>

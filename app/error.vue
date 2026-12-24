@@ -3,60 +3,31 @@
 import type { NuxtError } from '#app'
 
 const props = defineProps<{ error: NuxtError }>()
+const { t, locale, link } = useI18n()
+const kind = computed(() => (props.error.statusCode === 404 ? 'missing' : props.error.statusCode === 403 ? 'denied' : 'broken'))
 
-const title = computed(() => {
-  if (props.error.statusCode === 404) return 'Page not found'
-  if (props.error.statusCode === 403) return 'Access denied'
-
-  return 'Something went wrong'
-})
-
-const description = computed(() => {
-  if (props.error.statusCode === 404) return 'The page you are looking for does not exist.'
-  if (props.error.statusCode === 403) return 'You do not have permission to view this page.'
-
-  return props.error.statusMessage || 'An unexpected error occurred. Please try again.'
-})
-
-useSeoMeta({ title: () => `${title.value} — NeoBank`, robots: 'noindex' })
+useHead({ htmlAttrs: { lang: locale } })
+useSeoMeta({ title: () => `${t(`page.${kind.value}`)} | NeoBank`, robots: 'noindex' })
 </script>
 
 <template>
-  <main class="error-shell">
-    <div class="error-card card">
-      <p class="error-code">{{ error.statusCode }}</p>
-      <h1>{{ title }}</h1>
-      <p class="muted">{{ description }}</p>
-      <button class="btn" type="button" @click="clearError({ redirect: '/' })">
-        Back to the home page
-      </button>
+  <main class="wrap">
+    <LogoMark word />
+    <div class="panel">
+      <p class="code num">{{ error.statusCode }}</p>
+      <h1>{{ t(`page.${kind}`) }}</h1>
+      <p class="muted">{{ t(`page.${kind}Text`) }}</p>
+      <div class="actions">
+        <UiButton size="xl" @click="clearError({ redirect: link('home') })">{{ t('page.home') }}</UiButton>
+        <UiButton variant="secondary" size="xl" @click="clearError({ redirect: '/dashboard' })">{{ t('page.bank') }}</UiButton>
+      </div>
     </div>
   </main>
 </template>
 
 <style scoped>
-.error-shell {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: var(--bg);
-}
-
-.error-card {
-  max-width: 420px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  align-items: center;
-  padding: 36px 28px;
-}
-
-.error-code {
-  font-size: 2.6rem;
-  font-weight: 700;
-  color: var(--primary);
-  line-height: 1;
-}
+.wrap { display: grid; align-content: center; justify-items: center; gap: 24px; min-height: 100dvh; padding: 24px; }
+.panel { display: grid; justify-items: center; gap: 10px; width: min(460px, 100%); padding: 36px 28px; text-align: center; }
+.code { color: var(--ink-3); font-size: var(--t-20); font-weight: 600; }
+.actions { justify-content: center; margin-top: 12px; }
 </style>

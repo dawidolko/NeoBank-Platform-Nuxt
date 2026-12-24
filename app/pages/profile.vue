@@ -1,394 +1,124 @@
-<!-- Personal details, password and signed-in devices. -->
+<!-- The customer's details, password, signed-in devices and the look of the app. -->
 <script setup lang="ts">
-useHead({ title: 'Profile — NeoBank' })
+interface Session { id: string; userAgent: string | null; ipAddress: string | null; createdAt: string; current: boolean }
 
-const { refresh: refreshAuth } = useAuth()
+const { t, tn } = useI18n()
+const { refresh: refreshAuth, initials } = useAuth()
 const { date, dateTime } = useFormat()
 const toast = useToast()
+useAppTitle(() => t('nav.profile'))
 
-const { data, refresh } = await useFetch('/api/profile', { headers: useApiHeaders() })
-const { data: sessionData, refresh: refreshSessions } = await useFetch('/api/profile/sessions', {
-  headers: useApiHeaders(),
-})
-
+const headers = useApiHeaders()
+const [{ data, refresh }, { data: sessionData, refresh: refreshSessions }] = await Promise.all([
+  useFetch<{ user: { firstName: string; lastName: string; email: string; phone: string | null; createdAt: string } }>('/api/profile' as string, { headers }),
+  useFetch<{ sessions: Session[] }>('/api/profile/sessions' as string, { headers }),
+])
 const profile = computed(() => data.value?.user)
 const sessions = computed(() => sessionData.value?.sessions ?? [])
-const otherSessions = computed(() => sessions.value.filter((session) => !session.current))
 
-const details = reactive({ firstName: '', lastName: '', phone: '' })
-const detailErrors = useFormErrors()
-
-const password = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const passwordErrors = useFormErrors()
-
-const revoking = ref(false)
-const confirmRevoke = ref(false)
-
-watchEffect(() => {
-  if (!profile.value) return
-
-  details.firstName = profile.value.firstName
-  details.lastName = profile.value.lastName
-  details.phone = profile.value.phone ?? ''
-})
-
-const passwordChecks = computed(() => [
-  { label: 'At least 10 characters', met: password.newPassword.length >= 10 },
-  { label: 'One lowercase letter', met: /[a-z]/.test(password.newPassword) },
-  { label: 'One uppercase letter', met: /[A-Z]/.test(password.newPassword) },
-  { label: 'One digit', met: /\d/.test(password.newPassword) },
-])
-
-const passwordReady = computed(
-  () =>
-    password.currentPassword.length > 0 &&
-    passwordChecks.value.every((check) => check.met) &&
-    password.newPassword === password.confirmPassword,
-)
-
-/** Best-effort device label; the UA string itself is too noisy to show raw. */
-function deviceLabel(userAgent: string | null): string {
-  if (!userAgent) return 'Unknown device'
-
-  const browser = /Firefox/.test(userAgent)
-    ? 'Firefox'
-    : /Edg/.test(userAgent)
-      ? 'Edge'
-      : /Chrome/.test(userAgent)
-        ? 'Chrome'
-        : /Safari/.test(userAgent)
-          ? 'Safari'
-          : 'Browser'
-
-  const platform = /iPhone|iPad/.test(userAgent)
-    ? 'iOS'
-    : /Android/.test(userAgent)
-      ? 'Android'
-      : /Mac OS/.test(userAgent)
-        ? 'macOS'
-        : /Windows/.test(userAgent)
-          ? 'Windows'
-          : /Linux/.test(userAgent)
-            ? 'Linux'
-            : 'Unknown OS'
-
-  return `${browser} on ${platform}`
-}
-
-async function saveDetails() {
-  const result = await detailErrors.submit(
-    () =>
-      $fetch<{ user: { firstName: string } }>('/api/profile', {
-        method: 'PATCH',
-        body: { ...details, phone: details.phone || undefined },
-      }),
-    'Could not save your details.',
-  )
-
-  if (!result) return
-
-  toast.success('Profile updated')
+const details = reactive({ firstName: profile.value?.firstName ?? '', lastName: profile.value?.lastName ?? '', phone: profile.value?.phone ?? '' })
+const own = useFormErrors()
+async function save() {
+  const ok = await own.submit(() => $fetch<unknown>('/api/profile' as string, { method: 'PATCH', body: { ...details, phone: details.phone || undefined } }))
+  if (!ok) return
+  toast.success(t('profile.saved'))
   await Promise.all([refresh(), refreshAuth()])
 }
 
+const password = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
+const secret = useFormErrors()
 async function changePassword() {
-  const result = await passwordErrors.submit(
-    () => $fetch<{ success: boolean }>('/api/profile/password', { method: 'PATCH', body: { ...password } }),
-    'Could not change your password.',
-  )
-
-  if (!result) return
-
-  toast.success('Password changed', 'Other devices have been signed out.')
-  password.currentPassword = ''
-  password.newPassword = ''
-  password.confirmPassword = ''
+  const ok = await secret.submit(() => $fetch<unknown>('/api/profile/password' as string, { method: 'PATCH', body: password }))
+  if (!ok) return
+  toast.success(t('profile.passwordSaved'), t('profile.passwordSavedText'))
+  Object.assign(password, { currentPassword: '', newPassword: '', confirmPassword: '' })
   await refreshSessions()
 }
 
-async function revokeSessions() {
-  revoking.value = true
+const asking = ref(false)
+const busy = ref(false)
+async function signOutOthers() {
+  busy.value = true
+  await $fetch<{ revoked: number }>('/api/profile/sessions' as string, { method: 'DELETE' }).then(
+    ({ revoked }) => toast.success(tn('profile.revoked', revoked)),
+    (failure) => toast.error(t('error.generic'), extractApiError(failure).message),
+  )
+  busy.value = asking.value = false
+  await refreshSessions()
+}
 
-  try {
-    const { revoked } = await $fetch<{ revoked: number }>('/api/profile/sessions', {
-      method: 'DELETE',
-    })
+/** The raw browser string is noise; name and system are what a person recognises. */
+function device(agent: string | null) {
+  const pick = (list: Array<[RegExp, string]>) => list.find(([pattern]) => pattern.test(agent ?? ''))?.[1]
+  const browser = pick([[/Firefox/, 'Firefox'], [/Edg/, 'Edge'], [/Chrome|Chromium/, 'Chrome'], [/Safari/, 'Safari']])
+  const system = pick([[/iPhone|iPad/, 'iOS'], [/Android/, 'Android'], [/Mac OS/, 'macOS'], [/Windows/, 'Windows'], [/Linux/, 'Linux']])
 
-    toast.success(
-      'Devices signed out',
-      `${revoked} other session${revoked === 1 ? '' : 's'} ended.`,
-    )
-    confirmRevoke.value = false
-    await refreshSessions()
-  } catch (error) {
-    toast.error('Could not sign out devices', extractApiError(error).message)
-  } finally {
-    revoking.value = false
-  }
+  return [browser, system].filter(Boolean).join(', ') || t('profile.unknownDevice')
 }
 </script>
 
 <template>
-  <div class="stack profile-page">
-    <header>
-      <h1>Profile &amp; security</h1>
-      <p class="muted small">Manage your details, password and signed-in devices.</p>
-    </header>
+  <div class="page">
+    <h1>{{ t('nav.profile') }}</h1>
+    <div class="sheet">
+      <section class="panel head"><span class="face">{{ initials }}</span><div><p class="strong name">{{ profile?.firstName }} {{ profile?.lastName }}</p><p class="muted small">{{ profile?.email }}<br>{{ profile ? t('profile.since', { date: date(profile.createdAt) }) : '' }}</p></div></section>
 
-    <div class="grid grid-2">
-      <section class="card stack">
-        <h2 class="card-title">Personal details</h2>
-
-        <div v-if="detailErrors.errors.value.form" class="alert alert-error" role="alert">
-          {{ detailErrors.errors.value.form }}
-        </div>
-
-        <form class="stack" novalidate @submit.prevent="saveDetails">
-          <div class="grid name-grid">
-            <FormField v-slot="field" label="First name" :error="detailErrors.errors.value.firstName">
-              <input
-                :id="field.id"
-                v-model="details.firstName"
-                class="input"
-                :class="{ 'has-error': field.invalid }"
-                :aria-invalid="field.invalid"
-                :aria-describedby="field.describedBy"
-                autocomplete="given-name"
-                maxlength="60"
-              >
-            </FormField>
-
-            <FormField v-slot="field" label="Last name" :error="detailErrors.errors.value.lastName">
-              <input
-                :id="field.id"
-                v-model="details.lastName"
-                class="input"
-                :class="{ 'has-error': field.invalid }"
-                :aria-invalid="field.invalid"
-                :aria-describedby="field.describedBy"
-                autocomplete="family-name"
-                maxlength="60"
-              >
-            </FormField>
+      <section class="panel">
+        <h2>{{ t('profile.details') }}</h2>
+        <form class="form" @submit.prevent="save">
+          <FormAlert v-if="own.formError.value" :text="own.formError.value" />
+          <div class="form-2">
+            <UiField :label="t('auth.firstName')" :error="own.errors.value.firstName"><UiInput v-model="details.firstName" autocomplete="given-name" /></UiField>
+            <UiField :label="t('auth.lastName')" :error="own.errors.value.lastName"><UiInput v-model="details.lastName" autocomplete="family-name" /></UiField>
           </div>
-
-          <FormField v-slot="field" label="Phone number" :error="detailErrors.errors.value.phone" optional>
-            <input
-              :id="field.id"
-              v-model="details.phone"
-              class="input"
-              :class="{ 'has-error': field.invalid }"
-              :aria-invalid="field.invalid"
-              :aria-describedby="field.describedBy"
-              type="tel"
-              autocomplete="tel"
-              placeholder="+48 600 100 200"
-            >
-          </FormField>
-
-          <FormField v-slot="field" label="Email address" hint="Contact support to change your email.">
-            <input :id="field.id" class="input" :value="profile?.email" disabled>
-          </FormField>
-
-          <div>
-            <button class="btn" type="submit" :disabled="detailErrors.submitting.value">
-              <span v-if="detailErrors.submitting.value" class="spinner" aria-hidden="true" />
-              {{ detailErrors.submitting.value ? 'Saving…' : 'Save details' }}
-            </button>
-          </div>
+          <UiField :label="t('auth.phone')" optional :error="own.errors.value.phone"><UiInput v-model="details.phone" type="tel" autocomplete="tel" /></UiField>
+          <div><UiButton type="submit" size="xl" :loading="own.submitting.value">{{ t('ui.save') }}</UiButton></div>
         </form>
       </section>
 
-      <div class="stack">
-        <section class="card stack">
-          <h2 class="card-title">Account</h2>
-          <dl class="summary">
-            <div><dt>Role</dt><dd><StatusBadge :status="profile?.role ?? 'CUSTOMER'" /></dd></div>
-            <div><dt>Status</dt><dd><StatusBadge :status="profile?.status ?? 'ACTIVE'" /></dd></div>
-            <div><dt>Customer since</dt><dd>{{ profile ? date(profile.createdAt) : '—' }}</dd></div>
-            <div><dt>Open accounts</dt><dd class="numeric">{{ profile?._count.accounts ?? 0 }}</dd></div>
-            <div>
-              <dt>Saved recipients</dt>
-              <dd class="numeric">{{ profile?._count.beneficiaries ?? 0 }}</dd>
-            </div>
-          </dl>
-        </section>
+      <section class="panel">
+        <h2>{{ t('profile.look') }}</h2>
+        <div class="form-2"><div class="form"><p class="small muted">{{ t('theme.label') }}</p><ThemePicker /></div><div class="form"><p class="small muted">{{ t('language.label') }}</p><LanguagePicker /></div></div>
+        <div class="look"><UiButton variant="secondary" size="xl" icon="accessibility" @click="openAccessibility()">{{ t('nav.accessibility') }}</UiButton><InstallButton /></div>
+      </section>
 
-        <section class="card stack">
-          <div class="card-header">
-            <h2 class="card-title">Signed-in devices</h2>
-            <button
-              class="btn btn-secondary btn-sm"
-              type="button"
-              :disabled="otherSessions.length === 0"
-              @click="confirmRevoke = true"
-            >
-              Sign out others
-            </button>
+      <section class="panel">
+        <h2>{{ t('profile.password') }}</h2>
+        <form class="form" @submit.prevent="changePassword">
+          <FormAlert v-if="secret.formError.value" :text="secret.formError.value" />
+          <UiField :label="t('profile.current')" :error="secret.errors.value.currentPassword"><UiInput v-model="password.currentPassword" type="password" autocomplete="current-password" /></UiField>
+          <div class="form-2">
+            <UiField :label="t('profile.new')" :error="secret.errors.value.newPassword" :hint="t('auth.passwordHint')"><UiInput v-model="password.newPassword" type="password" autocomplete="new-password" /></UiField>
+            <UiField :label="t('profile.repeat')" :error="secret.errors.value.confirmPassword"><UiInput v-model="password.confirmPassword" type="password" autocomplete="new-password" /></UiField>
           </div>
+          <div><UiButton type="submit" size="xl" variant="secondary" :loading="secret.submitting.value">{{ t('profile.passwordChange') }}</UiButton></div>
+        </form>
+      </section>
 
-          <ul class="session-list">
-            <li v-for="session in sessions" :key="session.id" class="session">
-              <div class="session-info">
-                <p class="session-device">
-                  {{ deviceLabel(session.userAgent) }}
-                  <span v-if="session.current" class="badge badge-success">This device</span>
-                </p>
-                <p class="tiny muted">
-                  <span class="mono">{{ session.ipAddress ?? 'unknown IP' }}</span>
-                  · signed in {{ dateTime(session.createdAt) }}
-                </p>
-              </div>
-            </li>
-          </ul>
-        </section>
-      </div>
-    </div>
-
-    <section class="card stack password-card">
-      <h2 class="card-title">Change password</h2>
-
-      <div v-if="passwordErrors.errors.value.form" class="alert alert-error" role="alert">
-        {{ passwordErrors.errors.value.form }}
-      </div>
-
-      <form class="stack" novalidate @submit.prevent="changePassword">
-        <FormField
-          v-slot="field"
-          label="Current password"
-          :error="passwordErrors.errors.value.currentPassword"
-        >
-          <input
-            :id="field.id"
-            v-model="password.currentPassword"
-            class="input"
-            :class="{ 'has-error': field.invalid }"
-            :aria-invalid="field.invalid"
-            :aria-describedby="field.describedBy"
-            type="password"
-            autocomplete="current-password"
-          >
-        </FormField>
-
-        <div class="grid name-grid">
-          <FormField v-slot="field" label="New password" :error="passwordErrors.errors.value.newPassword">
-            <input
-              :id="field.id"
-              v-model="password.newPassword"
-              class="input"
-              :class="{ 'has-error': field.invalid }"
-              :aria-invalid="field.invalid"
-              :aria-describedby="field.describedBy"
-              type="password"
-              autocomplete="new-password"
-            >
-          </FormField>
-
-          <FormField
-            v-slot="field"
-            label="Repeat new password"
-            :error="
-              passwordErrors.errors.value.confirmPassword ||
-              (password.confirmPassword && password.newPassword !== password.confirmPassword
-                ? 'Passwords do not match'
-                : undefined)
-            "
-          >
-            <input
-              :id="field.id"
-              v-model="password.confirmPassword"
-              class="input"
-              :class="{ 'has-error': field.invalid }"
-              :aria-invalid="field.invalid"
-              :aria-describedby="field.describedBy"
-              type="password"
-              autocomplete="new-password"
-            >
-          </FormField>
-        </div>
-
-        <ul v-if="password.newPassword" class="checks">
-          <li v-for="check in passwordChecks" :key="check.label" :class="{ met: check.met }">
-            {{ check.met ? '✓' : '○' }} {{ check.label }}
-          </li>
+      <section class="panel">
+        <header class="panel-head"><h2>{{ t('profile.devices') }}</h2><UiButton v-if="sessions.length > 1" variant="secondary" size="md" @click="asking = true">{{ t('profile.signOutOthers') }}</UiButton></header>
+        <ul class="devices">
+          <li v-for="session in sessions" :key="session.id"><span class="disc"><AppIcon name="monitor" :size="20" /></span><span class="text"><span class="strong">{{ device(session.userAgent) }}</span><span class="small muted">{{ t('profile.signedIn', { date: dateTime(session.createdAt) }) }}<template v-if="session.ipAddress">, {{ session.ipAddress }}</template></span></span><span v-if="session.current" class="this">{{ t('profile.thisDevice') }}</span></li>
         </ul>
-
-        <p class="tiny muted">Changing your password signs you out everywhere else.</p>
-
-        <div>
-          <button
-            class="btn"
-            type="submit"
-            :disabled="passwordErrors.submitting.value || !passwordReady"
-          >
-            <span v-if="passwordErrors.submitting.value" class="spinner" aria-hidden="true" />
-            {{ passwordErrors.submitting.value ? 'Updating…' : 'Change password' }}
-          </button>
-        </div>
-      </form>
-    </section>
-
-    <ConfirmDialog
-      :open="confirmRevoke"
-      title="Sign out other devices?"
-      :description="`${otherSessions.length} other session${otherSessions.length === 1 ? '' : 's'} will end immediately. This device stays signed in.`"
-      confirm-label="Sign out others"
-      tone="danger"
-      :pending="revoking"
-      @confirm="revokeSessions"
-      @cancel="confirmRevoke = false"
-    />
+      </section>
+    </div>
+    <ConfirmDialog :open="asking" :title="t('profile.signOutOthersAsk')" :description="t('profile.signOutOthersText')" :confirm-label="t('profile.signOutOthers')" danger :pending="busy" @confirm="signOutOthers" @cancel="asking = false" />
   </div>
 </template>
 
 <style scoped>
-.profile-page { max-width: 1000px; }
-.password-card { max-width: 620px; }
-.name-grid { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-
-.summary { margin: 0; display: flex; flex-direction: column; gap: 0; }
-
-.summary > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.summary > div:last-child { border-bottom: none; }
-.summary dt { font-size: 0.82rem; color: var(--text-muted); }
-.summary dd { margin: 0; font-size: 0.88rem; font-weight: 570; }
-
-.session-list { list-style: none; margin: 0; padding: 0; }
-
-.session {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.session:last-child { border-bottom: none; }
-
-.session-device {
-  font-size: 0.87rem;
-  font-weight: 570;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.checks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.checks .met { color: var(--success); }
+.sheet { display: grid; gap: 24px; max-width: 760px; }
+.sheet h2 { margin-bottom: 14px; }
+.panel-head h2 { margin: 0; }
+.head { display: flex; align-items: center; gap: 16px; }
+.face { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--brand-tint); color: var(--brand-ink); font-size: var(--t-20); font-weight: 600; }
+.name { font-size: var(--t-17); }
+.look { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.devices li { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.devices li + li { border-top: 1px solid var(--line); }
+.disc { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--ink-2); }
+.text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.this { color: var(--brand-ink); font-size: var(--t-13); font-weight: 600; }
+.form-2 > .form { gap: 6px; }
+@media (max-width: 640px) { .sheet { gap: 16px; } }
 </style>

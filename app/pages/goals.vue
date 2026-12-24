@@ -1,220 +1,136 @@
-<!-- Savings goals with round-ups and share-of-deposit rules. -->
+<!-- Savings goals with their own accounts, and the rules that fill them. -->
 <script setup lang="ts">
-useSeoMeta({ title: 'Savings goals | NeoBank demo', robots: 'noindex' })
+interface Goal { id: string; name: string; targetCents: string; account: { id: string; iban: string; currency: string; balanceCents: string; status: string }; rules: Array<{ id: string; kind: string; percent: number | null; roundToCents: string | null; sourceAccount: { name: string } }> }
 
-interface Goal {
-  id: string
-  name: string
-  targetCents: string
-  account: { id: string; iban: string; currency: string; balanceCents: string; status: string }
-  rules: Array<{ id: string; kind: string; percent: number | null; roundToCents: string | null; sourceAccount: { name: string } }>
-}
-interface Account { id: string; name: string; currency: string; status: string }
-
-const { money } = useFormat()
+const { t, ts } = useI18n()
+const { money, percent } = useFormat()
 const toast = useToast()
-const ledger = useLedger()
-const headers = useApiHeaders()
-const [{ data, pending, error, refresh }, { data: accountData, refresh: refreshAccounts }] = await Promise.all([
-  useFetch<{ goals: Goal[] }>('/api/goals' as string, { headers }),
-  useFetch<{ accounts: Account[] }>('/api/accounts', { headers }),
-])
+useAppTitle(() => t('nav.goals'))
 
+const [{ data, error, refresh }, { active: accounts, toOptions, refresh: refreshAccounts }] = await Promise.all([useFetch<{ goals: Goal[] }>('/api/goals' as string, { headers: useApiHeaders() }), useAccounts()])
 const goals = computed(() => data.value?.goals ?? [])
-const sources = (goal: Goal) =>
-  (accountData.value?.accounts ?? []).filter((a) => a.status === 'ACTIVE' && a.currency === goal.account.currency && a.id !== goal.account.id)
+const sources = (goal: Goal) => accounts.value.filter((account) => account.currency === goal.account.currency && account.id !== goal.account.id)
+const progress = (goal: Goal) => Math.max(0, Number((BigInt(goal.account.balanceCents) * 100n) / BigInt(goal.targetCents)))
+const missing = (goal: Goal) => BigInt(goal.targetCents) - BigInt(goal.account.balanceCents)
+const reload = () => Promise.all([refresh(), refreshAccounts()])
 
-const progress = (goal: Goal) => {
-  const value = Number((BigInt(goal.account.balanceCents) * 100n) / BigInt(goal.targetCents))
-  return Math.min(100, Math.max(0, value))
-}
-
-const form = reactive({ name: '', target: '', currency: 'PLN' })
-const create = useFormErrors()
-async function createGoal() {
-  const ok = await create.submit(() => $fetch<unknown>('/api/goals' as string, { method: 'POST', body: form }))
-  if (!ok) return
-  toast.success('Goal created', form.name)
-  form.name = form.target = ''
-  await Promise.all([refresh(), refreshAccounts()])
-}
-
-const active = ref<{ goal: Goal; mode: 'add' | 'rule' } | null>(null)
-const money_ = reactive({ sourceAccountId: '', amount: '' })
+const dialog = ref<{ kind: 'new' | 'add' | 'rule' | 'remove'; goal?: Goal } | null>(null)
+const fresh = reactive({ name: '', target: '', currency: 'PLN' })
+const adding = reactive({ sourceAccountId: '', amount: '' })
 const rule = reactive({ kind: 'ROUND_UP', sourceAccountId: '', roundTo: '5', percent: 10 })
-const dialog = useFormErrors()
+const { errors, submitting, formError, submit, clear } = useFormErrors()
 
-function openDialog(goal: Goal, mode: 'add' | 'rule') {
-  dialog.clear()
-  money_.sourceAccountId = rule.sourceAccountId = sources(goal)[0]?.id ?? ''
-  money_.amount = ''
-  active.value = { goal, mode }
+function open(kind: NonNullable<typeof dialog.value>['kind'], goal?: Goal) {
+  clear()
+  Object.assign(fresh, { name: '', target: '', currency: 'PLN' })
+  adding.amount = ''
+  if (goal) adding.sourceAccountId = rule.sourceAccountId = sources(goal)[0]?.id ?? ''
+  dialog.value = { kind, goal }
 }
-
-async function saveDialog() {
-  const current = active.value
-  if (!current) return
-  const ok = await dialog.submit(() =>
-    current.mode === 'add'
-      ? $fetch<unknown>('/api/transfers' as string, {
-          method: 'POST',
-          body: { ...money_, destinationIban: current.goal.account.iban, title: `Savings: ${current.goal.name}` },
-        })
-      : $fetch<unknown>(`/api/goals/${current.goal.id}` as string, { method: 'POST', body: rule }),
-  )
-  if (!ok) return
-  toast.success(current.mode === 'add' ? 'Money saved' : 'Rule is on')
-  active.value = null
-  await refresh()
+async function run(done: string, action: () => Promise<unknown>) {
+  if (!(await submit(async () => { await action(); return true }))) return
+  toast.success(done)
+  dialog.value = null
+  await reload()
 }
-
-async function removeRule(id: string) {
-  await $fetch<unknown>(`/api/goals/rules/${id}` as string, { method: 'DELETE' }).then(
-    () => toast.success('Rule switched off'),
-    (failure) => toast.error('Could not remove the rule', extractApiError(failure).message),
-  )
-  await refresh()
+const create = () => run(t('goals.created'), () => $fetch<unknown>('/api/goals' as string, { method: 'POST', body: fresh }))
+const add = () => run(t('goals.added'), () => $fetch<unknown>('/api/transfers' as string, { method: 'POST', body: { ...adding, destinationIban: dialog.value!.goal!.account.iban, title: dialog.value!.goal!.name } }))
+const addRule = () => run(t('goals.ruleOn'), () => $fetch<unknown>(`/api/goals/${dialog.value!.goal!.id}` as string, { method: 'POST', body: rule }))
+const remove = async () => {
+  await run(t('goals.removed'), () => $fetch<unknown>(`/api/goals/${dialog.value!.goal!.id}` as string, { method: 'DELETE' }))
+  if (formError.value) toast.error(t('goals.notRemoved'), formError.value)
+  dialog.value = null
 }
-
-const removing = ref<Goal | null>(null)
-async function removeGoal() {
-  if (!removing.value) return
-  await $fetch<unknown>(`/api/goals/${removing.value.id}` as string, { method: 'DELETE' }).then(
-    () => toast.success('Goal removed'),
-    (failure) => toast.error('Could not remove the goal', extractApiError(failure).message),
-  )
-  removing.value = null
-  await refresh()
-}
+const dropRule = (id: string) => $fetch<unknown>(`/api/goals/rules/${id}` as string, { method: 'DELETE' }).then(
+  () => { toast.success(t('goals.ruleOff')); return refresh() },
+  (failure) => { toast.error(t('error.generic'), extractApiError(failure).message) },
+)
+const ruleText = (item: Goal['rules'][number], goal: Goal) =>
+  item.kind === 'ROUND_UP'
+    ? t('goals.roundUp', { amount: money(item.roundToCents ?? 0, goal.account.currency), account: ts(item.sourceAccount.name) })
+    : t('goals.share', { share: percent(item.percent ?? 0), account: ts(item.sourceAccount.name) })
+const RING = 2 * Math.PI * 42
 </script>
 
 <template>
-  <div class="stack">
-    <div class="page-head">
-      <div>
-        <h1>Savings goals</h1>
-        <p class="muted">Each goal is a real savings account. Rules book real transfers into it, and never overdraw.</p>
-      </div>
-    </div>
+  <div class="page">
+    <header class="page-head"><h1>{{ t('nav.goals') }}</h1><UiButton icon="plus" @click="open('new')">{{ t('goals.new') }}</UiButton></header>
+    <FormAlert v-if="error" :text="t('error.generic')" />
 
-    <div v-if="pending" class="card"><SkeletonBlock :rows="5" /></div>
-    <div v-else-if="error" class="alert alert-error" role="alert">
-      Goals could not be loaded. <button class="btn btn-sm" type="button" @click="refresh()">Try again</button>
-    </div>
-
-    <div v-else class="grid grid-2">
-      <article v-for="goal in goals" :key="goal.id" class="card stack-sm">
-        <div class="row-between">
-          <h2 class="card-title">{{ goal.name }}</h2>
-          <span class="badge badge-primary">{{ progress(goal) }}%</span>
+    <div v-if="goals.length" class="goals">
+      <article v-for="goal in goals" :key="goal.id" class="panel goal">
+        <div class="ring" role="img" :aria-label="t('goals.reached', { share: percent(progress(goal)) })">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="track" /><circle cx="50" cy="50" r="42" class="value" :stroke-dasharray="`${(Math.min(100, progress(goal)) / 100) * RING} ${RING}`" /></svg>
+          <span class="num">{{ percent(progress(goal)) }}</span>
         </div>
-        <p class="big">
-          <button type="button" class="ledger-link money" @click="ledger.openAccount(goal.account.id)">{{ money(goal.account.balanceCents, goal.account.currency) }}</button>
-          <span class="muted small">of {{ money(goal.targetCents, goal.account.currency) }}</span>
-        </p>
-        <div class="meter" role="progressbar" :aria-label="`${goal.name} progress`" :aria-valuenow="progress(goal)" aria-valuemin="0" aria-valuemax="100">
-          <span :style="{ width: `${progress(goal)}%` }" />
+        <div class="main">
+          <h2>{{ ts(goal.name) }}</h2>
+          <p class="saved num">{{ money(goal.account.balanceCents, goal.account.currency) }}</p>
+          <p class="small muted">{{ missing(goal) > 0n ? t('goals.missing', { target: money(goal.targetCents, goal.account.currency), left: money(missing(goal), goal.account.currency) }) : t('goals.done', { target: money(goal.targetCents, goal.account.currency) }) }}</p>
         </div>
         <ul v-if="goal.rules.length" class="rules">
-          <li v-for="item in goal.rules" :key="item.id">
-            <span class="small">
-              {{ item.kind === 'ROUND_UP'
-                ? `Round card payments from ${item.sourceAccount.name} up to the next ${money(item.roundToCents ?? '0', goal.account.currency)}`
-                : `Save ${item.percent}% of every deposit into ${item.sourceAccount.name}` }}
-            </span>
-            <button class="btn btn-ghost btn-icon" type="button" :aria-label="`Switch off this rule of ${goal.name}`" @click="removeRule(item.id)">
-              <AppIcon name="x" :size="16" />
-            </button>
-          </li>
+          <li v-for="item in goal.rules" :key="item.id"><AppIcon name="repeat" :size="16" /><span>{{ ruleText(item, goal) }}</span><UiIconButton icon="x" size="sm" :label="t('goals.dropRule')" @click="dropRule(item.id)" /></li>
         </ul>
-        <div class="row actions">
-          <button class="btn btn-sm" type="button" @click="openDialog(goal, 'add')">Add money</button>
-          <button class="btn btn-secondary btn-sm" type="button" @click="openDialog(goal, 'rule')">Add a rule</button>
-          <button class="btn btn-ghost btn-sm" type="button" @click="removing = goal">Remove goal</button>
+        <div class="buttons">
+          <UiButton size="lg" icon="plus" @click="open('add', goal)">{{ t('goals.add') }}</UiButton>
+          <UiButton size="lg" variant="secondary" @click="open('rule', goal)">{{ t('goals.rule') }}</UiButton>
+          <UiIconButton icon="trash" size="lg" :label="t('goals.remove', { name: ts(goal.name) })" @click="open('remove', goal)" />
         </div>
       </article>
-
-      <section class="card">
-        <h2 class="card-title">{{ goals.length ? 'Another goal' : 'Your first goal' }}</h2>
-        <form class="stack-sm" novalidate @submit.prevent="createGoal">
-          <p v-if="create.errors.value.form" class="alert alert-error" role="alert">{{ create.errors.value.form }}</p>
-          <FormField v-slot="{ id }" label="What are you saving for?" :error="create.errors.value.name">
-            <input :id="id" v-model="form.name" class="input" placeholder="Holiday in Lisbon">
-          </FormField>
-          <FormField v-slot="{ id }" label="Target amount" :error="create.errors.value.target">
-            <input :id="id" v-model="form.target" class="input" inputmode="decimal" placeholder="5000">
-          </FormField>
-          <FormField v-slot="{ id }" label="Currency">
-            <select :id="id" v-model="form.currency" class="select">
-              <option v-for="code in ['PLN', 'EUR', 'USD', 'GBP']" :key="code">{{ code }}</option>
-            </select>
-          </FormField>
-          <button class="btn btn-block" type="submit" :disabled="create.submitting.value">Create goal</button>
-        </form>
-      </section>
     </div>
+    <section v-else class="panel"><EmptyState icon="piggy-bank" :title="t('goals.empty')" :text="t('goals.emptyText')"><UiButton variant="secondary" @click="open('new')">{{ t('goals.new') }}</UiButton></EmptyState></section>
 
-    <AppModal :open="active !== null" :title="active?.mode === 'rule' ? 'Add a rule' : 'Add money'" @close="active = null">
-      <form v-if="active" class="stack-sm" novalidate @submit.prevent="saveDialog">
-        <p v-if="dialog.errors.value.form" class="alert alert-error" role="alert">{{ dialog.errors.value.form }}</p>
-        <p v-if="!sources(active.goal).length" class="alert alert-info">
-          Open a second {{ active.goal.account.currency }} account to save from.
-        </p>
-        <template v-if="active.mode === 'add'">
-          <FormField v-slot="{ id }" label="From" :error="dialog.errors.value.sourceAccountId">
-            <select :id="id" v-model="money_.sourceAccountId" class="select">
-              <option v-for="a in sources(active.goal)" :key="a.id" :value="a.id">{{ a.name }}</option>
-            </select>
-          </FormField>
-          <FormField v-slot="{ id }" label="Amount" :error="dialog.errors.value.amount">
-            <input :id="id" v-model="money_.amount" class="input" inputmode="decimal">
-          </FormField>
-        </template>
-        <template v-else>
-          <FormField v-slot="{ id }" label="Rule">
-            <select :id="id" v-model="rule.kind" class="select">
-              <option value="ROUND_UP">Round up card payments</option>
-              <option value="DEPOSIT_SHARE">Save part of every deposit</option>
-            </select>
-          </FormField>
-          <FormField v-slot="{ id }" label="Watch this account" :error="dialog.errors.value.sourceAccountId">
-            <select :id="id" v-model="rule.sourceAccountId" class="select">
-              <option v-for="a in sources(active.goal)" :key="a.id" :value="a.id">{{ a.name }}</option>
-            </select>
-          </FormField>
-          <FormField v-if="rule.kind === 'ROUND_UP'" v-slot="{ id }" label="Round up to the next">
-            <select :id="id" v-model="rule.roundTo" class="select">
-              <option value="1">1</option>
-              <option value="5">5</option>
-              <option value="10">10</option>
-            </select>
-          </FormField>
-          <FormField v-else v-slot="{ id }" label="Percent of each deposit" :error="dialog.errors.value.percent">
-            <input :id="id" v-model.number="rule.percent" class="input" type="number" min="1" max="50">
-          </FormField>
-        </template>
-        <button class="btn btn-block" type="submit" :disabled="dialog.submitting.value || !sources(active.goal).length">
-          {{ active.mode === 'add' ? 'Save the money' : 'Turn the rule on' }}
-        </button>
+    <UiDialog :open="dialog?.kind === 'new'" :title="t('goals.new')" :description="t('goals.newText')" @close="dialog = null">
+      <form id="goal" class="form" @submit.prevent="create">
+        <FormAlert v-if="formError" :text="formError" />
+        <UiField :label="t('goals.name')" :error="errors.name"><UiInput v-model="fresh.name" data-autofocus maxlength="60" /></UiField>
+        <UiField :label="t('goals.target')" :error="errors.target"><UiInput v-model="fresh.target" numeric inputmode="decimal" :suffix="fresh.currency" /></UiField>
+        <UiSegmented v-model="fresh.currency" block :label="t('accounts.currency')" :options="['PLN', 'EUR', 'USD', 'GBP'].map((value) => ({ value, label: value }))" />
       </form>
-    </AppModal>
+      <template #footer><UiButton variant="secondary" size="xl" @click="dialog = null">{{ t('ui.cancel') }}</UiButton><UiButton type="submit" form="goal" size="xl" :loading="submitting">{{ t('goals.create') }}</UiButton></template>
+    </UiDialog>
 
-    <ConfirmDialog
-      :open="removing !== null"
-      title="Remove this goal?"
-      description="Its rules stop. The savings account and the money in it stay where they are."
-      confirm-label="Remove goal"
-      tone="danger"
-      @confirm="removeGoal"
-      @cancel="removing = null"
-    />
+    <UiDialog :open="dialog?.kind === 'add'" :title="t('goals.addTo', { name: ts(dialog?.goal?.name) })" @close="dialog = null">
+      <form v-if="dialog?.goal" id="add" class="form" @submit.prevent="add">
+        <FormAlert v-if="formError" :text="formError" />
+        <UiField :label="t('send.amount')" :error="errors.amount"><UiInput v-model="adding.amount" data-autofocus numeric inputmode="decimal" :suffix="dialog.goal.account.currency" /></UiField>
+        <UiField :label="t('send.from')" :error="errors.sourceAccountId"><UiSelect v-model="adding.sourceAccountId" :options="toOptions(sources(dialog.goal))" /></UiField>
+      </form>
+      <template #footer><UiButton variant="secondary" size="xl" @click="dialog = null">{{ t('ui.cancel') }}</UiButton><UiButton type="submit" form="add" size="xl" :loading="submitting">{{ t('goals.add') }}</UiButton></template>
+    </UiDialog>
+
+    <UiDialog :open="dialog?.kind === 'rule'" :title="t('goals.ruleTitle')" :description="t('goals.ruleText')" @close="dialog = null">
+      <form v-if="dialog?.goal" id="rule" class="form" @submit.prevent="addRule">
+        <FormAlert v-if="formError" :text="formError" />
+        <UiRadioCards v-model="rule.kind" :legend="t('goals.ruleKind')" :columns="1" :options="[{ value: 'ROUND_UP', label: t('goals.roundUpName'), hint: t('goals.roundUpHint') }, { value: 'DEPOSIT_SHARE', label: t('goals.shareName'), hint: t('goals.shareHint') }]" />
+        <UiSegmented v-if="rule.kind === 'ROUND_UP'" v-model="rule.roundTo" block :label="t('goals.roundTo')" :options="['1', '5', '10'].map((value) => ({ value, label: `${value} ${dialog!.goal!.account.currency}` }))" />
+        <UiField v-else :label="t('goals.percent')" :error="errors.percent"><UiSlider v-model="rule.percent" :min="1" :max="50" suffix="%" :label="t('goals.percent')" /></UiField>
+        <UiField :label="t('goals.watched')" :error="errors.sourceAccountId"><UiSelect v-model="rule.sourceAccountId" :options="toOptions(sources(dialog.goal))" /></UiField>
+      </form>
+      <template #footer><UiButton variant="secondary" size="xl" @click="dialog = null">{{ t('ui.cancel') }}</UiButton><UiButton type="submit" form="rule" size="xl" :loading="submitting">{{ t('goals.ruleStart') }}</UiButton></template>
+    </UiDialog>
+    <ConfirmDialog :open="dialog?.kind === 'remove'" :title="t('goals.removeAsk')" :description="t('goals.removeText')" :confirm-label="t('ui.remove')" danger :pending="submitting" @confirm="remove" @cancel="dialog = null" />
   </div>
 </template>
 
 <style scoped>
-.big { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; font-size: var(--text-2xl); font-weight: var(--weight-bold); }
-.rules { list-style: none; margin: 0; padding: 0; }
-.rules li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-top: 1px solid var(--border); padding: var(--space-1) 0; }
-.actions { flex-wrap: wrap; }
-.card-title { margin-bottom: var(--space-2); }
+.goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 24px; }
+.goal { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px 20px; align-content: start; align-items: center; }
+.ring { position: relative; display: grid; place-items: center; }
+.ring svg { width: 104px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; }
+.track { stroke: var(--fill); }
+.value { stroke: var(--brand); stroke-linecap: round; transition: stroke-dasharray var(--slow) var(--ease); }
+.ring span { position: absolute; font-weight: 600; }
+.saved { font-size: var(--t-24); font-weight: 600; letter-spacing: -0.02em; }
+.rules, .buttons { grid-column: 1 / -1; }
+.rules { border-top: 1px solid var(--line); }
+.rules li { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: var(--t-14); }
+.rules li + li { border-top: 1px solid var(--line); }
+.rules svg { color: var(--ink-2); }
+.rules span:nth-child(2) { flex: 1; }
+.buttons { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 480px) { .buttons { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .buttons > :first-child { grid-column: 1 / -1; } }
+.buttons > :last-child { margin-left: auto; }
+@media (max-width: 480px) { .goal { grid-template-columns: 80px minmax(0, 1fr); } .ring svg { width: 80px; } }
 </style>

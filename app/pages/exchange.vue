@@ -1,110 +1,81 @@
-<!-- Currency exchange between your own accounts at demonstration rates. -->
+<!-- Exchange between own accounts: what goes out, what comes in, and at which rate. -->
 <script setup lang="ts">
-useSeoMeta({ title: 'Exchange | NeoBank demo', robots: 'noindex' })
+const { t, ts } = useI18n()
+const { money, parseAmount } = useFormat()
+const { currencyName } = useLabels()
+useAppTitle(() => t('nav.exchange'))
 
-const { money } = useFormat()
-const toast = useToast()
-const ledger = useLedger()
-const headers = useApiHeaders()
-const [{ data: accountData, pending, refresh }, { data: rateData }] = await Promise.all([
-  useFetch<{ accounts: Array<{ id: string; name: string; currency: string; status: string; balanceCents: string }> }>('/api/accounts', { headers }),
-  useFetch<{ rates: Record<string, string> }>('/api/exchange', { headers }),
-])
-
-const accounts = computed(() => (accountData.value?.accounts ?? []).filter((account) => account.status === 'ACTIVE'))
+const [{ active, options, toOptions, refresh }, { data: rateData }] = await Promise.all([useAccounts(), useFetch<{ rates: Record<string, string> }>('/api/exchange' as string, { headers: useApiHeaders() })])
 const rates = computed(() => rateData.value?.rates ?? {})
-const form = reactive({ fromAccountId: '', toAccountId: '', amount: '100' })
-
-const from = computed(() => accounts.value.find((a) => a.id === form.fromAccountId))
-const to = computed(() => accounts.value.find((a) => a.id === form.toAccountId))
-
+const form = reactive({ fromAccountId: active.value[0]?.id ?? '', toAccountId: '', amount: '100' })
+const from = computed(() => active.value.find((account) => account.id === form.fromAccountId))
+const to = computed(() => active.value.find((account) => account.id === form.toAccountId))
+const targets = computed(() => active.value.filter((account) => account.currency !== from.value?.currency))
 watchEffect(() => {
-  form.fromAccountId ||= accounts.value[0]?.id ?? ''
-  if (!to.value || to.value.currency === from.value?.currency) {
-    form.toAccountId = accounts.value.find((a) => a.currency !== from.value?.currency)?.id ?? ''
-  }
+  if (!targets.value.some((account) => account.id === form.toAccountId)) form.toAccountId = targets.value[0]?.id ?? ''
 })
 
-const preview = computed(() => {
-  const match = form.amount.trim().replace(',', '.').match(/^(\d+)(?:\.(\d{1,2}))?$/)
-  if (!match || !from.value || !to.value) return null
-  const cents = BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0') || '0')
+const rate = (code?: string) => BigInt(rates.value[code ?? ''] ?? 1_000_000)
+const incoming = computed(() => {
+  const cents = parseAmount(form.amount)
 
-  return (cents * BigInt(rates.value[from.value.currency] ?? 0)) / BigInt(rates.value[to.value.currency] ?? 1)
+  return cents && to.value && from.value ? (cents * rate(from.value.currency)) / rate(to.value.currency) : 0n
 })
+const number = (code: string) => (Number(rates.value[code]) / 1_000_000)
+const { locale } = useI18n()
+const plain = (value: number) => value.toLocaleString(locale.value === 'pl' ? 'pl-PL' : 'en-GB', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+const pair = computed(() => (from.value && to.value ? `1 ${to.value.currency} = ${plain(Number(rate(to.value.currency)) / Number(rate(from.value.currency)))} ${from.value.currency}` : ''))
 
-const { errors, submitting, submit } = useFormErrors()
-
-async function exchange() {
-  const result = await submit(() => $fetch<{ transferId: string; convertedCents: string }>('/api/exchange', { method: 'POST', body: form }))
-  if (!result) return
-  toast.success('Exchanged', `${money(result.convertedCents, to.value?.currency)} received`)
-  await refresh()
-  ledger.openTransfer(result.transferId)
+function swap() {
+  const { fromAccountId } = form
+  form.fromAccountId = form.toAccountId
+  form.toAccountId = fromAccountId
 }
 
-const pln = (rate: string) => (Number(rate) / 1_000_000).toFixed(2)
+const { errors, submitting, formError, submit } = useFormErrors()
+const done = ref<{ id: string; text: string } | null>(null)
+async function exchange() {
+  const answer = await submit(() => $fetch<{ transferId: string; convertedCents: string }>('/api/exchange' as string, { method: 'POST', body: form }))
+  if (!answer) return
+  done.value = { id: answer.transferId, text: t('exchange.doneText', { out: money(parseAmount(form.amount) ?? 0, from.value?.currency), into: money(answer.convertedCents, to.value?.currency) }) }
+  await refresh()
+}
 </script>
 
 <template>
-  <div class="stack">
-    <div class="page-head">
-      <div>
-        <h1>Currency exchange</h1>
-        <p class="muted">Move money between your own accounts. It is booked as four ledger entries, two in each currency.</p>
-      </div>
-    </div>
-
-    <div v-if="pending" class="card"><SkeletonBlock :rows="5" /></div>
-    <div v-else class="grid grid-2">
-      <section class="card">
-        <div v-if="errors.form" class="alert alert-error" role="alert">{{ errors.form }}</div>
-        <EmptyState
-          v-if="!accounts.some((a) => a.currency !== accounts[0]?.currency)"
-          icon="globe"
-          title="You need two currencies"
-          description="Open an account in a second currency first."
-        >
-          <template #action><NuxtLink to="/accounts" class="btn btn-sm">Open an account</NuxtLink></template>
-        </EmptyState>
-        <form v-else class="stack-sm" novalidate @submit.prevent="exchange">
-          <FormField v-slot="{ id }" label="From" :error="errors.fromAccountId">
-            <select :id="id" v-model="form.fromAccountId" class="select">
-              <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.name }}, {{ money(a.balanceCents, a.currency) }}</option>
-            </select>
-          </FormField>
-          <FormField v-slot="{ id }" :label="`Amount in ${from?.currency ?? ''}`" :error="errors.amount">
-            <input :id="id" v-model="form.amount" class="input" inputmode="decimal">
-          </FormField>
-          <FormField v-slot="{ id }" label="To" :error="errors.toAccountId">
-            <select :id="id" v-model="form.toAccountId" class="select">
-              <option v-for="a in accounts.filter((item) => item.currency !== from?.currency)" :key="a.id" :value="a.id">{{ a.name }}, {{ money(a.balanceCents, a.currency) }}</option>
-            </select>
-          </FormField>
-          <p class="result" aria-live="polite">
-            You receive
-            <strong class="money total-rule">{{ preview === null ? 'Enter an amount' : money(preview, to?.currency) }}</strong>
-          </p>
-          <button class="btn btn-block" type="submit" :disabled="submitting || !preview">Exchange</button>
-        </form>
-      </section>
-
-      <section class="card" aria-labelledby="rates-title">
-        <h2 id="rates-title" class="card-title">Demonstration rates</h2>
-        <p class="small muted">Fixed numbers invented for this demo. They are not market rates.</p>
-        <table class="table">
-          <caption class="visually-hidden">Value of one unit of each currency in złoty</caption>
-          <thead><tr><th scope="col">Currency</th><th scope="col" class="align-right">Worth in PLN</th></tr></thead>
-          <tbody>
-            <tr v-for="(rate, code) in rates" :key="code"><th scope="row">1 {{ code }}</th><td class="align-right money">{{ pln(rate) }}</td></tr>
-          </tbody>
-        </table>
+  <div class="page">
+    <h1>{{ t('nav.exchange') }}</h1>
+    <div class="cols">
+      <form class="panel form" @submit.prevent="exchange">
+        <FormAlert v-if="formError" :text="formError" />
+        <template v-if="targets.length">
+          <UiField :label="t('exchange.from')" :error="errors.fromAccountId"><UiSelect v-model="form.fromAccountId" :options="options" /></UiField>
+          <UiField :label="t('exchange.out')" :error="errors.amount"><UiInput v-model="form.amount" numeric inputmode="decimal" :suffix="from?.currency" class="wide-number" /></UiField>
+          <div class="swap"><UiIconButton icon="arrow-left-right" size="xl" filled :label="t('exchange.swap')" @click="swap" /><span class="num small muted">{{ pair }}</span></div>
+          <UiField :label="t('exchange.to')" :error="errors.toAccountId"><UiSelect v-model="form.toAccountId" :options="toOptions(targets)" /></UiField>
+          <p class="get"><span class="muted">{{ t('exchange.get') }}</span><span class="num" aria-live="polite">{{ money(incoming, to?.currency) }}</span></p>
+          <UiButton type="submit" size="xl" block :loading="submitting" :disabled="!incoming">{{ t('exchange.do') }}</UiButton>
+        </template>
+        <EmptyState v-else icon="arrow-left-right" :title="t('exchange.empty')" :text="t('exchange.emptyText')"><UiButton to="/accounts" variant="secondary">{{ t('accounts.open') }}</UiButton></EmptyState>
+      </form>
+      <section class="panel">
+        <h2>{{ t('exchange.rates') }}</h2>
+        <p class="small muted">{{ t('exchange.ratesText') }}</p>
+        <dl class="facts"><div v-for="code in Object.keys(rates).filter((item) => item !== 'PLN')" :key="code"><dt>1 {{ code }}, {{ currencyName(code) }}</dt><dd class="num strong">{{ plain(number(code)) }} PLN</dd></div></dl>
       </section>
     </div>
+    <UiDialog :open="Boolean(done)" :title="t('exchange.done')" :description="done?.text" @close="done = null">
+      <LedgerLines v-if="done" :transfer-id="done.id" />
+      <p class="small muted after">{{ t('exchange.ledger', { from: ts(from?.name), to: ts(to?.name) }) }}</p>
+      <template #footer><UiButton size="xl" @click="done = null">{{ t('ui.close') }}</UiButton></template>
+    </UiDialog>
   </div>
 </template>
 
 <style scoped>
-.result { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-2) 0; }
-.result strong { font-size: var(--text-2xl); }
+.swap { display: flex; align-items: center; gap: 14px; }
+.swap :deep(svg) { transform: rotate(90deg); }
+.get { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--ground); }
+.get .num { font-size: var(--t-24); font-weight: 600; letter-spacing: -0.02em; }
+.after { margin-top: 12px; }
 </style>
