@@ -84,7 +84,7 @@ export async function runDueStandingOrders(now = new Date()): Promise<RunSummary
           userId: order.userId,
           kind: 'STANDING_ORDER',
           title: 'Standing order paid',
-          body: `${order.title} — sent to ${order.recipientName}.`,
+          body: `${order.title}, sent to ${order.recipientName}.`,
           link: `/standing-orders`,
         })
 

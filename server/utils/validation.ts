@@ -3,6 +3,8 @@ import { z } from 'zod'
 // Imported explicitly rather than relying on Nitro's auto-import: this module
 // is also loaded directly by the Vitest suites, which run outside Nitro.
 import { createError } from 'h3'
+import { CARD_DESIGNS } from '../../shared/cardDesigns'
+import { OVERVIEW_BLOCKS } from '../../shared/overview'
 import { isValidIban } from './iban'
 
 /** Reject the obvious throwaway passwords while keeping the rule explainable. */
@@ -83,11 +85,6 @@ export const passwordChangeSchema = z
     path: ['confirmPassword'],
   })
 
-export const statementExportSchema = z.object({
-  accountId: z.string().uuid().optional(),
-  from: z.string().date().optional(),
-  to: z.string().date().optional(),
-})
 
 export const accountRenameSchema = z.object({
   name: z.string().trim().min(2, 'Give the account a name').max(60),
@@ -162,13 +159,25 @@ export const lowBalanceSchema = z.object({
   amount: amountSchema.nullable(),
 })
 
-export const transactionQuerySchema = z.object({
+/** The filters of the transaction history and of its CSV file. */
+export const historyFilterSchema = z.object({
   accountId: z.string().uuid().optional(),
+  direction: z.enum(['IN', 'OUT']).optional(),
+  category: z
+    .enum([
+      'GROCERIES', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'BILLS', 'HEALTH', 'TRAVEL', 'INCOME', 'TRANSFER', 'OTHER',
+    ])
+    .optional(),
   type: z.enum(['INTERNAL', 'EXTERNAL', 'DEPOSIT', 'WITHDRAWAL']).optional(),
   status: z.enum(['PENDING', 'COMPLETED', 'FAILED', 'REVERSED']).optional(),
   search: z.string().trim().max(140).optional(),
+  /** A second spelling of the same search, for demo titles shown in translation. */
+  searchAlt: z.string().trim().max(140).optional(),
   from: z.string().date().optional(),
   to: z.string().date().optional(),
+})
+
+export const transactionQuerySchema = historyFilterSchema.extend({
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(20),
 })
@@ -233,10 +242,26 @@ export const cardControlsSchema = z.object({
   /** Null removes the limit. */
   perPaymentLimit: amountSchema.nullable().optional(),
   dailyLimit: amountSchema.nullable().optional(),
+  design: z.enum(CARD_DESIGNS).optional(),
   cancel: z.boolean().optional(),
 })
 
-export const virtualCardSchema = z.object({ accountId: uuid('Select an account') })
+export const virtualCardSchema = z.object({
+  accountId: uuid('Select an account'),
+  design: z.enum(CARD_DESIGNS).optional(),
+})
+
+export const overviewLayoutSchema = z.object({
+  order: z.array(z.enum(OVERVIEW_BLOCKS)).max(OVERVIEW_BLOCKS.length),
+  hidden: z.array(z.enum(OVERVIEW_BLOCKS)).max(OVERVIEW_BLOCKS.length),
+})
+
+/** TRANSFER is set by the ledger alone, so it cannot be chosen by hand. */
+export const categoryChangeSchema = z.object({
+  category: z.enum([
+    'GROCERIES', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'BILLS', 'HEALTH', 'TRAVEL', 'INCOME', 'OTHER',
+  ]),
+})
 
 export const cardPaymentSchema = z.object({
   merchant: z.string().trim().min(2).max(60),
@@ -264,8 +289,12 @@ export const requestActionSchema = z.object({
   accountId: uuid('Select an account to pay from').optional(),
 })
 
-export const statementQuerySchema = z.object({
-  accountId: uuid('Select an account'),
-  from: z.string().date().optional(),
-  to: z.string().date().optional(),
-})
+export const statementQuerySchema = z
+  .object({
+    accountId: uuid('Select an account'),
+    from: z.string().date(),
+    to: z.string().date(),
+  })
+  .refine((data) => data.from <= data.to, { message: 'The first day is after the last one', path: ['from'] })
+
+export const statementPdfSchema = z.intersection(statementQuerySchema, z.object({ lang: z.enum(['en', 'pl']).default('en') }))

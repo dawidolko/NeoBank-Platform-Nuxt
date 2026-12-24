@@ -1,95 +1,86 @@
 // Spending figures for the insights page.
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
+import { bankDay, dayStart } from '../../utils/bankDay'
 import { parseOrThrow, spendingQuerySchema } from '../../utils/validation'
 import { serializeBigInt } from '../../utils/serialize'
-import { CATEGORY_META } from '../../utils/categorize'
+
+const DAY = 86_400_000
+const magnitude = (cents: bigint) => (cents < 0n ? -cents : cents)
 
 /**
- * Spending grouped by category for one currency.
+ * Spending by category and by month for one currency, beside the period before.
  *
  * Scoped to a single currency on purpose: a breakdown that mixed PLN and EUR
- * into one total would not be money in either.
+ * into one total would not be money in either. Transfers between accounts are
+ * left out, because moving money to your own savings is not spending.
  */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   const query = parseOrThrow(spendingQuerySchema, getQuery(event))
-
   const accounts = await prisma.account.findMany({
     where: { userId: user.id },
     select: { id: true, currency: true, balanceCents: true },
   })
 
-  if (accounts.length === 0) {
-    return {
-      currency: query.currency ?? 'PLN',
-      totalCents: '0',
-      categories: [] as Array<{
-        category: string
-        label: string
-        icon: string
-        hue: string
-        amountCents: string
-        share: number
-      }>,
-      months: [] as Array<{ month: string; amountCents: string }>,
-      days: query.days,
-    }
-  }
-
   // Default to whichever currency the customer holds most of.
   const currency =
-    query.currency ??
-    [...accounts]
-      .sort((a, b) => (b.balanceCents > a.balanceCents ? 1 : -1))[0]!.currency
+    query.currency ?? [...accounts].sort((a, b) => (b.balanceCents > a.balanceCents ? 1 : -1))[0]?.currency ?? 'PLN'
+  const since = dayStart(bankDay(new Date(Date.now() - (query.days - 1) * DAY)))
+  const before = new Date(since.getTime() - query.days * DAY)
 
-  const scoped = accounts
-    .filter((account) => account.currency === currency)
-    .map((account) => account.id)
+  const entries = await prisma.entry.findMany({
+    where: {
+      account: { userId: user.id, currency },
+      direction: 'DEBIT',
+      bookedAt: { gte: before },
+      transfer: { category: { not: 'TRANSFER' } },
+    },
+    select: { amountCents: true, bookedAt: true, transfer: { select: { category: true } } },
+  })
 
-  const since = new Date()
-  since.setDate(since.getDate() - query.days)
-
-  const entries = scoped.length
-    ? await prisma.entry.findMany({
-        where: { accountId: { in: scoped }, direction: 'DEBIT', bookedAt: { gte: since } },
-        select: { amountCents: true, bookedAt: true, transfer: { select: { category: true } } },
-      })
-    : []
-
-  const byCategory = new Map<string, bigint>()
-  const byMonth = new Map<string, bigint>()
+  const categories = new Map<string, { amountCents: bigint; previousCents: bigint; count: number }>()
+  const months = new Map<string, bigint>()
   let totalCents = 0n
+  let previousTotalCents = 0n
 
-  for (const entry of entries) {
-    // Debits are stored negative; report magnitudes.
-    const amount = entry.amountCents < 0n ? -entry.amountCents : entry.amountCents
-    const month = entry.bookedAt.toISOString().slice(0, 7)
-
-    byCategory.set(entry.transfer.category, (byCategory.get(entry.transfer.category) ?? 0n) + amount)
-    byMonth.set(month, (byMonth.get(month) ?? 0n) + amount)
-    totalCents += amount
+  // Every month of the period is listed, also one without a single payment.
+  for (const day = new Date(since); bankDay(day) <= bankDay(); day.setTime(day.getTime() + DAY)) {
+    months.set(bankDay(day).slice(0, 7), 0n)
   }
 
-  const categories = [...byCategory.entries()]
-    .map(([category, amountCents]) => {
-      const meta = CATEGORY_META[category as keyof typeof CATEGORY_META]
+  for (const entry of entries) {
+    const amount = magnitude(entry.amountCents)
+    const row = categories.get(entry.transfer.category) ?? { amountCents: 0n, previousCents: 0n, count: 0 }
 
-      return {
+    if (entry.bookedAt >= since) {
+      const month = bankDay(entry.bookedAt).slice(0, 7)
+      row.amountCents += amount
+      row.count += 1
+      totalCents += amount
+      months.set(month, (months.get(month) ?? 0n) + amount)
+    } else {
+      row.previousCents += amount
+      previousTotalCents += amount
+    }
+    categories.set(entry.transfer.category, row)
+  }
+
+  return serializeBigInt({
+    currency: currency as string,
+    days: query.days,
+    from: bankDay(since),
+    totalCents,
+    previousTotalCents,
+    categories: [...categories]
+      .filter(([, row]) => row.count > 0)
+      .map(([category, row]) => ({
         category,
-        label: meta?.label ?? category,
-        icon: meta?.icon ?? 'circle',
-        hue: meta?.hue ?? '90 6% 55%',
-        amountCents,
+        ...row,
         // One decimal place, computed in integer space to avoid float drift.
-        share: totalCents > 0n ? Number((amountCents * 1000n) / totalCents) / 10 : 0,
-      }
-    })
-    .sort((a, b) => (b.amountCents > a.amountCents ? 1 : b.amountCents < a.amountCents ? -1 : 0))
-
-  const months = [...byMonth.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, amountCents]) => ({ month, amountCents }))
-
-  return serializeBigInt({ currency, totalCents, categories, months, days: query.days })
+        share: totalCents > 0n ? Number((row.amountCents * 1000n) / totalCents) / 10 : 0,
+      }))
+      .sort((a, b) => (b.amountCents > a.amountCents ? 1 : -1)),
+    months: [...months].map(([month, amountCents]) => ({ month, amountCents })),
+  })
 })

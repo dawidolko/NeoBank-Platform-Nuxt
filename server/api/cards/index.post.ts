@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   enforceRateLimit(event, { key: 'card', limit: 10, windowMs: 60_000, identifier: user.id })
 
   const input = parseOrThrow(virtualCardSchema, await readBody(event))
-  const card = await withDomainErrors(() => createVirtualCard(user.id, input.accountId))
+  const card = await withDomainErrors(() => createVirtualCard(user.id, input.accountId, input.design))
 
   setResponseStatus(event, 201)
 

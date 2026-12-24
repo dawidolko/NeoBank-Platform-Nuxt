@@ -2,6 +2,7 @@
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'
+import { PARTY, showParties } from '../../utils/party'
 import { serializeBigInt } from '../../utils/serialize'
 
 /** Single ledger entry with its full transfer context. Scoped to the owner. */
@@ -15,12 +16,8 @@ export default defineEventHandler(async (event) => {
       account: { select: { id: true, name: true, iban: true, currency: true } },
       transfer: {
         include: {
-          sourceAccount: {
-            select: { iban: true, name: true, user: { select: { firstName: true, lastName: true } } },
-          },
-          destinationAccount: {
-            select: { iban: true, name: true, user: { select: { firstName: true, lastName: true } } },
-          },
+          sourceAccount: PARTY,
+          destinationAccount: PARTY,
         },
       },
     },
@@ -30,5 +27,5 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Transaction not found' })
   }
 
-  return serializeBigInt({ entry })
+  return serializeBigInt({ entry: showParties(user.id, entry) })
 })

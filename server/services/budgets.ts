@@ -1,15 +1,12 @@
 // Monthly budgets per spending category, measured against this month's outgoing payments.
 import type { Category, Currency } from '@prisma/client'
 import { prisma } from '../utils/prisma'
+import { monthStart } from '../utils/bankDay'
 import { budgetState } from '../utils/moneyRules'
 import { recordAudit } from './audit'
 import { TransferError } from './transfers'
 
 export async function listBudgets(userId: string) {
-  const monthStart = new Date()
-  monthStart.setDate(1)
-  monthStart.setHours(0, 0, 0, 0)
-
   const [budgets, spending] = await Promise.all([
     prisma.budget.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
     prisma.transfer.groupBy({
@@ -19,7 +16,7 @@ export async function listBudgets(userId: string) {
         sourceAccount: { userId },
         type: { in: ['EXTERNAL', 'WITHDRAWAL'] },
         status: 'COMPLETED',
-        createdAt: { gte: monthStart },
+        createdAt: { gte: monthStart() },
       },
     }),
   ])

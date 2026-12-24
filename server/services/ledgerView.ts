@@ -32,7 +32,11 @@ export async function viewTransfer(viewer: { id: string; role: string }, transfe
       })
     : [transfer]
 
-  return related.map((item) => {
+  // An exchange reads from what the viewer gave to what they got.
+  const given = (item: (typeof related)[number]) => item.entries.some((entry) => entry.account.userId === viewer.id && entry.amountCents < 0n)
+  const ordered = [...related].sort((a, b) => Number(given(b)) - Number(given(a)))
+
+  return ordered.map((item) => {
     const sumCents = item.entries.reduce((sum, entry) => sum + entry.amountCents, 0n)
 
     return {

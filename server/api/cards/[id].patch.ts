@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
       onlinePayments: input.onlinePayments,
       perPaymentLimitCents: limit(input.perPaymentLimit, 'perPaymentLimit'),
       dailyLimitCents: limit(input.dailyLimit, 'dailyLimit'),
+      design: input.design,
       cancel: input.cancel,
     }),
   )

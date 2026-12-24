@@ -1,5 +1,7 @@
 // Card controls, virtual cards and simulated card payments that obey those controls.
 import { randomInt } from 'node:crypto'
+import type { CardDesign } from '../../shared/cardDesigns'
+import { todayStart } from '../utils/bankDay'
 import { prisma } from '../utils/prisma'
 import { recordAudit } from './audit'
 import { executeTransfer, TransferError } from './transfers'
@@ -15,14 +17,13 @@ export async function listCards(userId: string) {
     orderBy: [{ createdAt: 'asc' }, { last4: 'asc' }],
     include: { account: { select: { id: true, name: true, currency: true, balanceCents: true } } },
   })
-  const now = new Date()
   const today = await prisma.transfer.groupBy({
     by: ['cardId'],
     _sum: { amountCents: true },
     where: {
       cardId: { in: cards.map((card) => card.id) },
       status: 'COMPLETED',
-      createdAt: { gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()) },
+      createdAt: { gte: todayStart() },
     },
   })
 
@@ -48,6 +49,7 @@ export async function updateCard(
     onlinePayments?: boolean
     perPaymentLimitCents?: bigint | null
     dailyLimitCents?: bigint | null
+    design?: CardDesign
     cancel?: boolean
   },
 ) {
@@ -71,6 +73,7 @@ export async function updateCard(
         onlinePayments: change.onlinePayments,
         perPaymentLimitCents: change.perPaymentLimitCents,
         dailyLimitCents: change.dailyLimitCents,
+        design: change.design,
       },
     })
 
@@ -85,7 +88,7 @@ export async function updateCard(
   })
 }
 
-export async function createVirtualCard(userId: string, accountId: string) {
+export async function createVirtualCard(userId: string, accountId: string, design: CardDesign = 'mint') {
   return prisma.$transaction(async (tx) => {
     const account = await tx.account.findFirst({ where: { id: accountId, userId, status: 'ACTIVE' } })
 
@@ -107,6 +110,7 @@ export async function createVirtualCard(userId: string, accountId: string) {
         brand: 'Visa',
         type: 'DEBIT',
         virtual: true,
+        design,
         expiryMonth: now.getMonth() + 1,
         expiryYear: now.getFullYear() + 3,
       },

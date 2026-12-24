@@ -5,6 +5,7 @@ import { prisma } from '../utils/prisma'
 import { centsToDecimalString, hasSufficientFunds } from '../utils/money'
 import { generateIban, isValidIban, normalizeIban } from '../utils/iban'
 import { convertCents } from '../utils/fx'
+import { monthStart, todayStart } from '../utils/bankDay'
 import { budgetState, cardDeclineReason, depositShareCents, roundUpCents } from '../utils/moneyRules'
 import { categorize } from '../utils/categorize'
 import { checkLowBalance, notify } from './notifications'
@@ -199,10 +200,6 @@ async function checkBudget(tx: Prisma.TransactionClient, userId: string, transfe
 
   if (!budget) return
 
-  const monthStart = new Date()
-  monthStart.setDate(1)
-  monthStart.setHours(0, 0, 0, 0)
-
   const { _sum } = await tx.transfer.aggregate({
     _sum: { amountCents: true },
     where: {
@@ -211,7 +208,7 @@ async function checkBudget(tx: Prisma.TransactionClient, userId: string, transfe
       status: 'COMPLETED',
       category: transfer.category,
       currency: transfer.currency,
-      createdAt: { gte: monthStart },
+      createdAt: { gte: monthStart() },
     },
   })
   const after = _sum.amountCents ?? 0n
@@ -339,7 +336,7 @@ export async function executeTransfer(input: TransferInput) {
             where: {
               cardId: card.id,
               status: 'COMPLETED',
-              createdAt: { gte: new Date(now.getFullYear(), now.getMonth(), now.getDate()) },
+              createdAt: { gte: todayStart() },
             },
           })
           const reason = cardDeclineReason(card, {
@@ -407,7 +404,7 @@ export async function executeTransfer(input: TransferInput) {
             userId: destination.userId,
             kind: 'TRANSFER_RECEIVED',
             title: 'Money received',
-            body: `${transfer.title} — ${centsToDecimalString(amountCents, source.currency as never)} ${source.currency}`,
+            body: `${transfer.title}: ${centsToDecimalString(amountCents, source.currency as never)} ${source.currency}`,
             link: `/accounts/${destination.id}`,
           })
         }

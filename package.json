@@ -29,9 +29,11 @@
     "db:verify": "tsx scripts/verify-ledger.ts"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@prisma/client": "^6.3.1",
     "argon2": "^0.41.1",
     "nuxt": "^4.0.0",
+    "pdf-lib": "^1.17.1",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0",
     "zod": "^3.24.1"

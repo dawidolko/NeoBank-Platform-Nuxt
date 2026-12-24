@@ -37,12 +37,15 @@ export async function createGoal(userId: string, input: { name: string; targetCe
   })
 }
 
-/** The savings account and its money stay; only the target and its rules go. */
+/** The target and its rules go. The account stays when it holds money and closes when it is empty. */
 export async function deleteGoal(userId: string, goalId: string) {
   await prisma.$transaction(async (tx) => {
-    const { count } = await tx.savingsGoal.deleteMany({ where: { id: goalId, userId } })
+    const goal = await tx.savingsGoal.findFirst({ where: { id: goalId, userId }, select: { accountId: true } })
 
-    if (count === 0) throw new TransferError('Goal not found', 404)
+    if (!goal) throw new TransferError('Goal not found', 404)
+
+    await tx.savingsGoal.delete({ where: { id: goalId } })
+    await tx.account.updateMany({ where: { id: goal.accountId, balanceCents: 0n, cards: { none: {} } }, data: { status: 'CLOSED' } })
 
     await recordAudit(tx, { userId, action: 'goal.deleted', entityType: 'SavingsGoal', entityId: goalId })
   })
