@@ -145,11 +145,11 @@ suite('money features', () => {
     expect(await balance(pln)).toBe(before - 43_000n)
     expect(await balance(eur)).toBe(10_000n)
 
-    const views = await viewTransfer({ id: user.id, role: 'CUSTOMER' }, transfers[0]!.id)
+    const views = await viewTransfer({ id: user.id, role: 'CUSTOMER', demo: false }, transfers[0]!.id)
 
     expect(views).toHaveLength(2)
     expect(views.map((view) => view.sumCents)).toEqual([0n, 0n])
-    await expect(viewTransfer({ id: friend.id, role: 'CUSTOMER' }, transfers[0]!.id)).rejects.toThrow(/not found/i)
+    await expect(viewTransfer({ id: friend.id, role: 'CUSTOMER', demo: false }, transfers[0]!.id)).rejects.toThrow(/not found/i)
   })
 
   it('refuses to exchange money that is not there', async () => {
@@ -196,7 +196,7 @@ suite('money features', () => {
 
   it('keeps the bank exchange balances away from customers', async () => {
     const { transfers } = await executeExchange({ userId: user.id, fromAccountId: pln, toAccountId: eur, amountCents: 430n })
-    const lines = (await viewTransfer({ id: user.id, role: 'CUSTOMER' }, transfers[0]!.id)).flatMap((view) => view.lines)
+    const lines = (await viewTransfer({ id: user.id, role: 'CUSTOMER', demo: false }, transfers[0]!.id)).flatMap((view) => view.lines)
 
     expect(lines.filter((line) => !line.yours).every((line) => line.balanceAfterCents === null)).toBe(true)
   })

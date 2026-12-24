@@ -29,6 +29,10 @@ suite('shared demo accounts', () => {
   const secret = 'Private12345!'
   const ids: Record<string, string> = {}
   const accounts: Record<string, string> = {}
+  const transfers: Record<string, string> = {}
+  const entries: Record<string, string> = {}
+  /** Balances after each side, all different, so a leaked one is recognised. */
+  const BALANCE: Record<string, bigint> = { guide: 710001n, anna: 720002n, visitor: 730003n, owner: 740004n }
   let handle: (request: Request) => Promise<Response>
 
   async function person(name: string, role: 'CUSTOMER' | 'ADMIN', demo: boolean) {
@@ -76,16 +80,31 @@ suite('shared demo accounts', () => {
     await person('owner', 'ADMIN', false)
     await person('visitor', 'CUSTOMER', false)
 
-    const move = (title: string, from: string, to: string) => prisma.transfer.create({ data: { reference: `${stamp}-${title}`, title: `${stamp} ${title}`, type: 'INTERNAL', status: 'COMPLETED', amountCents: 100n, currency: 'PLN', sourceAccountId: accounts[from], destinationAccountId: accounts[to] } })
+    async function move(title: string, from: string, to: string, groupId?: string) {
+      const side = (who: string, sign: bigint) => ({ accountId: accounts[who]!, direction: sign < 0n ? ('DEBIT' as const) : ('CREDIT' as const), amountCents: 100n * sign, balanceAfterCents: BALANCE[who]! })
+      const made = await prisma.transfer.create({
+        data: {
+          reference: `${stamp}-${title}`, title: `${stamp} ${title}`, type: 'INTERNAL', status: 'COMPLETED', amountCents: 100n, currency: 'PLN', groupId,
+          sourceAccountId: accounts[from], destinationAccountId: accounts[to], entries: { create: [side(from, -1n), side(to, 1n)] },
+        },
+        include: { entries: { orderBy: { amountCents: 'asc' } } },
+      })
+      transfers[title] = made.id
+      entries[title] = made.entries[0]!.id
+    }
     await move('seeded', 'anna', 'guide')
     await move('mixed', 'visitor', 'anna')
     await move('private', 'visitor', 'owner')
+    await move('own', 'visitor', 'guide')
+    await move('pair seeded', 'anna', 'guide', stamp)
+    await move('pair private', 'visitor', 'owner', stamp)
     await prisma.auditLog.createMany({ data: ['anna', 'visitor'].map((name) => ({ userId: ids[name], action: `${stamp}.visit`, entityType: 'User', ipAddress: '192.0.2.77' })) })
   })
 
   afterAll(async () => {
     const mine = Object.values(ids)
     await prisma.auditLog.deleteMany({ where: { OR: [{ userId: { in: mine } }, { action: { startsWith: stamp } }] } })
+    await prisma.entry.deleteMany({ where: { transfer: { reference: { startsWith: stamp } } } })
     await prisma.transfer.deleteMany({ where: { reference: { startsWith: stamp } } })
     await prisma.account.deleteMany({ where: { userId: { in: mine } } })
     await prisma.user.deleteMany({ where: { id: { in: mine } } })
@@ -128,13 +147,63 @@ suite('shared demo accounts', () => {
 
   it('hides transfers that touch anybody else', async () => {
     const seen = await call('guide', 'GET', `/api/admin/transactions?search=${stamp}`)
-    expect(seen.json.transfers.map((transfer: { title: string }) => transfer.title)).toEqual([`${stamp} seeded`])
-    expect((await call('owner', 'GET', `/api/admin/transactions?search=${stamp}`)).json.transfers).toHaveLength(3)
+    expect(seen.json.transfers.map((transfer: { title: string }) => transfer.title).sort()).toEqual([`${stamp} pair seeded`, `${stamp} seeded`])
+    expect((await call('owner', 'GET', `/api/admin/transactions?search=${stamp}`)).json.transfers).toHaveLength(6)
 
     const stats = await call('guide', 'GET', '/api/admin/stats')
     expect(stats.status).toBe(200)
     expect(stats.text).toContain(`${stamp} seeded`)
-    expect(stats.text).not.toMatch(new RegExp(`${stamp} (mixed|private)|visitor`))
+    expect(stats.text).not.toMatch(new RegExp(`${stamp} (mixed|private|own|pair private)|visitor`))
+  })
+
+  it('answers "not found" for the entries of a transfer it may not list', async () => {
+    for (const title of ['private', 'mixed', 'pair private']) {
+      expect(`${title} ${(await call('guide', 'GET', `/api/ledger/transfer/${transfers[title]}`)).status}`).toBe(`${title} 404`)
+    }
+
+    const seeded = await call('guide', 'GET', `/api/ledger/transfer/${transfers.seeded}`)
+    expect(seeded.json.transfers[0].lines.map((line: { balanceAfterCents: string }) => line.balanceAfterCents)).toEqual(['720002', '710001'])
+  })
+
+  it('withholds the balance of a private account from a mixed transfer', async () => {
+    const own = await call('guide', 'GET', `/api/ledger/transfer/${transfers.own}`)
+    expect(own.status).toBe(200)
+    expect(own.json.transfers[0].lines.map((line: { balanceAfterCents: string | null }) => line.balanceAfterCents)).toEqual([null, '710001'])
+    expect(own.text).not.toContain('730003')
+
+    const customer = await call('anna', 'GET', `/api/ledger/transfer/${transfers.mixed}`)
+    expect(customer.status).toBe(200)
+    expect(customer.text).not.toContain('730003')
+  })
+
+  it('does not reach a private transfer through the group of a visible one', async () => {
+    const group = await call('guide', 'GET', `/api/ledger/transfer/${transfers['pair seeded']}`)
+    expect(group.json.transfers).toHaveLength(1)
+    expect(group.text).not.toMatch(/730003|740004|private/)
+  })
+
+  it('shows a real administrator every transfer with both balances', async () => {
+    for (const [title, balances] of [['mixed', ['730003', '720002']], ['private', ['730003', '740004']]] as const) {
+      const seen = await call('owner', 'GET', `/api/ledger/transfer/${transfers[title]}`)
+      expect(seen.json.transfers[0].lines.map((line: { balanceAfterCents: string }) => line.balanceAfterCents)).toEqual(balances)
+    }
+    expect((await call('owner', 'GET', `/api/ledger/transfer/${transfers['pair seeded']}`)).json.transfers).toHaveLength(2)
+  })
+
+  it('answers "not found" on every page of one record that belongs to somebody else', async () => {
+    const reads = endpoints.filter(({ method, route }) => method === 'GET' && route.includes(':'))
+    expect(reads.length).toBeGreaterThan(3)
+
+    for (const { route } of reads) {
+      for (const id of [ids.visitor, accounts.visitor, transfers.private, entries.private]) {
+        const answer = await call('guide', 'GET', route.replace(/:\w+/, id!))
+        expect(`${route} ${answer.status}`).toBe(`${route} 404`)
+      }
+    }
+    for (const path of [`/api/transactions?accountId=${accounts.visitor}`, `/api/transactions/export?accountId=${accounts.visitor}`]) {
+      expect((await call('guide', 'GET', path)).text).not.toMatch(/730003|7300[.,]03/)
+    }
+    expect((await call('guide', 'GET', `/api/statement?accountId=${accounts.visitor}&from=2026-01-01&to=2030-01-01`)).status).toBeGreaterThanOrEqual(400)
   })
 
   it('leaves other people and every address out of the event log', async () => {
