@@ -1,17 +1,36 @@
 # NeoBank
 
-> NeoBank is a demonstration bank by Dawid Olko with a real double-entry ledger, built with Nuxt 4, TypeScript, Prisma and PostgreSQL. It is not a real bank and holds no real money. Exchange rates in it are invented.
+> NeoBank is a demonstration bank by Dawid Olko with a real double-entry ledger, built with Nuxt 4, TypeScript, Prisma and PostgreSQL. It is not a real bank and holds no real money. Exchange rates in it are invented. Every page exists in English and Polish.
 
-## Pages
+## Tools
 
-- [Home](https://neobank.dawidolko.pl/): the demo, with one-click entry as a customer or administrator
-- [How the ledger works](https://neobank.dawidolko.pl/how-the-ledger-works): interactive double-entry explanation
-- [IBAN checker](https://neobank.dawidolko.pl/iban-checker): free, in-browser IBAN check and format, lengths by country
-- [Bookkeeping guide](https://neobank.dawidolko.pl/guide/double-entry-bookkeeping): double-entry ledgers for programmers
+- [IBAN checker](https://neobank.dawidolko.pl/iban-checker): country, length and check digits, in the browser
+- [Polish bank account number checker](https://neobank.dawidolko.pl/polish-bank-account-checker): 26 digits and the bank behind them
+- [Household budget planner](https://neobank.dawidolko.pl/household-budget-planner): one month, 50/30/20, CSV export
+- [Elixir transfer times](https://neobank.dawidolko.pl/guide/elixir-transfer-times): when a transfer in Poland arrives, with public holidays
+
+## About the project
+
+- [Home](https://neobank.dawidolko.pl/): the demo, entered with one click
 - [Features](https://neobank.dawidolko.pl/features): everything the demo can do
-- [Security](https://neobank.dawidolko.pl/security): what protects it and what it lacks
-- [Sign in](https://neobank.dawidolko.pl/login)
-- [Open a demo account](https://neobank.dawidolko.pl/register)
+- [Security](https://neobank.dawidolko.pl/security): what protects it and what a real bank adds
+- [How the ledger works](https://neobank.dawidolko.pl/how-the-ledger-works): send a pretend transfer and see both entries
+- [Double-entry bookkeeping by example](https://neobank.dawidolko.pl/guide/double-entry-bookkeeping): with PostgreSQL
+- [Nuxt and Prisma example](https://neobank.dawidolko.pl/guide/nuxt-prisma-example): how the app is built
+- [Source code](https://github.com/dawidolko/NeoBank-Platform-Nuxt): MIT licence
+
+## Po polsku
+
+- [Strona główna](https://neobank.dawidolko.pl/pl): demo aplikacji bankowej
+- [Funkcje](https://neobank.dawidolko.pl/pl/funkcje)
+- [Bezpieczeństwo](https://neobank.dawidolko.pl/pl/bezpieczenstwo)
+- [Jak działa księga](https://neobank.dawidolko.pl/pl/jak-dziala-ksiega)
+- [Sprawdź numer IBAN](https://neobank.dawidolko.pl/pl/sprawdz-iban)
+- [Sprawdź numer konta bankowego](https://neobank.dawidolko.pl/pl/sprawdz-numer-konta)
+- [Budżet domowy](https://neobank.dawidolko.pl/pl/budzet-domowy)
+- [Kiedy dojdzie przelew Elixir](https://neobank.dawidolko.pl/pl/poradnik/przelewy-elixir)
+- [Podwójny zapis księgowy, przykład](https://neobank.dawidolko.pl/pl/poradnik/podwojny-zapis-ksiegowy)
+- [Nuxt i Prisma, przykład](https://neobank.dawidolko.pl/pl/poradnik/nuxt-prisma-przyklad)
 
 ## Author
 
