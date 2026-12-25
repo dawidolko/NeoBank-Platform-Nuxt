@@ -59,7 +59,7 @@ The phrases were chosen by what the app can really answer. No search volumes are
 - Phrase first in the title, under 60 characters. Description under 155 characters.
 - One `h1`, breadcrumbs on every page below the home page, `hreflang` for both languages with `x-default` on English.
 - Structured data only for what is on the page: `WebSite` and `WebApplication` on the home page, `WebApplication` on the tools, `WebPage` elsewhere, plus `BreadcrumbList` and `FAQPage`. No ratings, no reviews.
-- Every page has its own social picture, `public/og/<page>-<language>.jpg`, made from a screenshot of the app.
+- Every page has its own social picture, `public/og/<page>-<language>.jpg`, the page itself above the band of all dawidolko.pl projects, drawn by [standard/share](https://github.com/dawidolko/dawidolko/tree/main/standard/share).
 - Sign-in, sign-up and the signed-in app stay out of search (`noindex`), because they answer no question.
 - A changed address needs a redirect in `nuxt.config.ts`. Nothing has moved so far: the English addresses are the ones published before.
 - When a text changes, change `updated` in `shared/site.ts`; it becomes `lastmod`.
