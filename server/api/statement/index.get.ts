@@ -1,4 +1,4 @@
-// The statement shown on the screen.
+/* The statement shown on the screen. */
 import { requireUser } from '../../utils/auth'
 import { withDomainErrors } from '../../utils/http'
 import { serializeBigInt } from '../../utils/serialize'

@@ -1,4 +1,39 @@
-// The ledger: the only place money moves. Every balance change writes its entry here.
+/* The ledger: the only place money moves. Every balance change writes its entry here.
+   externalName: Shown on the statement when the destination is outside NeoBank.
+   isRetryableConflict: Postgres serialization failure / deadlock — the transaction may be retried. The
+   SQLSTATE is not always on `error.code`: Prisma surfaces a failed `$queryRaw` as P2010 and keeps the real
+   `40001` only in the message text, so matching on the code alone silently disables every retry.
+   withSerializableRetry: Retry a serializable transaction that lost a write conflict. Under SERIALIZABLE, two
+   transfers racing on the same account can abort with SQLSTATE 40001 even though neither is wrong — the
+   correct response is to replay, not to surface a database error to the customer. Business failures
+   (TransferError) are never retried.
+   Exponential backoff with full jitter. Under a burst on one account the aborts arrive together, so a fixed
+   delay just re-synchronizes the replays into the same collision; spreading them out is what actually drains
+   the queue. Capped so a caller never waits unboundedly.
+   lockAccounts: Lock every touched row in a stable order to avoid deadlocks.
+   postEntry: Move a locked account's balance and write the matching entry, never one without the other.
+   saveIntoPot: A rule's own transfer into a savings pot. Skipped, never overdrawn, when money is short.
+   checkBudget: Warn once when a payment carries a monthly budget past 80% and past 100%.
+   __testing: Internals exposed for unit tests only — not part of the service API.
+   executeTransfer: Execute a transfer. Runs in a single serializable transaction: both accounts are locked in
+   a deterministic order (by id) before any balance is read, so two concurrent transfers touching the same
+   pair cannot interleave into a lost update or a deadlock. The debit is re-checked against the *locked*
+   balance, never the value the caller saw.
+   usable: A destination that cannot receive the money is treated as external rather than rejected with a
+   specific reason. Saying "that account is frozen" or "that account is in EUR" would confirm the IBAN belongs
+   to NeoBank and disclose its state, turning transfers into an account enumeration oracle. Only the owner's
+   own accounts get a real message.
+   The credit leg only exists when the money stays inside NeoBank.
+   executeDeposit: Credit an account from outside the system (salary, top-up). Same locking discipline as
+   `executeTransfer`, single leg.
+   Deposits are self-service in this demo, so they need an explicit ceiling — otherwise any customer could
+   mint an unbounded balance.
+   TREASURY_EMAIL: The bank's side of an exchange. It can never sign in and is never a payment destination.
+   Fail closed: only the record created above may ever hold the bank's positions.
+   executeExchange: Exchange between two of the caller's own accounts. Money never changes currency on a
+   ledger line: the customer pays the bank's position in one currency and is paid from its position in the
+   other, so each currency sums to zero on its own.
+   Borrowed money is never exchanged, so the overdraft does not count. */
 import { randomBytes, randomUUID } from 'node:crypto'
 import { Prisma, type Currency, type Transfer, type TransferType } from '@prisma/client'
 import { prisma } from '../utils/prisma'
@@ -21,10 +56,8 @@ export class TransferError extends Error {
   }
 }
 
-/** Ceiling for a single self-service deposit: 1 000 000.00 in minor units. */
 export const MAX_DEPOSIT_CENTS = 100_000_000n
 
-/** Ceiling for a single outgoing transfer: 1 000 000.00 in minor units. */
 export const MAX_TRANSFER_CENTS = 100_000_000n
 
 export interface TransferInput {
@@ -32,48 +65,26 @@ export interface TransferInput {
   sourceAccountId: string
   amountCents: bigint
   title: string
-  /** Internal transfer: the destination NeoBank IBAN. */
   destinationIban: string
-  /** Shown on the statement when the destination is outside NeoBank. */
   externalName?: string
-  /** Present for card payments: the card's controls are enforced under the lock. */
   card?: { cardId: string; online: boolean }
-  /** Runs inside the same transaction; throwing rolls the payment back. */
   afterBooking?: (tx: Prisma.TransactionClient, transfer: Transfer) => Promise<void>
 }
 
-/** Human-facing reference, e.g. 'NB-3F8A21C4'. */
 function generateReference(): string {
   return `NB-${randomBytes(4).toString('hex').toUpperCase()}`
 }
 
-/**
- * Postgres serialization failure / deadlock — the transaction may be retried.
- *
- * The SQLSTATE is not always on `error.code`: Prisma surfaces a failed
- * `$queryRaw` as P2010 and keeps the real `40001` only in the message text, so
- * matching on the code alone silently disables every retry.
- */
 function isRetryableConflict(error: unknown): boolean {
   const { code, message } = (error ?? {}) as { code?: string; message?: string }
 
-  // Direct SQLSTATEs and Prisma's own transaction-conflict code.
   if (code === '40001' || code === '40P01' || code === 'P2034') return true
 
-  // P2010 = raw query failed; the SQLSTATE is embedded in the message.
   if (code === 'P2010' && /\b40001\b|\b40P01\b/.test(message ?? '')) return true
 
   return /could not serialize access|deadlock detected/i.test(message ?? '')
 }
 
-/**
- * Retry a serializable transaction that lost a write conflict.
- *
- * Under SERIALIZABLE, two transfers racing on the same account can abort with
- * SQLSTATE 40001 even though neither is wrong — the correct response is to
- * replay, not to surface a database error to the customer. Business failures
- * (TransferError) are never retried.
- */
 async function withSerializableRetry<T>(
   operation: () => Promise<T>,
   attempts = 8,
@@ -85,10 +96,6 @@ async function withSerializableRetry<T>(
       if (error instanceof TransferError || !isRetryableConflict(error))
         throw error
 
-      // Exponential backoff with full jitter. Under a burst on one account the
-      // aborts arrive together, so a fixed delay just re-synchronizes the
-      // replays into the same collision; spreading them out is what actually
-      // drains the queue. Capped so a caller never waits unboundedly.
       if (attempt < attempts) {
         const ceiling = Math.min(15 * 2 ** (attempt - 1), 400)
 
@@ -108,14 +115,12 @@ const SERIALIZABLE = {
   timeout: 10_000,
 }
 
-/** Lock every touched row in a stable order to avoid deadlocks. */
 async function lockAccounts(tx: Prisma.TransactionClient, ids: string[]) {
   const ordered = [...new Set(ids)].sort()
 
   await tx.$queryRaw`SELECT id FROM accounts WHERE id = ANY(${ordered}::text[]) ORDER BY id FOR UPDATE`
 }
 
-/** Move a locked account's balance and write the matching entry, never one without the other. */
 async function postEntry(
   tx: Prisma.TransactionClient,
   accountId: string,
@@ -142,7 +147,6 @@ async function postEntry(
   return account
 }
 
-/** Active rules of one kind whose savings pot can receive this currency. */
 function rulesFor(
   tx: Prisma.TransactionClient,
   userId: string,
@@ -162,7 +166,6 @@ function rulesFor(
   })
 }
 
-/** A rule's own transfer into a savings pot. Skipped, never overdrawn, when money is short. */
 async function saveIntoPot(
   tx: Prisma.TransactionClient,
   options: { sourceId: string; potId: string; amountCents: bigint; currency: Currency; title: string; after: Date },
@@ -192,7 +195,6 @@ async function saveIntoPot(
   await postEntry(tx, options.potId, transfer.id, options.amountCents, bookedAt)
 }
 
-/** Warn once when a payment carries a monthly budget past 80% and past 100%. */
 async function checkBudget(tx: Prisma.TransactionClient, userId: string, transfer: Transfer) {
   const budget = await tx.budget.findUnique({
     where: { userId_category_currency: { userId, category: transfer.category, currency: transfer.currency } },
@@ -227,18 +229,8 @@ async function checkBudget(tx: Prisma.TransactionClient, userId: string, transfe
   })
 }
 
-/** Internals exposed for unit tests only — not part of the service API. */
 export const __testing = { isRetryableConflict }
 
-/**
- * Execute a transfer.
- *
- * Runs in a single serializable transaction: both accounts are locked in a
- * deterministic order (by id) before any balance is read, so two concurrent
- * transfers touching the same pair cannot interleave into a lost update or a
- * deadlock. The debit is re-checked against the *locked* balance, never the
- * value the caller saw.
- */
 export async function executeTransfer(input: TransferInput) {
   const { userId, sourceAccountId, amountCents, title } = input
 
@@ -279,11 +271,6 @@ export async function executeTransfer(input: TransferInput) {
           where: { iban: destinationIban },
         })
 
-        // A destination that cannot receive the money is treated as external
-        // rather than rejected with a specific reason. Saying "that account is
-        // frozen" or "that account is in EUR" would confirm the IBAN belongs to
-        // NeoBank and disclose its state, turning transfers into an account
-        // enumeration oracle. Only the owner's own accounts get a real message.
         const usable =
           match !== null && !match.system && match.status === 'ACTIVE' && match.currency === source.currency
 
@@ -308,7 +295,6 @@ export async function executeTransfer(input: TransferInput) {
           ...roundUps.map((rule) => rule.goal.accountId),
         ])
 
-        // Re-read post-lock: this is the balance the decision is actually made on.
         const lockedSource = await tx.account.findUniqueOrThrow({
           where: { id: source.id },
         })
@@ -372,7 +358,6 @@ export async function executeTransfer(input: TransferInput) {
         const bookedAt = new Date()
         const { balanceCents: sourceBalanceAfter } = await postEntry(tx, source.id, transfer.id, -amountCents, bookedAt)
 
-        // The credit leg only exists when the money stays inside NeoBank.
         if (destination) {
           await postEntry(tx, destination.id, transfer.id, amountCents, bookedAt)
         }
@@ -398,7 +383,6 @@ export async function executeTransfer(input: TransferInput) {
           after: sourceBalanceAfter,
         })
 
-        // The recipient is told immediately; the sender gets a receipt.
         if (destination && destination.userId !== userId) {
           await notify(tx, {
             userId: destination.userId,
@@ -431,10 +415,6 @@ export async function executeTransfer(input: TransferInput) {
   )
 }
 
-/**
- * Credit an account from outside the system (salary, top-up).
- * Same locking discipline as `executeTransfer`, single leg.
- */
 export async function executeDeposit(params: {
   userId: string
   accountId: string
@@ -445,8 +425,6 @@ export async function executeDeposit(params: {
     throw new TransferError('Amount must be greater than zero')
   }
 
-  // Deposits are self-service in this demo, so they need an explicit ceiling —
-  // otherwise any customer could mint an unbounded balance.
   if (params.amountCents > MAX_DEPOSIT_CENTS) {
     throw new TransferError(
       `Deposits are limited to ${centsToDecimalString(MAX_DEPOSIT_CENTS)} per transaction`,
@@ -512,7 +490,6 @@ export async function executeDeposit(params: {
   )
 }
 
-/** The bank's side of an exchange. It can never sign in and is never a payment destination. */
 export const TREASURY_EMAIL = 'treasury@neobank.invalid'
 
 async function treasuryAccount(tx: Prisma.TransactionClient, currency: Currency) {
@@ -527,7 +504,6 @@ async function treasuryAccount(tx: Prisma.TransactionClient, currency: Currency)
       status: 'SUSPENDED',
     },
   })
-  // Fail closed: only the record created above may ever hold the bank's positions.
   if (treasury.passwordHash !== '!' || treasury.status !== 'SUSPENDED' || treasury.role !== 'CUSTOMER') {
     throw new TransferError('Exchange is not available right now', 503)
   }
@@ -543,20 +519,12 @@ async function treasuryAccount(tx: Prisma.TransactionClient, currency: Currency)
         name: `${currency} exchange position`,
         currency,
         system: true,
-        // A position account is short whichever currency customers are buying.
         overdraftCents: 1_000_000_000_000_000n,
       },
     })
   )
 }
 
-/**
- * Exchange between two of the caller's own accounts.
- *
- * Money never changes currency on a ledger line: the customer pays the bank's
- * position in one currency and is paid from its position in the other, so each
- * currency sums to zero on its own.
- */
 export async function executeExchange(params: {
   userId: string
   fromAccountId: string
@@ -590,7 +558,6 @@ export async function executeExchange(params: {
 
       const locked = await tx.account.findUniqueOrThrow({ where: { id: from.id } })
 
-      // Borrowed money is never exchanged, so the overdraft does not count.
       if (!hasSufficientFunds(locked.balanceCents, 0n, amountCents)) throw new TransferError('Insufficient funds')
 
       const groupId = randomUUID()

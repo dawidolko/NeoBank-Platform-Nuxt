@@ -1,4 +1,5 @@
-// The free tools: Elixir sessions and holidays, the Polish account number, the month planner and the pretend transfer.
+/* The free tools: Elixir sessions and holidays, the Polish account number, the month planner and the pretend
+   transfer. */
 import { describe, expect, it } from 'vitest'
 import { ibanLengthRows, POLISH_COUNTRIES } from '../app/utils/ibanTable'
 import { IBAN_REGISTRY } from '../shared/ibanRegistry'

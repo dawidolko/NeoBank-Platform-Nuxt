@@ -1,4 +1,4 @@
-// Names of enum values from the API in the page's language.
+/* Names of enum values from the API in the page's language. */
 import type { MessageKey } from '~/locales/en'
 
 export function useLabels() {

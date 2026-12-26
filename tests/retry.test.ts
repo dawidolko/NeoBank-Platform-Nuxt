@@ -26,7 +26,6 @@ describe('isRetryableConflict', () => {
   })
 
   it('detects a raw-query failure carrying 40001 in the message (the bug)', () => {
-    // This is the exact shape Prisma throws from tx.$queryRaw under contention.
     const error = {
       code: 'P2010',
       message:

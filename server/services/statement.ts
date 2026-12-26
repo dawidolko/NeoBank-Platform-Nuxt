@@ -1,4 +1,5 @@
-// One account's entries for a period, used by the statement on the screen and by its PDF file.
+/* One account's entries for a period, used by the statement on the screen and by its PDF file.
+   Totals come from the database, so they stay right when the list below is cut short. */
 import { dayRange, dayStart } from '../utils/bankDay'
 import { prisma } from '../utils/prisma'
 import { TransferError } from './transfers'
@@ -18,7 +19,6 @@ export async function readStatement(
 
   const during = { accountId: account.id, bookedAt: dayRange(period.from, period.to) }
 
-  // Totals come from the database, so they stay right when the list below is cut short.
   const [before, moneyIn, moneyOut, entries] = await Promise.all([
     prisma.entry.aggregate({
       where: { accountId: account.id, bookedAt: { lt: dayStart(period.from) } },

@@ -1,4 +1,5 @@
-<!-- A payment card with one of six flat drawn designs. -->
+<!-- A payment card with one of six flat drawn designs.
+     .edged::after: The dark card needs an edge of its own on the dark theme. -->
 <script setup lang="ts">
 import type { CardDesign } from '~~/shared/cardDesigns'
 
@@ -63,7 +64,6 @@ const label = computed(() => [props.kind, props.brand, t('card.ending', { last4:
 .bank-card { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 320 / 202; overflow: hidden; border-radius: 16px; background: var(--ground-c); color: var(--ink-c); font-size: 14px; user-select: none; }
 .bordered { box-shadow: inset 0 0 0 1px #d5dadf; }
 .bordered .art { z-index: 0; }
-/* The dark card needs an edge of its own on the dark theme. */
 .edged::after { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%); content: ''; }
 .art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bank-card > span, .chip { position: absolute; }

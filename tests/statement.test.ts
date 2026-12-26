@@ -1,4 +1,4 @@
-// Bank days in Warsaw time, the overview layout and the PDF statement.
+/* Bank days in Warsaw time, the overview layout and the PDF statement. */
 import { readFileSync } from 'node:fs'
 import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'

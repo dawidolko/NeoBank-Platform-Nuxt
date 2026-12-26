@@ -1,11 +1,9 @@
-// Resolves the session cookie to a user on every API request.
+/* Resolves the session cookie to a user on every API request.
+   Populates `event.context.user` for every request so handlers can call `requireUser(event)` without
+   repeating the cookie lookup. */
 import { resolveSessionUser } from '../utils/auth'
 import { refuseReadOnlyWrite } from '../utils/demo'
 
-/**
- * Populates `event.context.user` for every request so handlers can call
- * `requireUser(event)` without repeating the cookie lookup.
- */
 export default defineEventHandler(async (event) => {
   if (!event.path.startsWith('/api/')) return
 

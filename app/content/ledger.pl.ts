@@ -1,4 +1,4 @@
-// Wyjaśnienie księgi, polski.
+/* Wyjaśnienie księgi, polski. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

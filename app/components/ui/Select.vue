@@ -9,7 +9,6 @@ const props = withDefaults(
     options: Array<SelectOption<T>>
     placeholder?: string
     size?: 'md' | 'lg' | 'xl'
-    /** Compact pill used in filter rows; it carries its own name. */
     chip?: string
     disabled?: boolean
     label?: string

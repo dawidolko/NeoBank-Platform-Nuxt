@@ -1,6 +1,6 @@
-// Pure rules for round-ups, deposit shares, bill splits, budgets and card limits.
+/* Pure rules for round-ups, deposit shares, bill splits, budgets and card limits.
+   cardDeclineReason: Why this card payment must be refused, or null when it may go ahead. */
 
-/** What it takes to lift an amount to the next multiple of `stepCents`. */
 export function roundUpCents(amountCents: bigint, stepCents: bigint): bigint {
   if (stepCents <= 0n) return 0n
 
@@ -13,7 +13,6 @@ export function depositShareCents(amountCents: bigint, percent: number): bigint 
   return (amountCents * BigInt(percent)) / 100n
 }
 
-/** Split to the last grosz: the shares always add up to the total. */
 export function splitShares(totalCents: bigint, people: number): bigint[] {
   const count = BigInt(people)
   const base = totalCents / count
@@ -41,7 +40,6 @@ export interface CardRules {
   expiryYear: number
 }
 
-/** Why this card payment must be refused, or null when it may go ahead. */
 export function cardDeclineReason(
   card: CardRules,
   payment: { amountCents: bigint; online: boolean; spentTodayCents: bigint; now: Date },

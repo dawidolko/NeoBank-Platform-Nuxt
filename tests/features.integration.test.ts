@@ -1,6 +1,7 @@
 /**
  * Money rules of the newer features against real PostgreSQL: card controls,
  * round-ups, deposit shares, exchange, payment requests and budget warnings.
+ * treasuryEntries: Exchanges also moved the treasury: give its balance back before removing the entries.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '@prisma/client'
@@ -79,7 +80,6 @@ suite('money features', () => {
     })
     const transferIds = touched.map((t) => t.id)
 
-    // Exchanges also moved the treasury: give its balance back before removing the entries.
     const treasuryEntries = await prisma.entry.findMany({
       where: { transferId: { in: transferIds }, account: { system: true } },
     })

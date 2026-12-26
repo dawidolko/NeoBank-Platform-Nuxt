@@ -1,4 +1,4 @@
-// Reading an amount typed into the transaction search.
+/* Reading an amount typed into the transaction search. */
 import { describe, expect, it } from 'vitest'
 import { amountInCents } from '../server/services/history'
 

@@ -1,4 +1,9 @@
-// Payment requests and bill splits between demo customers.
+/* Payment requests and bill splits between demo customers.
+   outgoing: Whether an address banks here is not the requester's business.
+   createRequests: Ask one person for an amount, or split it with several. The answer is the same whether or
+   not an address belongs to a customer.
+   shares: The requester takes the last share, which is never the larger one.
+   afterBooking: Marking the request paid commits or rolls back with the money, so it cannot be paid twice. */
 import { randomUUID } from 'node:crypto'
 import { prisma } from '../utils/prisma'
 import { centsToDecimalString } from '../utils/money'
@@ -24,15 +29,10 @@ export async function listRequests(user: { id: string; email: string }) {
 
   return {
     incoming: incoming.map(({ requesterAccountId: _account, requesterId: _requester, payerId: _payer, ...rest }) => rest),
-    // Whether an address banks here is not the requester's business.
     outgoing: outgoing.map(({ payerId: _payer, ...rest }) => rest),
   }
 }
 
-/**
- * Ask one person for an amount, or split it with several. The answer is the same
- * whether or not an address belongs to a customer.
- */
 export async function createRequests(
   user: { id: string; email: string; firstName: string },
   input: { accountId: string; amountCents: bigint; title: string; emails: string[]; split: boolean },
@@ -42,7 +42,6 @@ export async function createRequests(
   if (emails.includes(user.email)) throw new TransferError('You cannot request money from yourself')
   if (!input.split && emails.length > 1) throw new TransferError('Turn on split to ask several people')
 
-  // The requester takes the last share, which is never the larger one.
   const shares = input.split
     ? splitShares(input.amountCents, emails.length + 1).slice(0, emails.length)
     : [input.amountCents]
@@ -111,7 +110,6 @@ export async function payRequest(user: { id: string; email: string }, requestId:
     destinationIban: request.requesterAccount.iban,
     amountCents: request.amountCents,
     title: request.title,
-    // Marking the request paid commits or rolls back with the money, so it cannot be paid twice.
     afterBooking: async (tx, transfer) => {
       if (transfer.destinationAccountId !== request.requesterAccountId) {
         throw new TransferError('The requesting account cannot receive money right now')

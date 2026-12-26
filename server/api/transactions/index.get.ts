@@ -1,4 +1,6 @@
-// Paged, filtered transaction history.
+/* Paged, filtered transaction history.
+   Statement view: every ledger entry touching one of the caller's accounts, newest first. Reading entries
+   (not transfers) means an internal transfer between two own accounts correctly appears twice, once per leg. */
 import { paginate } from '../../utils/pagination'
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
@@ -7,11 +9,6 @@ import { serializeBigInt } from '../../utils/serialize'
 import { PARTY, showParties } from '../../utils/party'
 import { historyWhere } from '../../services/history'
 
-/**
- * Statement view: every ledger entry touching one of the caller's accounts,
- * newest first. Reading entries (not transfers) means an internal transfer
- * between two own accounts correctly appears twice, once per leg.
- */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   const query = parseOrThrow(transactionQuerySchema, getQuery(event))

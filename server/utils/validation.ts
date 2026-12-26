@@ -1,13 +1,17 @@
-// Zod schemas for every endpoint input.
+/* Zod schemas for every endpoint input.
+   Imported explicitly rather than relying on Nitro's auto-import: this module is also loaded directly by the
+   Vitest suites, which run outside Nitro.
+   password: Reject the obvious throwaway passwords while keeping the rule explainable.
+   requireUuidParam: Path parameters are user input too — validate before they reach Prisma.
+   parseOrThrow: Parse a payload and translate a Zod failure into an H3 422 whose `data.errors` maps field ->
+   first message, which is the shape the forms render.
+   categoryChangeSchema: TRANSFER is set by the ledger alone, so it cannot be chosen by hand. */
 import { z } from 'zod'
-// Imported explicitly rather than relying on Nitro's auto-import: this module
-// is also loaded directly by the Vitest suites, which run outside Nitro.
 import { createError } from 'h3'
 import { CARD_DESIGNS } from '../../shared/cardDesigns'
 import { OVERVIEW_BLOCKS } from '../../shared/overview'
 import { isValidIban } from './iban'
 
-/** Reject the obvious throwaway passwords while keeping the rule explainable. */
 const password = z
   .string()
   .min(10, 'Password must be at least 10 characters')
@@ -22,7 +26,6 @@ export const registerSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Enter a valid email address')
-    // Reserved for the bank's own records, such as the exchange treasury.
     .refine((value) => !value.endsWith('@neobank.invalid'), 'This address is reserved'),
   password,
   firstName: z.string().trim().min(2, 'First name is too short').max(60),
@@ -126,7 +129,6 @@ export const adminAuditQuerySchema = z.object({
   perPage: z.coerce.number().int().min(1).max(100).default(30),
 })
 
-/** Path parameters are user input too — validate before they reach Prisma. */
 export function requireUuidParam(value: string | undefined, label = 'Resource'): string {
   if (!value || !z.string().uuid().safeParse(value).success) {
     throw createError({ statusCode: 404, statusMessage: `${label} not found` })
@@ -155,11 +157,9 @@ export const spendingQuerySchema = z.object({
 })
 
 export const lowBalanceSchema = z.object({
-  /** Null clears the alert. */
   amount: amountSchema.nullable(),
 })
 
-/** The filters of the transaction history and of its CSV file. */
 export const historyFilterSchema = z.object({
   accountId: z.string().uuid().optional(),
   direction: z.enum(['IN', 'OUT']).optional(),
@@ -171,7 +171,6 @@ export const historyFilterSchema = z.object({
   type: z.enum(['INTERNAL', 'EXTERNAL', 'DEPOSIT', 'WITHDRAWAL']).optional(),
   status: z.enum(['PENDING', 'COMPLETED', 'FAILED', 'REVERSED']).optional(),
   search: z.string().trim().max(140).optional(),
-  /** A second spelling of the same search, for demo titles shown in translation. */
   searchAlt: z.string().trim().max(140).optional(),
   from: z.string().date().optional(),
   to: z.string().date().optional(),
@@ -182,10 +181,6 @@ export const transactionQuerySchema = historyFilterSchema.extend({
   perPage: z.coerce.number().int().min(1).max(100).default(20),
 })
 
-/**
- * Parse a payload and translate a Zod failure into an H3 422 whose `data.errors`
- * maps field -> first message, which is the shape the forms render.
- */
 export function parseOrThrow<T extends z.ZodTypeAny>(schema: T, payload: unknown): z.infer<T> {
   const result = schema.safeParse(payload)
 
@@ -239,7 +234,6 @@ export const budgetSchema = z.object({
 export const cardControlsSchema = z.object({
   frozen: z.boolean().optional(),
   onlinePayments: z.boolean().optional(),
-  /** Null removes the limit. */
   perPaymentLimit: amountSchema.nullable().optional(),
   dailyLimit: amountSchema.nullable().optional(),
   design: z.enum(CARD_DESIGNS).optional(),
@@ -256,7 +250,6 @@ export const overviewLayoutSchema = z.object({
   hidden: z.array(z.enum(OVERVIEW_BLOCKS)).max(OVERVIEW_BLOCKS.length),
 })
 
-/** TRANSFER is set by the ledger alone, so it cannot be chosen by hand. */
 export const categoryChangeSchema = z.object({
   category: z.enum([
     'GROCERIES', 'TRANSPORT', 'ENTERTAINMENT', 'SHOPPING', 'BILLS', 'HEALTH', 'TRAVEL', 'INCOME', 'OTHER',
@@ -279,7 +272,6 @@ export const paymentRequestSchema = z.object({
   accountId: uuid('Select the account to be paid into'),
   amount: amountSchema,
   title: z.string().trim().min(3, 'Say what it is for').max(140),
-  /** One address is a request; several split the amount with you. */
   emails: z.array(email).min(1, 'Add at least one email').max(10, 'Ten people at most'),
   split: z.boolean().default(false),
 })

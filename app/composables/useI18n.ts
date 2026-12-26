@@ -1,4 +1,6 @@
-// Interface language: the current locale, its messages and the matching page addresses.
+/* Interface language: the current locale, its messages and the matching page addresses.
+   loaded: Language files are constants, so sharing them between requests on the server is safe.
+   switchLocale: Same page in the other language. The full load keeps the panel script and the head in step. */
 import { SITE_PAGES, matchSitePage, type Locale, type SitePageKey } from '~~/shared/site'
 import type { MessageKey } from '~/locales/en'
 import { translateServerText } from '~~/shared/serverText'
@@ -8,7 +10,6 @@ type Params = Record<string, string | number>
 
 export const LOCALE_COOKIE = 'neobank-lang'
 
-/* Language files are constants, so sharing them between requests on the server is safe. */
 const loaded: Partial<Record<Locale, Messages>> = {}
 const loaders: Record<Locale, () => Promise<{ default: Messages }>> = {
   en: () => import('~/locales/en'),
@@ -31,7 +32,6 @@ export function useI18n() {
     return text.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole))
   }
 
-  /** Plural forms are written "one|other" in English and "one|few|many" in Polish. */
   function tn(key: MessageKey, count: number, params: Params = {}): string {
     const forms = t(key, { n: count, ...params }).split('|')
     const rule = new Intl.PluralRules(locale.value).select(count)
@@ -40,12 +40,10 @@ export function useI18n() {
     return forms[index] ?? forms[0]!
   }
 
-  /** Text that comes from the API or the database in English. */
   const ts = (text: string | null | undefined) => translateServerText(text ?? '', locale.value)
 
   const link = (key: SitePageKey) => SITE_PAGES[key][locale.value]
 
-  /** Same page in the other language. The full load keeps the panel script and the head in step. */
   function switchLocale(next: Locale) {
     useLocaleCookie().value = next
     const page = matchSitePage(window.location.pathname)

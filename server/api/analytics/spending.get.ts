@@ -1,4 +1,9 @@
-// Spending figures for the insights page.
+/* Spending figures for the insights page.
+   Spending by category and by month for one currency, beside the period before. Scoped to a single currency
+   on purpose: a breakdown that mixed PLN and EUR into one total would not be money in either. Transfers
+   between accounts are left out, because moving money to your own savings is not spending.
+   Every month of the period is listed, also one without a single payment.
+   share: One decimal place, computed in integer space to avoid float drift. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { bankDay, dayStart } from '../../utils/bankDay'
@@ -8,13 +13,6 @@ import { serializeBigInt } from '../../utils/serialize'
 const DAY = 86_400_000
 const magnitude = (cents: bigint) => (cents < 0n ? -cents : cents)
 
-/**
- * Spending by category and by month for one currency, beside the period before.
- *
- * Scoped to a single currency on purpose: a breakdown that mixed PLN and EUR
- * into one total would not be money in either. Transfers between accounts are
- * left out, because moving money to your own savings is not spending.
- */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   const query = parseOrThrow(spendingQuerySchema, getQuery(event))
@@ -23,7 +21,6 @@ export default defineEventHandler(async (event) => {
     select: { id: true, currency: true, balanceCents: true },
   })
 
-  // Default to whichever currency the customer holds most of.
   const currency =
     query.currency ?? [...accounts].sort((a, b) => (b.balanceCents > a.balanceCents ? 1 : -1))[0]?.currency ?? 'PLN'
   const since = dayStart(bankDay(new Date(Date.now() - (query.days - 1) * DAY)))
@@ -44,7 +41,6 @@ export default defineEventHandler(async (event) => {
   let totalCents = 0n
   let previousTotalCents = 0n
 
-  // Every month of the period is listed, also one without a single payment.
   for (const day = new Date(since); bankDay(day) <= bankDay(); day.setTime(day.getTime() + DAY)) {
     months.set(bankDay(day).slice(0, 7), 0n)
   }
@@ -77,7 +73,6 @@ export default defineEventHandler(async (event) => {
       .map(([category, row]) => ({
         category,
         ...row,
-        // One decimal place, computed in integer space to avoid float drift.
         share: totalCents > 0n ? Number((row.amountCents * 1000n) / totalCents) / 10 : 0,
       }))
       .sort((a, b) => (b.amountCents > a.amountCents ? 1 : -1)),

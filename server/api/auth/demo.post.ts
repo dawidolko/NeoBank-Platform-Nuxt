@@ -1,4 +1,5 @@
-// Enters a shared demo account by its role, so no password has to be sent to the browser.
+/* Enters a shared demo account by its role, so no password has to be sent to the browser.
+   user: Only accounts marked as shared can be entered this way; the first one seeded is the main character. */
 import { z } from 'zod'
 import { prisma } from '../../utils/prisma'
 import { createSession } from '../../utils/auth'
@@ -12,7 +13,6 @@ export default defineEventHandler(async (event) => {
   enforceRateLimit(event, { key: 'demo-login', limit: 20, windowMs: 60_000 })
   const { role } = parseOrThrow(schema, await readBody(event))
 
-  // Only accounts marked as shared can be entered this way; the first one seeded is the main character.
   const user = await prisma.user.findFirst({
     where: { demo: true, role, status: 'ACTIVE' },
     orderBy: { createdAt: 'asc' },

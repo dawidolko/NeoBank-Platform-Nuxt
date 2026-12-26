@@ -1,4 +1,5 @@
-// Tests for money parsing and formatting.
+/* Tests for money parsing and formatting.
+   99 999 999 999 999.99 — would lose cents as a float. */
 import { describe, expect, it } from 'vitest'
 import {
   centsToDecimalString,
@@ -20,7 +21,6 @@ describe('parseAmountToCents', () => {
   })
 
   it('handles amounts far beyond Number.MAX_SAFE_INTEGER without precision loss', () => {
-    // 99 999 999 999 999.99 — would lose cents as a float.
     expect(parseAmountToCents('99999999999999.99')).toBe(9_999_999_999_999_999n)
   })
 

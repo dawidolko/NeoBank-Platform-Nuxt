@@ -1,4 +1,4 @@
-// Ledger explanation, English.
+/* Ledger explanation, English. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

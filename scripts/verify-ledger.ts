@@ -6,6 +6,10 @@
  * in CI after seeding, or against a real database to audit live data.
  *
  *   npx tsx scripts/verify-ledger.ts
+ * `bookedAt` is not a total order — both legs of an internal transfer share a timestamp, and the seeder
+ * clamps same-day events onto one instant — so the chain is verified by linkage rather than by ordering: the
+ * balance before each entry (balanceAfter - amount) must equal either zero (the account's first entry) or the
+ * balanceAfter of some other entry on the same account. A miscomputed balance links to nothing.
  */
 import { PrismaClient } from '@prisma/client'
 
@@ -120,12 +124,6 @@ const checks: Check[] = [
     name: 'running balances form an unbroken chain',
     detail: 'every entry starts from a balance another entry left behind',
     run: () =>
-      // `bookedAt` is not a total order — both legs of an internal transfer
-      // share a timestamp, and the seeder clamps same-day events onto one
-      // instant — so the chain is verified by linkage rather than by ordering:
-      // the balance before each entry (balanceAfter - amount) must equal either
-      // zero (the account's first entry) or the balanceAfter of some other
-      // entry on the same account. A miscomputed balance links to nothing.
       countRows(prisma.$queryRaw<Array<{ id: string }>>`
         SELECT e.id
         FROM entries e

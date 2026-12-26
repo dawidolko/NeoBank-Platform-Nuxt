@@ -2,6 +2,7 @@
  * A page beyond the end used to return an empty list *and* `pages: 0`, which
  * hides the pagination control — stranding anyone who followed a stale deep
  * link with no way back except editing the URL.
+ * The control must stay visible so the user can navigate back.
  */
 import { describe, expect, it } from 'vitest'
 import { paginate } from '../server/utils/pagination'
@@ -16,7 +17,6 @@ describe('paginate', () => {
 
     expect(result.page).toBe(3)
     expect(result.skip).toBe(40)
-    // The control must stay visible so the user can navigate back.
     expect(result.pages).toBe(3)
   })
 

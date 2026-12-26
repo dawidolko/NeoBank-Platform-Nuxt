@@ -3,6 +3,11 @@
  *
  * NeoBank issues Polish-format IBANs: PL + 2 check digits + 24 digits,
  * where the first 8 digits are the (fictional) NeoBank sort code.
+ * Unknown country codes are rejected rather than guessed at.
+ * formatIban: Group into 4-character blocks for display: "PL10 2030 4000 ...". Shared with the client via
+ * `useFormat().iban` so both sides group identically.
+ * generateIban: Generate a fresh NeoBank IBAN. `uniqueSuffix` (when supplied) makes the result deterministic
+ * — the seeder relies on that for reproducible data.
  */
 import { IBAN_REGISTRY, ibanNumericForm, mod97 } from '../../shared/ibanRegistry'
 
@@ -17,21 +22,15 @@ export function isValidIban(input: string): boolean {
 
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(iban)) return false
 
-  // Unknown country codes are rejected rather than guessed at.
   if (IBAN_REGISTRY[iban.slice(0, 2)]?.length !== iban.length) return false
 
   return mod97(ibanNumericForm(iban)) === 1
 }
 
-/**
- * Group into 4-character blocks for display: "PL10 2030 4000 ...".
- * Shared with the client via `useFormat().iban` so both sides group identically.
- */
 export function formatIban(input: string): string {
   return normalizeIban(input).replace(/(.{4})/g, '$1 ').trim()
 }
 
-/** Build a checksum-valid IBAN from a 16-digit account number. */
 function buildPolishIban(accountNumber: string): string {
   const bban = `${NEOBANK_SORT_CODE}${accountNumber}`
   const checkable = `${bban}PL00`
@@ -44,10 +43,6 @@ function buildPolishIban(accountNumber: string): string {
   return `PL${checkDigits}${bban}`
 }
 
-/**
- * Generate a fresh NeoBank IBAN. `uniqueSuffix` (when supplied) makes the
- * result deterministic — the seeder relies on that for reproducible data.
- */
 export function generateIban(uniqueSuffix?: string): string {
   const accountNumber = uniqueSuffix
     ? uniqueSuffix.replace(/\D/g, '').padStart(16, '0').slice(-16)

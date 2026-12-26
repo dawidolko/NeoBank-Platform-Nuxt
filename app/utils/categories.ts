@@ -1,4 +1,4 @@
-// Icon of each spending category; the names are in the language files.
+/* Icon of each spending category; the names are in the language files. */
 import type { IconName } from './icons'
 
 export const CATEGORY_ICONS: Record<string, IconName> = {

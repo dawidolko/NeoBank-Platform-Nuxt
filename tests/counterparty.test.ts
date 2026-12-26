@@ -7,6 +7,7 @@
  * customers rendered as "Transfer to your account" — factually wrong.
  *
  * These cases pin the shapes each endpoint actually returns.
+ * This is the string that used to leak onto every dashboard row.
  */
 import { describe, expect, it, vi } from 'vitest'
 import en from '../app/locales/en'
@@ -58,7 +59,6 @@ describe('forEntry', () => {
   })
 
   it('only claims "your account" when there is genuinely no counterparty', () => {
-    // This is the string that used to leak onto every dashboard row.
     expect(forEntry({ type: 'INTERNAL' }, 'DEBIT')).toBe('To your own account')
     expect(forEntry({ type: 'INTERNAL' }, 'CREDIT')).toBe('From your own account')
   })

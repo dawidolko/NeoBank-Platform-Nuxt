@@ -1,4 +1,4 @@
-// Strona funkcji, polski.
+/* Strona funkcji, polski. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

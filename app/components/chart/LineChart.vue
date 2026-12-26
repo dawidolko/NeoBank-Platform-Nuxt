@@ -1,6 +1,7 @@
 <!--
   One line over time with a reading line under the pointer. Arrow keys move the reading line too.
   The line goes in steps, not slopes: a balance stays the same until something is booked.
+  scale: Round steps around the data, so the axis reads 10 000 and not 9 873.
 -->
 <script setup lang="ts">
 const props = withDefaults(defineProps<{ points: Array<{ label: string; value: number; text: string }>; label: string; axis: (value: number) => string; height?: number }>(), { height: 200 })
@@ -8,7 +9,6 @@ const props = withDefaults(defineProps<{ points: Array<{ label: string; value: n
 const root = ref<HTMLElement | null>(null)
 const at = ref<number | null>(null)
 
-/** Round steps around the data, so the axis reads 10 000 and not 9 873. */
 const scale = computed(() => {
   const values = props.points.map((point) => point.value)
   const low = Math.min(...values)

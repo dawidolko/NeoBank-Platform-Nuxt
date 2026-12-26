@@ -47,7 +47,6 @@ async function signOutOthers() {
   await refreshSessions()
 }
 
-/** The raw browser string is noise; name and system are what a person recognises. */
 function device(agent: string | null) {
   const pick = (list: Array<[RegExp, string]>) => list.find(([pattern]) => pattern.test(agent ?? ''))?.[1]
   const browser = pick([[/Firefox/, 'Firefox'], [/Edg/, 'Edge'], [/Chrome|Chromium/, 'Chrome'], [/Safari/, 'Safari']])

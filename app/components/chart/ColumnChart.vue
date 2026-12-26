@@ -1,8 +1,8 @@
-<!-- One column per month with its amount written above it. -->
+<!-- One column per month with its amount written above it.
+     crowded: Above seven columns only the largest and the last keep a permanent figure. -->
 <script setup lang="ts">
 const props = defineProps<{ columns: Array<{ key: string; label: string; value: number; text: string; short: string; partial?: boolean }>; label: string }>()
 const top = computed(() => Math.max(1, ...props.columns.map((column) => column.value)))
-/** Above seven columns only the largest and the last keep a permanent figure. */
 const crowded = computed(() => props.columns.length > 7)
 </script>
 

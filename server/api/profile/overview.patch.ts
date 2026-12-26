@@ -1,4 +1,4 @@
-// Saves the customer's own order of the overview blocks.
+/* Saves the customer's own order of the overview blocks. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { overviewLayoutSchema, parseOrThrow } from '../../utils/validation'

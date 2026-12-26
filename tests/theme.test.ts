@@ -1,4 +1,4 @@
-// The dark colours are written twice in the style sheet; both lists have to stay equal and readable.
+/* The dark colours are written twice in the style sheet; both lists have to stay equal and readable. */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 

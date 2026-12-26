@@ -12,7 +12,7 @@ describe('serializeBigInt', () => {
   })
 
   it('preserves exactness beyond Number.MAX_SAFE_INTEGER', () => {
-    const huge = 9_007_199_254_740_993n // MAX_SAFE_INTEGER + 2
+    const huge = 9_007_199_254_740_993n
 
     expect(serializeBigInt(huge)).toBe('9007199254740993')
   })

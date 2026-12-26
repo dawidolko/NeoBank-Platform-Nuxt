@@ -1,4 +1,4 @@
-// Household budget planner, English.
+/* Household budget planner, English. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

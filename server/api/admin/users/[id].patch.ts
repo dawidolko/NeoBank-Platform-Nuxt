@@ -1,4 +1,7 @@
-// Changes the role or status of a user.
+/* Changes the role or status of a user.
+   An admin locking or demoting themselves would strand the panel.
+   The treasury owns the bank's exchange positions and is not an editable person.
+   Revoking access must also kill live sessions, not just future logins. */
 import { z } from 'zod'
 import { prisma } from '../../../utils/prisma'
 import { requireAdminWriter } from '../../../utils/demo'
@@ -20,7 +23,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 422, statusMessage: 'Nothing to update' })
   }
 
-  // An admin locking or demoting themselves would strand the panel.
   if (id === admin.id) {
     throw createError({
       statusCode: 422,
@@ -31,7 +33,6 @@ export default defineEventHandler(async (event) => {
 
   const target = await prisma.user.findUnique({ where: { id } })
 
-  // The treasury owns the bank's exchange positions and is not an editable person.
   if (!target || target.email === TREASURY_EMAIL) {
     throw createError({ statusCode: 404, statusMessage: 'User not found' })
   }
@@ -43,7 +44,6 @@ export default defineEventHandler(async (event) => {
       select: { id: true, email: true, role: true, status: true },
     })
 
-    // Revoking access must also kill live sessions, not just future logins.
     if (input.status && input.status !== 'ACTIVE') {
       await tx.session.deleteMany({ where: { userId: updated.id } })
     }

@@ -1,4 +1,5 @@
-// Changes the password and ends other sessions.
+/* Changes the password and ends other sessions.
+   Every other device is signed out; the caller keeps their own session. */
 import { prisma } from '../../utils/prisma'
 import { hashPassword, requireUser, verifyPassword, SESSION_COOKIE, hashSessionToken } from '../../utils/auth'
 import { refuseShared } from '../../utils/demo'
@@ -37,7 +38,6 @@ export default defineEventHandler(async (event) => {
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id: user.id }, data: { passwordHash } })
 
-    // Every other device is signed out; the caller keeps their own session.
     await tx.session.deleteMany({
       where: {
         userId: user.id,

@@ -1,4 +1,4 @@
-// Remove a goal; its savings account stays.
+/* Remove a goal; its savings account stays. */
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'
 import { withDomainErrors } from '../../utils/http'

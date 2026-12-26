@@ -1,4 +1,4 @@
-// The caller's savings goals with their rules.
+/* The caller's savings goals with their rules. */
 import { requireUser } from '../../utils/auth'
 import { serializeBigInt } from '../../utils/serialize'
 import { listGoals } from '../../services/goals'

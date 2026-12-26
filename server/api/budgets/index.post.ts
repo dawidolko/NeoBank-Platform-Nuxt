@@ -1,4 +1,4 @@
-// Create or change a category budget.
+/* Create or change a category budget. */
 import { requireUser } from '../../utils/auth'
 import { budgetSchema, parseOrThrow } from '../../utils/validation'
 import { parseMoney } from '../../utils/http'

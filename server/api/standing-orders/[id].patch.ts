@@ -1,4 +1,6 @@
-// Pauses, resumes or cancels a standing order.
+/* Pauses, resumes or cancels a standing order.
+   Resuming clears the failure counter, otherwise a previously exhausted order would pause again on its very
+   next hiccup. */
 import { z } from 'zod'
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
@@ -24,8 +26,6 @@ export default defineEventHandler(async (event) => {
       where: { id: existing.id },
       data: {
         status: input.status,
-        // Resuming clears the failure counter, otherwise a previously exhausted
-        // order would pause again on its very next hiccup.
         ...(input.status === 'ACTIVE' ? { failureCount: 0, lastError: null } : {}),
       },
     })

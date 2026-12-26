@@ -1,4 +1,4 @@
-// Groups of the public site's menu, shared by the header, the phone menu and the footer.
+/* Groups of the public site's menu, shared by the header, the phone menu and the footer. */
 import type { SitePageKey } from '~~/shared/site'
 
 export function useSiteNav() {

@@ -1,4 +1,4 @@
-// How the other side of a booking is shown: its name, and an icon when it is not a person or a shop.
+/* How the other side of a booking is shown: its name, and an icon when it is not a person or a shop. */
 import type { IconName } from '~/utils/icons'
 import type { EntryLike } from '~/components/EntryRow.vue'
 

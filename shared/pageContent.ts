@@ -1,4 +1,4 @@
-// Shape of a public page's text: blocks in order, questions, related pages and a closing invitation.
+/* Shape of a public page's text: blocks in order, questions, related pages and a closing invitation. */
 import type { SitePageKey } from './site'
 
 export type Block =
@@ -20,6 +20,5 @@ export interface PageContent {
   blocks: Block[]
   faq: Array<{ q: string; a: string }>
   related: SitePageKey[]
-  /** Text of the closing invitation; the button opens the demo. */
   action?: { title: string; text: string; button: string; to?: string }
 }

@@ -1,18 +1,19 @@
-// Signs a user in and starts a session.
+/* Signs a user in and starts a session.
+   TIMING_EQUALIZER_HASH: A real Argon2id hash of a value nobody can supply. Verified against when the email
+   is unknown so the handler burns the same CPU either way — a fake or malformed hash would fail instantly and
+   leak account existence via latency.
+   Throttled per IP+email so one targeted account cannot be brute-forced, and per IP alone so a spray across
+   many accounts is also capped.
+   passwordValid: Hash even when the user is missing, so response time does not reveal whether the address is
+   registered. */
 import { prisma } from '../../utils/prisma'
 import { createSession, verifyPassword } from '../../utils/auth'
 import { loginSchema, parseOrThrow } from '../../utils/validation'
 import { clearRateLimit, enforceRateLimit } from '../../utils/rateLimit'
 import { recordAuditSafe } from '../../services/audit'
 
-/** Same message for "no such user" and "wrong password" — no account enumeration. */
 const INVALID_CREDENTIALS = 'Incorrect email or password'
 
-/**
- * A real Argon2id hash of a value nobody can supply. Verified against when the
- * email is unknown so the handler burns the same CPU either way — a fake or
- * malformed hash would fail instantly and leak account existence via latency.
- */
 const TIMING_EQUALIZER_HASH =
   '$argon2id$v=19$m=19456,t=2,p=1$1uv2nSjN2+7tKB/WPpeFtw$lcXw/ytQ4tK5PJ7FnmB3GaXrvvEcwxDznXyc+/Z6828'
 
@@ -20,15 +21,11 @@ export default defineEventHandler(async (event) => {
   const input = parseOrThrow(loginSchema, await readBody(event))
   const ipAddress = getRequestIP(event, { xForwardedFor: true })
 
-  // Throttled per IP+email so one targeted account cannot be brute-forced, and
-  // per IP alone so a spray across many accounts is also capped.
   enforceRateLimit(event, { key: 'login', limit: 5, windowMs: 60_000, identifier: input.email })
   enforceRateLimit(event, { key: 'login-ip', limit: 20, windowMs: 60_000 })
 
   const user = await prisma.user.findUnique({ where: { email: input.email } })
 
-  // Hash even when the user is missing, so response time does not reveal
-  // whether the address is registered.
   const passwordValid = await verifyPassword(
     user?.passwordHash ?? TIMING_EQUALIZER_HASH,
     input.password,

@@ -1,7 +1,9 @@
-// Polish for the fixed English texts the API answers with, and for the names the demo data was seeded with.
+/* Polish for the fixed English texts the API answers with, and for the names the demo data was seeded with.
+   DEMO_TEXT: Names and titles of the seeded demo. Anything a customer typed is shown exactly as typed.
+   originalOfDemoText: The seeded English title behind a Polish search phrase, so searching what is on the
+   screen works. */
 import type { Locale } from './site'
 
-/** Names and titles of the seeded demo. Anything a customer typed is shown exactly as typed. */
 export const DEMO_TEXT: Record<string, string> = {
   'Everyday Account': 'Konto na co dzień',
   'Savings Goal': 'Oszczędności',
@@ -30,7 +32,6 @@ export const DEMO_TEXT: Record<string, string> = {
 const EXACT: Record<string, string> = {
   ...DEMO_TEXT,
 
-  // Sign-in and profile
   'Incorrect email or password': 'Nieprawidłowy e-mail lub hasło',
   'Invalid credentials': 'Nieprawidłowy e-mail lub hasło',
   'This account has been suspended. Please contact support.': 'To konto zostało zawieszone.',
@@ -58,7 +59,6 @@ const EXACT: Record<string, string> = {
   'The demo is not available right now': 'Demo jest teraz niedostępne',
   'Too many requests': 'Zbyt wiele prób',
 
-  // Amounts, accounts and transfers
   'Nothing to update': 'Nie ma nic do zmiany',
   'Account limit reached': 'Osiągnięto limit kont',
   'Account unavailable': 'Konto jest niedostępne',
@@ -103,7 +103,6 @@ const EXACT: Record<string, string> = {
   'The first day is after the last one': 'Pierwszy dzień jest późniejszy niż ostatni',
   'No accounts to export': 'Brak kont do wyeksportowania',
 
-  // Cards, goals, budgets, exchange, requests, standing orders
   'Card not found': 'Nie znaleziono karty',
   'This card has been cancelled or has expired': 'Ta karta została zastrzeżona lub wygasła',
   'Payment declined: the card is frozen': 'Płatność odrzucona: karta jest zamrożona',
@@ -138,12 +137,10 @@ const EXACT: Record<string, string> = {
   'Standing order not found': 'Nie znaleziono zlecenia stałego',
   'Recipient not found': 'Nie znaleziono odbiorcy',
 
-  // Administration
   'You cannot change your own role or status': 'Nie można zmienić własnej roli ani statusu',
   'User not found': 'Nie znaleziono użytkownika',
   'Validation failed': 'Sprawdź formularz',
 
-  // Notifications
   'Welcome to NeoBank': 'Witamy w NeoBanku',
   'Your accounts are ready. Explore your statement or send your first transfer.':
     'Twoje konta są gotowe. Przejrzyj historię albo wyślij pierwszy przelew.',
@@ -205,7 +202,6 @@ const PATTERNS: Array<[RegExp, (...parts: string[]) => string]> = [
   [/^(.+?)(?: —|:) ([\d.]+) (PLN|EUR|USD|GBP)$/, (title, sum, currency) => `${say(title)}: ${amount(sum)} ${currency}`],
 ]
 
-/** Polish wording of one server text; unknown texts come back unchanged. */
 function say(text: string): string {
   const exact = EXACT[text]
   if (exact) return exact
@@ -221,11 +217,9 @@ function say(text: string): string {
 export function translateServerText(text: string, locale: Locale): string {
   if (locale === 'pl') return say(text)
 
-  // Older rows were written with a long dash between the title and the amount.
   return text.replace(' — ', ', ')
 }
 
-/** The seeded English title behind a Polish search phrase, so searching what is on the screen works. */
 export function originalOfDemoText(phrase: string): string | undefined {
   const wanted = phrase.trim().toLocaleLowerCase('pl')
   if (wanted.length < 2) return undefined

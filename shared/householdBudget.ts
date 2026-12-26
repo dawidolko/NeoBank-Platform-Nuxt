@@ -1,4 +1,4 @@
-// Household budget planner: what comes in, what goes out, and how that compares with the 50/30/20 split.
+/* Household budget planner: what comes in, what goes out, and how that compares with the 50/30/20 split. */
 export const BUDGET_ROWS = [
   { key: 'home', group: 'needs' },
   { key: 'food', group: 'needs' },
@@ -17,7 +17,6 @@ export const SPLIT: Record<BudgetGroup, number> = { needs: 50, wants: 30, saving
 
 export interface BudgetPlan { income: number; out: number; left: number; groups: Record<BudgetGroup, { amount: number; target: number; share: number }> }
 
-/** Whole units of currency; an unfinished or negative field counts as zero. */
 export function planBudget(income: number, amounts: Partial<Record<BudgetKey, number>>): BudgetPlan {
   const clean = (value: number | undefined) => (Number.isFinite(value) && value! > 0 ? Math.round(value!) : 0)
   const base = clean(income)

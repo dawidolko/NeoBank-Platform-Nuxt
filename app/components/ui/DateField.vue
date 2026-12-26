@@ -1,7 +1,7 @@
-<!-- Date field with a calendar in the page's language; native date inputs follow the browser's instead. -->
+<!-- Date field with a calendar in the page's language; native date inputs follow the browser's instead.
+     days: Six weeks starting on the Monday before the first of the month. -->
 <script setup lang="ts">
 const props = defineProps<{ min?: string; max?: string; chip?: string; clearable?: boolean }>()
-/** Always a plain day such as 2026-12-24, or an empty string. */
 const model = defineModel<string>({ default: '' })
 const { t, locale } = useI18n()
 const field = useField()
@@ -24,7 +24,6 @@ const weekdays = computed(() =>
   })),
 )
 
-/** Six weeks starting on the Monday before the first of the month. */
 const days = computed(() => {
   const first = utc(`${cursor.value.slice(0, 7)}-01`)
   const offset = (first.getUTCDay() + 6) % 7

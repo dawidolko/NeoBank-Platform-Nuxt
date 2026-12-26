@@ -1,4 +1,4 @@
-// Freeze, limit or cancel a card.
+/* Freeze, limit or cancel a card. */
 import { requireUser } from '../../utils/auth'
 import { cardControlsSchema, parseOrThrow, requireUuidParam } from '../../utils/validation'
 import { parseMoney, withDomainErrors } from '../../utils/http'

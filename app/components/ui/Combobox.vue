@@ -1,4 +1,5 @@
-<!-- Text field that filters a list while typing; what was typed can also stand on its own. -->
+<!-- Text field that filters a list while typing; what was typed can also stand on its own.
+     The list belongs under the field even on a phone, where the keyboard is open. -->
 <script setup lang="ts">
 export interface ComboOption { value: string; label: string; hint?: string }
 
@@ -19,7 +20,6 @@ const matches = computed(() => {
 })
 
 async function show() {
-  // The list belongs under the field even on a phone, where the keyboard is open.
   await popup.show()
   popup.sheet.value = false
   await nextTick()

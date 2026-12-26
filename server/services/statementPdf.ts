@@ -1,4 +1,6 @@
-// Draws an account statement as an A4 PDF with its own font, so Polish letters and the minus sign are right.
+/* Draws an account statement as an A4 PDF with its own font, so Polish letters and the minus sign are right.
+   plain: The font holds plain and no-break spaces only, while Intl also uses the narrow one.
+   printable: Characters the font does not have would come out as empty boxes, so they become question marks. */
 import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import type { Locale } from '../../shared/site'
@@ -47,7 +49,6 @@ export async function drawStatement(
   file.setTitle(`${words.title}, NeoBank demo`)
   file.setLanguage(lang)
 
-  // The font holds plain and no-break spaces only, while Intl also uses the narrow one.
   const plain = (text: string) => text.replace(/[\u202f\u2009]/g, '\u00a0')
   const money = (cents: bigint) =>
     plain(
@@ -151,7 +152,6 @@ export async function drawStatement(
   return file.save()
 }
 
-/** Characters the font does not have would come out as empty boxes, so they become question marks. */
 function printable(text: string, font: PDFFont): string {
   const known = new Set(font.getCharacterSet())
 

@@ -1,13 +1,11 @@
-// Closes an empty account.
+/* Closes an empty account.
+   Close an account. The row is retained (status CLOSED) rather than deleted — its ledger entries are part of
+   the bank's history and must stay auditable. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'
 import { recordAudit } from '../../services/audit'
 
-/**
- * Close an account. The row is retained (status CLOSED) rather than deleted —
- * its ledger entries are part of the bank's history and must stay auditable.
- */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   const id = requireUuidParam(getRouterParam(event, 'id'), 'Account')

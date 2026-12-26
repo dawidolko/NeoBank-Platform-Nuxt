@@ -1,4 +1,4 @@
-// Lists standing orders.
+/* Lists standing orders. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { serializeBigInt } from '../../utils/serialize'

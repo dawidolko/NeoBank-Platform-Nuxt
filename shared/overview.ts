@@ -1,4 +1,5 @@
-// Blocks of the overview page and the rule that turns a saved order into a complete one.
+/* Blocks of the overview page and the rule that turns a saved order into a complete one.
+   normalizeLayout: Drops unknown and repeated names and puts blocks added since the last save at the end. */
 export const OVERVIEW_BLOCKS = ['accounts', 'activity', 'spending', 'budgets', 'goals', 'upcoming'] as const
 export type OverviewBlock = (typeof OVERVIEW_BLOCKS)[number]
 
@@ -9,7 +10,6 @@ export interface OverviewLayout {
 
 const isBlock = (value: unknown): value is OverviewBlock => (OVERVIEW_BLOCKS as readonly unknown[]).includes(value)
 
-/** Drops unknown and repeated names and puts blocks added since the last save at the end. */
 export function normalizeLayout(value: unknown): OverviewLayout {
   const saved = (value ?? {}) as { order?: unknown; hidden?: unknown }
   const list = (input: unknown) => [...new Set(Array.isArray(input) ? input.filter(isBlock) : [])]

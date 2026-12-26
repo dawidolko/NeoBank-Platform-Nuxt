@@ -1,4 +1,4 @@
-// Returns the profile.
+/* Returns the profile. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 

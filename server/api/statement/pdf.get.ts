@@ -1,4 +1,4 @@
-// The statement as a PDF file in the language of the page.
+/* The statement as a PDF file in the language of the page. */
 import { requireUser } from '../../utils/auth'
 import { withDomainErrors } from '../../utils/http'
 import { enforceRateLimit } from '../../utils/rateLimit'

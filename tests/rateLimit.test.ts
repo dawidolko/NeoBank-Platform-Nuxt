@@ -1,11 +1,9 @@
-// Tests for the rate limiter.
+/* Tests for the rate limiter.
+   headers: The limiter reads the client IP and writes a response header through h3. Mocking the module keeps
+   these tests free of a live server. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetRateLimits, clearRateLimit, enforceRateLimit } from '../server/utils/rateLimit'
 
-/**
- * The limiter reads the client IP and writes a response header through h3.
- * Mocking the module keeps these tests free of a live server.
- */
 const headers = new Map<string, unknown>()
 
 vi.mock('h3', () => ({

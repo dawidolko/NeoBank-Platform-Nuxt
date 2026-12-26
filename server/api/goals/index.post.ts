@@ -1,4 +1,4 @@
-// Open a savings goal.
+/* Open a savings goal. */
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
 import { goalSchema, parseOrThrow } from '../../utils/validation'

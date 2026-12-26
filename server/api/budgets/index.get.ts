@@ -1,4 +1,4 @@
-// Budgets with what has been spent this month.
+/* Budgets with what has been spent this month. */
 import { requireUser } from '../../utils/auth'
 import { serializeBigInt } from '../../utils/serialize'
 import { listBudgets } from '../../services/budgets'

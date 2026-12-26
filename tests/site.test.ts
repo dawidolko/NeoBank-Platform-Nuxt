@@ -1,4 +1,4 @@
-// Public pages: addresses, sitemap, and long texts that fit search results and link to pages that exist.
+/* Public pages: addresses, sitemap, and long texts that fit search results and link to pages that exist. */
 import { describe, expect, it } from 'vitest'
 import type { PageContent } from '../shared/pageContent'
 import { LOCALES, SITE_PAGES, buildSitemap, matchSitePage, pickLocale, type SitePageKey } from '../shared/site'

@@ -1,4 +1,4 @@
-// Updates personal details.
+/* Updates personal details. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { refuseShared } from '../../utils/demo'

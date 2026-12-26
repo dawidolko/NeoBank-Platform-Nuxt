@@ -1,4 +1,6 @@
-// IBAN length per country, after the SWIFT IBAN Registry (ISO 13616). Used by server and browser.
+/* IBAN length per country, after the SWIFT IBAN Registry (ISO 13616). Used by server and browser.
+   mod97: mod-97 digit by digit, so an IBAN of any length stays an ordinary number.
+   expectedCheckDigits: What the check digits would have to be for the rest of the number to pass. */
 export const IBAN_REGISTRY: Record<string, { name: string; length: number }> = Object.fromEntries(
   (
     'AD:Andorra:24 AE:United Arab Emirates:23 AL:Albania:28 AT:Austria:20 AZ:Azerbaijan:28 BA:Bosnia and Herzegovina:20 ' +
@@ -21,7 +23,6 @@ export const IBAN_REGISTRY: Record<string, { name: string; length: number }> = O
     }),
 )
 
-/** mod-97 digit by digit, so an IBAN of any length stays an ordinary number. */
 export function mod97(numeric: string): number {
   let remainder = 0
 
@@ -30,7 +31,6 @@ export function mod97(numeric: string): number {
   return remainder
 }
 
-/** Move the first four characters to the end and turn letters into 10..35. */
 export function ibanNumericForm(iban: string): string {
   return (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, (char) => String(char.charCodeAt(0) - 55))
 }
@@ -38,14 +38,12 @@ export function ibanNumericForm(iban: string): string {
 export interface IbanReport {
   iban: string
   grouped: string
-  /** Two letters of a country in the registry. */
   country: string | null
   expectedLength: number | null
   numeric: string | null
   remainder: number | null
   valid: boolean
   problem: 'shape' | 'country' | 'length' | 'checksum' | null
-  /** What the check digits would have to be for the rest of the number to pass. */
   expectedCheckDigits: string | null
 }
 

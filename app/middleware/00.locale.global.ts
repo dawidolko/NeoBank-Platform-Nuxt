@@ -1,4 +1,5 @@
-// Keeps the language in step with the address: site pages have one per language, the app follows the last one seen.
+/* Keeps the language in step with the address: site pages have one per language, the app follows the last one
+   seen. */
 import { matchSitePage } from '~~/shared/site'
 
 export default defineNuxtRouteMiddleware(async (to) => {

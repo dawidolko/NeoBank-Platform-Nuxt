@@ -1,4 +1,4 @@
-// Sitemap built from the list of site pages, with both languages of each.
+/* Sitemap built from the list of site pages, with both languages of each. */
 import { buildSitemap } from '~~/shared/site'
 
 export default defineEventHandler((event) => {

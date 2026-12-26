@@ -1,10 +1,10 @@
-// Signs out every other device.
+/* Signs out every other device.
+   Sign out every other device, keeping the caller's own session alive. */
 import { prisma } from '../../utils/prisma'
 import { requireUser, SESSION_COOKIE, hashSessionToken } from '../../utils/auth'
 import { refuseShared } from '../../utils/demo'
 import { recordAuditSafe } from '../../services/audit'
 
-/** Sign out every other device, keeping the caller's own session alive. */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   refuseShared(user)

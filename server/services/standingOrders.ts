@@ -1,19 +1,20 @@
-// Runs due standing orders through the transfer engine.
+/* Runs due standing orders through the transfer engine.
+   MAX_FAILURES: How many consecutive failures before an order stops retrying.
+   nextDueDate: Advance a due date by one interval. Anchored to the previous due date rather than to "now", so
+   an order that runs late does not permanently drift later. A monthly order on the 31st lands on the last day
+   of shorter months instead of overflowing into the next one.
+   runDueStandingOrders: Execute every standing order that has fallen due. Each order is processed
+   independently: one failure never blocks the queue, and the money movement itself still goes through
+   `executeTransfer`, so the locking and balancing rules are identical to a manual transfer.
+   exhausted: Give up after repeated failures rather than retrying forever — an order against a closed account
+   would otherwise fail every single run. */
 import { prisma } from '../utils/prisma'
 import { executeTransfer, TransferError } from './transfers'
 import { notify } from './notifications'
 import { recordAudit } from './audit'
 
-/** How many consecutive failures before an order stops retrying. */
 const MAX_FAILURES = 3
 
-/**
- * Advance a due date by one interval.
- *
- * Anchored to the previous due date rather than to "now", so an order that runs
- * late does not permanently drift later. A monthly order on the 31st lands on
- * the last day of shorter months instead of overflowing into the next one.
- */
 export function nextDueDate(from: Date, interval: 'WEEKLY' | 'MONTHLY'): Date {
   const next = new Date(from)
 
@@ -40,13 +41,6 @@ export interface RunSummary {
   failed: number
 }
 
-/**
- * Execute every standing order that has fallen due.
- *
- * Each order is processed independently: one failure never blocks the queue,
- * and the money movement itself still goes through `executeTransfer`, so the
- * locking and balancing rules are identical to a manual transfer.
- */
 export async function runDueStandingOrders(now = new Date()): Promise<RunSummary> {
   const due = await prisma.standingOrder.findMany({
     where: { status: 'ACTIVE', nextRunAt: { lte: now } },
@@ -103,8 +97,6 @@ export async function runDueStandingOrders(now = new Date()): Promise<RunSummary
 
       const failures = order.failureCount + 1
       const reason = error instanceof TransferError ? error.message : 'Unexpected error'
-      // Give up after repeated failures rather than retrying forever — an
-      // order against a closed account would otherwise fail every single run.
       const exhausted = failures >= MAX_FAILURES
 
       await prisma.$transaction(async (tx) => {

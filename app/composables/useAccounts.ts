@@ -1,4 +1,4 @@
-// The customer's accounts, and the same list as options of an account picker.
+/* The customer's accounts, and the same list as options of an account picker. */
 export interface BankAccount {
   id: string
   name: string

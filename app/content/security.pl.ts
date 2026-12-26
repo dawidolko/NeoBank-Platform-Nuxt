@@ -1,4 +1,4 @@
-// Strona bezpieczeństwa, polski.
+/* Strona bezpieczeństwa, polski. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

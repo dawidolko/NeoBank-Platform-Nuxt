@@ -1,4 +1,5 @@
-<!-- Sign in with an email and a password, or enter the demo with one button. -->
+<!-- Sign in with an email and a password, or enter the demo with one button.
+     Only a path on this site is followed, never an address from outside. -->
 <script setup lang="ts">
 definePageMeta({ layout: 'site' })
 const { t, link } = useI18n()
@@ -12,7 +13,6 @@ async function send() {
   if (!(await submit(() => login(form.email, form.password)))) return
   const { redirect } = route.query
 
-  // Only a path on this site is followed, never an address from outside.
   await navigateTo(typeof redirect === 'string' && /^\/(?![/\\])/.test(redirect) ? redirect : '/dashboard')
 }
 </script>

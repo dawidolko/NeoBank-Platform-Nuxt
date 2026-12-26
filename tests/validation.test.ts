@@ -1,4 +1,5 @@
-// Tests for the request schemas.
+/* Tests for the request schemas.
+   Legacy passwords must still be able to authenticate. */
 import { describe, expect, it } from 'vitest'
 import { loginSchema, registerSchema, transferSchema } from '../server/utils/validation'
 
@@ -48,7 +49,6 @@ describe('registerSchema', () => {
 
 describe('loginSchema', () => {
   it('does not apply password strength rules to sign-in', () => {
-    // Legacy passwords must still be able to authenticate.
     expect(loginSchema.safeParse({ email: 'a@b.com', password: 'x' }).success).toBe(true)
   })
 })

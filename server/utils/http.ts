@@ -1,4 +1,4 @@
-// Translate domain errors and money parsing into the HTTP shape the forms render.
+/* Translate domain errors and money parsing into the HTTP shape the forms render. */
 import { createError } from 'h3'
 import { TransferError } from '../services/transfers'
 import { parseAmountToCents, type CurrencyCode } from './money'

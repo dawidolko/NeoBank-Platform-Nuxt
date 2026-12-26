@@ -1,4 +1,4 @@
-// Switch an automatic rule off.
+/* Switch an automatic rule off. */
 import { requireUser } from '../../../utils/auth'
 import { requireUuidParam } from '../../../utils/validation'
 import { withDomainErrors } from '../../../utils/http'

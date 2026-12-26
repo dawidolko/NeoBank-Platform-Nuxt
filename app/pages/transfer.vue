@@ -2,6 +2,7 @@
   Sending money in three steps: to whom, how much, and a last look before it goes.
   Numbers are compared without spaces, because people paste them in groups. A whole account number typed into the
   search belongs to someone new, and a wrong one is named as soon as the field is left.
+  choose: Moving to one's own account must not start from that same account.
 -->
 <script setup lang="ts">
 import { inspectIban } from '~~/shared/ibanRegistry'
@@ -67,7 +68,6 @@ function go(next: Step) {
   nextTick(() => heading.value?.focus())
 }
 
-/** Moving to one's own account must not start from that same account. */
 function choose(iban: string, name = '') {
   form.destinationIban = iban
   form.externalName = name

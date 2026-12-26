@@ -1,13 +1,9 @@
-// Scheduled Nitro task that executes standing orders.
+/* Scheduled Nitro task that executes standing orders.
+   Nitro scheduled task: pay every standing order that has fallen due. Runs in-process on a single instance.
+   Behind several replicas this would need a lock so two workers cannot pay the same order twice — the ledger
+   would stay balanced either way, but the customer would be charged twice. */
 import { runDueStandingOrders } from '../../services/standingOrders'
 
-/**
- * Nitro scheduled task: pay every standing order that has fallen due.
- *
- * Runs in-process on a single instance. Behind several replicas this would
- * need a lock so two workers cannot pay the same order twice — the ledger
- * would stay balanced either way, but the customer would be charged twice.
- */
 export default defineTask({
   meta: {
     name: 'standing-orders:run',

@@ -4,6 +4,17 @@
  * The look: white sheets on a cool near-white, black structure, one green, square corners, Unbounded for titles and
  * the one amount that matters on a screen, Instrument Sans for everything that is read.
  * Fonts are served from public/fonts, so the app makes no third-party request.
+ * @font-face: Matches the metrics of the web font, so the swap moves nothing.
+ * --alert: #c22f1d: The one accent: anything that needs attention
+ * @media (pointer: coarse): Fingers need 44 px whatever size the control was drawn for.
+ * @media (prefers-color-scheme: dark): Dark values are written twice because a media query and an attribute
+ * cannot share one block; tests/theme.test.ts keeps the two lists equal.
+ * p > a:not(.btn): Inside a sentence colour alone does not say "link".
+ * [tabindex='-1']:focus-visible: Focus sent here by script is for the reading position, not for the eye.
+ * .panel-head > .btn.quiet: A quiet button has no visible edge, so its text lines up with the panel instead.
+ * body.in-app .a11yp .a11yp__toggle: The panel opens from the menus inside the bank and on small screens,
+ * where a round button would cover text. Its own style sheet arrives after this one, so these rules have to
+ * weigh more.
  */
 @font-face {
   font-family: 'Instrument Sans';
@@ -41,7 +52,6 @@
   unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
 }
 
-/* Matches the metrics of the web font, so the swap moves nothing. */
 @font-face {
   font-family: 'Instrument Fallback';
   src: local('Arial');
@@ -54,7 +64,6 @@
 :root {
   color-scheme: light;
 
-  /* Ground, surfaces and lines */
   --ground: #f1f3f3;
   --surface: #ffffff;
   --raised: #ffffff;
@@ -63,12 +72,10 @@
   --line: #d5dada;
   --line-strong: #7d8585;
 
-  /* Ink */
   --ink: #050707;
   --ink-2: #434a4a;
   --ink-3: #5b6363;
 
-  /* The one brand colour and its tint */
   --brand: #007557;
   --brand-hover: #005c44;
   --brand-ink: #006a4f;
@@ -76,7 +83,6 @@
   --brand-tint-hover: #c0e2d6;
   --on-brand: #ffffff;
 
-  /* The one accent: anything that needs attention */
   --alert: #c22f1d;
   --alert-hover: #a02414;
   --alert-tint: #fdeae7;
@@ -93,7 +99,6 @@
   --shadow-3: 0 24px 64px rgb(20 24 31 / 20%), 0 4px 12px rgb(20 24 31 / 8%);
   --scrim: rgb(20 24 31 / 44%);
 
-  /* 8 px grid with a 4 px half step */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -107,7 +112,6 @@
   --s-20: 80px;
   --s-24: 96px;
 
-  /* One type scale */
   --t-12: 0.75rem;
   --t-13: 0.8125rem;
   --t-14: 0.875rem;
@@ -119,7 +123,6 @@
   --t-40: 2.5rem;
   --t-56: 3.5rem;
 
-  /* Control heights */
   --h-sm: 32px;
   --h-md: 36px;
   --h-lg: 40px;
@@ -141,7 +144,6 @@
   --display: 'Unbounded', 'Arial Black', 'Instrument Fallback', sans-serif;
 }
 
-/* Fingers need 44 px whatever size the control was drawn for. */
 @media (pointer: coarse) {
   :root {
     --h-sm: 44px;
@@ -150,8 +152,6 @@
   }
 }
 
-/* Dark values are written twice because a media query and an attribute cannot
-   share one block; tests/theme.test.ts keeps the two lists equal. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
@@ -244,7 +244,6 @@ blockquote {
   margin: 0;
 }
 
-/* No single word left alone on the last line. */
 p,
 li,
 figcaption {
@@ -312,7 +311,6 @@ a {
   text-decoration: none;
 }
 
-/* Inside a sentence colour alone does not say "link". */
 p > a:not(.btn) {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
@@ -329,7 +327,6 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* Focus sent here by script is for the reading position, not for the eye. */
 [tabindex='-1']:focus-visible {
   outline: none;
 }
@@ -339,7 +336,6 @@ a:hover {
   color: var(--ink);
 }
 
-/* Shared text helpers */
 .num {
   font-kerning: none;
   font-variant-numeric: tabular-nums;
@@ -402,7 +398,6 @@ a:hover {
   transform: none;
 }
 
-/* A link that stands alone is as tall as a finger. */
 .lone {
   display: inline-flex;
   align-items: center;
@@ -415,7 +410,6 @@ a:hover {
   }
 }
 
-/* Page scaffolding of the signed-in app */
 .page {
   display: grid;
   gap: var(--s-4);
@@ -462,7 +456,6 @@ a:hover {
   margin-bottom: var(--s-3);
 }
 
-/* A quiet button has no visible edge, so its text lines up with the panel instead. */
 .panel-head > .btn.quiet,
 .page-head > .btn.quiet {
   margin-right: -12px;
@@ -527,7 +520,6 @@ a:hover {
   text-decoration-color: currentcolor;
 }
 
-/* Data tables, used where comparing columns is the point */
 .table-scroll {
   overflow-x: auto;
 }
@@ -594,7 +586,6 @@ a:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Two or more actions of a page share the full width evenly. */
   .page-head > .actions {
     width: 100%;
   }
@@ -639,8 +630,6 @@ a:hover {
   }
 }
 
-/* The panel opens from the menus inside the bank and on small screens, where a round button would cover text.
-   Its own style sheet arrives after this one, so these rules have to weigh more. */
 body.in-app .a11yp .a11yp__toggle {
   display: none;
 }

@@ -1,4 +1,4 @@
-// Exchange between the caller's own accounts.
+/* Exchange between the caller's own accounts. */
 import { requireUser } from '../utils/auth'
 import { prisma } from '../utils/prisma'
 import { enforceRateLimit } from '../utils/rateLimit'

@@ -1,4 +1,4 @@
-// Long texts of the public pages: one file per page and language, loaded only when that page is shown.
+/* Long texts of the public pages: one file per page and language, loaded only when that page is shown. */
 import type { PageContent } from '~~/shared/pageContent'
 import type { SitePageKey } from '~~/shared/site'
 

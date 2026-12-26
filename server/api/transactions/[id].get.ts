@@ -1,11 +1,10 @@
-// One transfer, visible only to its parties.
+/* One transfer, visible only to its parties. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'
 import { PARTY, showParties } from '../../utils/party'
 import { serializeBigInt } from '../../utils/serialize'
 
-/** Single ledger entry with its full transfer context. Scoped to the owner. */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   const id = requireUuidParam(getRouterParam(event, 'id'), 'Transaction')

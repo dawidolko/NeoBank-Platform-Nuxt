@@ -1,4 +1,4 @@
-// Creates a standing order.
+/* Creates a standing order. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { parseOrThrow, standingOrderSchema } from '../../utils/validation'

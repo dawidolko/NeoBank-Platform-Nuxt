@@ -1,4 +1,4 @@
-// Monthly budgets per spending category, measured against this month's outgoing payments.
+/* Monthly budgets per spending category, measured against this month's outgoing payments. */
 import type { Category, Currency } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { monthStart } from '../utils/bankDay'

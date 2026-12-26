@@ -1,4 +1,4 @@
-// Double-entry bookkeeping by example, English.
+/* Double-entry bookkeeping by example, English. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

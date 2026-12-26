@@ -1,4 +1,4 @@
-// Polish account number checker, English.
+/* Polish account number checker, English. */
 import { POLISH_BANKS } from '~~/shared/polishAccount'
 import type { PageContent } from '~~/shared/pageContent'
 

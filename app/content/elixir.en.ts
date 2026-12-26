@@ -1,4 +1,4 @@
-// Elixir transfer times, English.
+/* Elixir transfer times, English. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

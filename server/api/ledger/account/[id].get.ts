@@ -1,4 +1,4 @@
-// An account balance proved against its entries.
+/* An account balance proved against its entries. */
 import { requireUser } from '../../../utils/auth'
 import { requireUuidParam } from '../../../utils/validation'
 import { serializeBigInt } from '../../../utils/serialize'

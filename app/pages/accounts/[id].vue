@@ -28,7 +28,6 @@ function show(kind: typeof dialog.value) {
   dialog.value = kind
 }
 
-// The overview of a new customer sends them straight to the first deposit.
 onMounted(() => { if (route.query.top) show('top') })
 
 async function send(done: string, action: () => Promise<unknown>) {

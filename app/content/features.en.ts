@@ -1,4 +1,4 @@
-// Features page, English.
+/* Features page, English. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

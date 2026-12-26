@@ -1,6 +1,5 @@
-// The icon set: one path per name on a 24 px grid. Common shapes follow Lucide (ISC licence).
+/* The icon set: one path per name on a 24 px grid. Common shapes follow Lucide (ISC licence). */
 export const ICONS = {
-  // Navigation
   home: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5',
   wallet: 'M3 7.5A2.5 2.5 0 0 1 5.5 5H18a2 2 0 0 1 2 2v1M3 7.5V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M3 7.5h16M21 11h-4a2 2 0 0 0 0 4h4',
   send: 'm22 2-7 20-4-9-9-4Z M22 2 11 13',
@@ -9,7 +8,6 @@ export const ICONS = {
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0c.24.58.8.98 1.42 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z',
 
-  // Money movement
   'arrow-up-right': 'M7 17 17 7M9 7h8v8',
   'arrow-down-left': 'M17 7 7 17M15 17H7V9',
   'arrow-left': 'M19 12H5M12 19l-7-7 7-7',
@@ -19,13 +17,11 @@ export const ICONS = {
   minus: 'M5 12h14',
   download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
 
-  // Products
   'credit-card': 'M2 7.5A2.5 2.5 0 0 1 4.5 5h15A2.5 2.5 0 0 1 22 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.5Z M2 10h20',
   'piggy-bank': 'M19 11c0-3.5-3.1-6-7-6s-7 2.5-7 6c0 1.7.8 3.3 2 4.4V19h3v-2h4v2h3v-3.6c1.2-1.1 2-2.7 2-4.4Z M15.5 10.5h.01M5 11H3.5a1.5 1.5 0 0 1 0-3H5',
   landmark: 'M3 21h18M4 10v8M9 10v8M15 10v8M20 10v8M12 3 2.5 8h19Z',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M3.5 9h17M3.5 15h17M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z',
 
-  // Feedback
   check: 'm5 13 4 4L19 7',
   'check-circle': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M8.3 12.3l2.5 2.5 5-5.2',
   x: 'M18 6 6 18M6 6l12 12',
@@ -33,7 +29,6 @@ export const ICONS = {
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 16v-5M12 8h.01',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7Z',
 
-  // UI
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3',
   menu: 'M4 6h16M4 12h16M4 18h16',
   copy: 'M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1Z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
@@ -63,7 +58,6 @@ export const ICONS = {
   pause: 'M9 4v16M15 4v16',
   'refresh-cw': 'M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5',
 
-  // Added with the second look
   'chevron-down': 'm6 9 6 6 6-6',
   'chevron-left': 'm15 6-6 6 6 6',
   'chevron-right': 'm9 6 6 6-6 6',

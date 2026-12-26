@@ -1,6 +1,11 @@
-// When an ordinary transfer sent through Elixir reaches the other bank, from the public session times of KIR.
+/* When an ordinary transfer sent through Elixir reaches the other bank, from the public session times of KIR.
+   ELIXIR_SESSIONS: Files are taken until `until`, banks get them from about `from`. Minutes after midnight,
+   Warsaw time.
+   polishHolidays: Days off work in Poland, Christmas Eve included since 2025.
+   sessionsOn: The last working day of the year has only the first two sessions.
+   elixirArrival: The session a transfer catches, for a bank that sends its file `lead` minutes before the
+   session closes. */
 
-/** Files are taken until `until`, banks get them from about `from`. Minutes after midnight, Warsaw time. */
 export const ELIXIR_SESSIONS = [
   { until: 9 * 60 + 30, from: 10 * 60 + 30, to: 11 * 60 },
   { until: 13 * 60 + 30, from: 14 * 60 + 30, to: 15 * 60 },
@@ -15,7 +20,6 @@ const plus = (iso: string, days: number) => {
   return day(date)
 }
 
-/** Easter Sunday, by the anonymous Gregorian algorithm. */
 export function easter(year: number): string {
   const a = year % 19
   const b = Math.floor(year / 100)
@@ -29,7 +33,6 @@ export function easter(year: number): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`
 }
 
-/** Days off work in Poland, Christmas Eve included since 2025. */
 export function polishHolidays(year: number): string[] {
   const sunday = easter(year)
   const fixed = ['01-01', '01-06', '05-01', '05-03', '08-15', '11-01', '11-11', ...(year >= 2025 ? ['12-24'] : []), '12-25', '12-26']
@@ -50,12 +53,10 @@ export function nextBankingDay(iso: string): string {
   return next
 }
 
-/** The last working day of the year has only the first two sessions. */
 const sessionsOn = (iso: string) => (nextBankingDay(iso).slice(0, 4) === iso.slice(0, 4) ? ELIXIR_SESSIONS : ELIXIR_SESSIONS.slice(0, 2))
 
 export interface Arrival { day: string; from: number; to: number; session: number }
 
-/** The session a transfer catches, for a bank that sends its file `lead` minutes before the session closes. */
 export function elixirArrival(iso: string, minutes: number, lead = 60): Arrival {
   if (isBankingDay(iso)) {
     const index = sessionsOn(iso).findIndex((session) => minutes <= session.until - lead)

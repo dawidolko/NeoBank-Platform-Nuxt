@@ -1,4 +1,4 @@
-// Sprawdzanie numeru IBAN, polski.
+/* Sprawdzanie numeru IBAN, polski. */
 import { ibanLengthRows } from '~/utils/ibanTable'
 import type { PageContent } from '~~/shared/pageContent'
 

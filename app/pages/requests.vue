@@ -20,7 +20,6 @@ const form = reactive({ accountId: '', amount: '', title: '', emails: '', mode: 
 const { errors, submitting, formError, submit, clear } = useFormErrors()
 const emails = computed(() => form.emails.split(/[\s,;]+/).filter(Boolean))
 const currency = computed(() => active.value.find((account) => account.id === form.accountId)?.currency ?? 'PLN')
-/** The server splits to the grosz; this shows the larger share. */
 const share = computed(() => {
   const cents = parseAmount(form.amount)
   if (form.mode !== 'split' || !cents || !emails.value.length) return ''

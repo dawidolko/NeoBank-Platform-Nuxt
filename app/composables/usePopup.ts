@@ -1,7 +1,9 @@
-// Places a popup next to its trigger, or turns it into a bottom sheet on a phone.
+/* Places a popup next to its trigger, or turns it into a bottom sheet on a phone.
+   popupHostKey: The open dialog, so a popup opened from inside it stays part of it for assistive technology.
+   zoom: The accessibility panel enlarges the page with zoom on the body; styles are scaled by it, boxes are
+   not. */
 import type { InjectionKey, Ref } from 'vue'
 
-/** The open dialog, so a popup opened from inside it stays part of it for assistive technology. */
 export const popupHostKey: InjectionKey<Ref<HTMLElement | null>> = Symbol('popup host')
 
 const GAP = 6
@@ -19,7 +21,6 @@ export function usePopup(options: { align?: 'start' | 'end'; matchWidth?: boolea
   function place() {
     if (!trigger.value || !panel.value || sheet.value) return
 
-    // The accessibility panel enlarges the page with zoom on the body; styles are scaled by it, boxes are not.
     const zoom = Number.parseFloat(getComputedStyle(document.body).zoom) || 1
     const box = trigger.value.getBoundingClientRect()
     const width = Math.max(options.matchWidth ? box.width : 0, options.minWidth ?? 0, options.matchWidth ? 0 : panel.value.offsetWidth * zoom)

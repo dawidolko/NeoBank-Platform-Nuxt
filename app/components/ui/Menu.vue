@@ -1,4 +1,5 @@
-<!-- Popup with actions or links; arrow keys move between whatever items the caller puts inside. -->
+<!-- Popup with actions or links; arrow keys move between whatever items the caller puts inside.
+     A click made by the keyboard has no pointer position; only then does focus move in. -->
 <script setup lang="ts">
 const props = defineProps<{ label: string; align?: 'start' | 'end'; width?: number }>()
 const popup = usePopup({ align: props.align ?? 'end', minWidth: props.width ?? 220 })
@@ -11,7 +12,6 @@ const items = () => [...(panel.value?.querySelectorAll<HTMLElement>('a[href], bu
 async function toggle(event: MouseEvent) {
   if (open.value) return popup.hide()
   await popup.show()
-  // A click made by the keyboard has no pointer position; only then does focus move in.
   if (event.detail === 0) items()[0]?.focus()
 }
 

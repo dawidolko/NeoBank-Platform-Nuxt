@@ -1,4 +1,10 @@
-// CSV export of the filtered history.
+/* CSV export of the filtered history.
+   csvCell: RFC 4180 quoting, plus neutralisation of spreadsheet formula injection. A transfer titled
+   `=HYPERLINK(...)` is user-controlled text; Excel and Sheets execute a leading =, +, - or @ as a formula on
+   open, so it is prefixed with a tab that the spreadsheet strips but the parser keeps as data. Our own plain
+   numbers are left alone, or every debit would arrive as text.
+   counterpartyOf: Same resolution order the UI uses, so the export matches the screen.
+   BOM keeps Excel from mangling non-ASCII names. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
@@ -9,14 +15,6 @@ import { historyWhere } from '../../services/history'
 
 const MAX_ROWS = 10_000
 
-/**
- * RFC 4180 quoting, plus neutralisation of spreadsheet formula injection.
- *
- * A transfer titled `=HYPERLINK(...)` is user-controlled text; Excel and Sheets
- * execute a leading =, +, - or @ as a formula on open, so it is prefixed with a
- * tab that the spreadsheet strips but the parser keeps as data. Our own plain
- * numbers are left alone, or every debit would arrive as text.
- */
 function csvCell(value: string | number | null | undefined): string {
   let text = String(value ?? '')
 
@@ -69,7 +67,6 @@ export default defineEventHandler(async (event) => {
     'Balance after',
   ]
 
-  /** Same resolution order the UI uses, so the export matches the screen. */
   function counterpartyOf(entry: (typeof entries)[number]): string {
     const { transfer } = entry
 
@@ -113,7 +110,6 @@ export default defineEventHandler(async (event) => {
     'cache-control': 'no-store',
   })
 
-  // BOM keeps Excel from mangling non-ASCII names.
   const BOM = '\uFEFF'
 
   return `${BOM}${[header.join(','), ...rows].join('\r\n')}`

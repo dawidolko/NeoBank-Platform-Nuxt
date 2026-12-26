@@ -1,5 +1,18 @@
-// Nuxt settings: security headers, head tags, the scheduled task and the Polish addresses of the site pages.
-// https://nuxt.com/docs/api/configuration/nuxt-config
+/* Nuxt settings: security headers, head tags, the scheduled task and the Polish addresses of the site pages.
+   https://nuxt.com/docs/api/configuration/nuxt-config
+   A reader of a public page should not download the bank in the background.
+   preset: Standalone bundle so the production image can run on a bare Node runtime.
+   experimental: Standing orders are paid by a scheduled task rather than on page load, so they fire whether
+   or not anyone is using the app.
+   Hourly: an order due at 09:00 is paid within the hour, and a missed window is caught up on the next tick
+   rather than skipped.
+   esbuild: Money is BigInt end to end; the default es2019 target cannot emit BigInt literals and would break
+   the ledger at runtime.
+   routeRules: Security headers. A banking UI must never be framable, and the CSP keeps any injected markup
+   from reaching an outside origin.
+   The statement export is per-user data; never let a proxy cache it.
+   innerHTML: Applies the stored theme before first paint, so a dark-mode user never sees a white flash on
+   load. */
 import { SITE_PAGES, matchSitePage } from './shared/site'
 
 export default defineNuxtConfig({
@@ -15,7 +28,6 @@ export default defineNuxtConfig({
   },
 
   hooks: {
-    // Site pages have an address per language; both open the same file.
     'pages:extend'(pages) {
       const polish = pages.flatMap((page) => {
         const site = matchSitePage(page.path)
@@ -23,26 +35,18 @@ export default defineNuxtConfig({
       })
       pages.push(...polish)
     },
-    // A reader of a public page should not download the bank in the background.
     'build:manifest'(manifest) {
       for (const file of Object.values(manifest)) file.prefetch = false
     },
   },
 
   nitro: {
-    // Standalone bundle so the production image can run on a bare Node runtime.
     preset: 'node-server',
     compressPublicAssets: { gzip: true, brotli: true },
-    // Standing orders are paid by a scheduled task rather than on page load,
-    // so they fire whether or not anyone is using the app.
     experimental: { tasks: true },
     scheduledTasks: {
-      // Hourly: an order due at 09:00 is paid within the hour, and a missed
-      // window is caught up on the next tick rather than skipped.
       '0 * * * *': ['standing-orders:run'],
     },
-    // Money is BigInt end to end; the default es2019 target cannot emit BigInt
-    // literals and would break the ledger at runtime.
     esbuild: {
       options: { target: 'es2022' },
     },
@@ -55,7 +59,7 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    sessionTtlHours: '720', // NUXT_SESSION_TTL_HOURS — 30 days
+    sessionTtlHours: '720',
     public: {
       appName: 'NeoBank',
     },
@@ -63,11 +67,9 @@ export default defineNuxtConfig({
 
   typescript: {
     strict: true,
-    typeCheck: false, // run explicitly via `npm run typecheck`
+    typeCheck: false,
   },
 
-  // Security headers. A banking UI must never be framable, and the CSP keeps
-  // any injected markup from reaching an outside origin.
   routeRules: {
     '/**': {
       headers: {
@@ -77,7 +79,6 @@ export default defineNuxtConfig({
         'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()',
         'content-security-policy': [
           "default-src 'self'",
-          // Nuxt inlines its hydration payload and the theme bootstrap script.
           "script-src 'self' 'unsafe-inline'",
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data:",
@@ -90,7 +91,6 @@ export default defineNuxtConfig({
         ].join('; '),
       },
     },
-    // The statement export is per-user data; never let a proxy cache it.
     '/api/**': { headers: { 'cache-control': 'no-store' } },
     '/sw.js': { headers: { 'cache-control': 'no-cache' } },
     '/fonts/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
@@ -122,8 +122,6 @@ export default defineNuxtConfig({
       ],
       script: [
         {
-          // Applies the stored theme before first paint, so a dark-mode user
-          // never sees a white flash on load.
           innerHTML: `(()=>{try{var t=localStorage.getItem('neobank-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()`,
           tagPosition: 'head',
         },

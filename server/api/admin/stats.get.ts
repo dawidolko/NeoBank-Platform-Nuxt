@@ -1,4 +1,5 @@
-// Bank-wide totals for the administrator overview.
+/* Bank-wide totals for the administrator overview.
+   deposits: What customers hold, per currency: sums never cross currencies. */
 import { prisma } from '../../utils/prisma'
 import { requireRole } from '../../utils/auth'
 import { visiblePeople, visibleTransfers } from '../../utils/demo'
@@ -30,7 +31,6 @@ export default defineEventHandler(async (event) => {
     }),
   ])
 
-  // What customers hold, per currency: sums never cross currencies.
   const deposits = await prisma.account.groupBy({
     by: ['currency'],
     _sum: { balanceCents: true },

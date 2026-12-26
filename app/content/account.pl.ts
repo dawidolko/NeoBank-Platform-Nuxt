@@ -1,4 +1,4 @@
-// Sprawdzanie polskiego numeru konta, polski.
+/* Sprawdzanie polskiego numeru konta, polski. */
 import { POLISH_BANKS } from '~~/shared/polishAccount'
 import type { PageContent } from '~~/shared/pageContent'
 

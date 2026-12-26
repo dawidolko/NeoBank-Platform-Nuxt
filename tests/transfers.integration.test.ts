@@ -4,6 +4,16 @@
  * These run against a real PostgreSQL database — the concurrency and
  * isolation guarantees under test cannot be reproduced with a mock.
  * Skipped automatically when DATABASE_URL is not configured.
+ * accounts: Both accounts open at zero and are funded through the ledger below, so `balanceCents` always
+ * equals the sum of that account's entries — the invariant the final test asserts.
+ * accounts: Transfers outlive their accounts (the FK is SetNull, because a bank never erases booked history),
+ * so they must be removed explicitly. Leaving them behind strands COMPLETED transfers with zero entries and
+ * breaks `npm run db:verify` for everyone who runs the suite.
+ * current: Top up through the ledger (not a raw balance write) so the account stays reconcilable — the
+ * invariant test below compares balances against entries.
+ * At most three can succeed, and the balance must never go negative.
+ * stranger: A EUR account owned by someone else must not be identifiable as internal: the transfer is
+ * accepted and recorded as an ordinary outbound payment.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { PrismaClient } from '@prisma/client'
@@ -38,9 +48,6 @@ suite('ledger integrity', () => {
         passwordHash: 'x',
         firstName: 'Test',
         lastName: 'User',
-        // Both accounts open at zero and are funded through the ledger below,
-        // so `balanceCents` always equals the sum of that account's entries —
-        // the invariant the final test asserts.
         accounts: {
           create: [
             { iban: generateIban(), name: 'A', currency: 'PLN' },
@@ -69,7 +76,6 @@ suite('ledger integrity', () => {
     ibanB = user.accounts[1]!.iban
     foreignAccountIban = other.accounts[0]!.iban
 
-    // Opening float, booked as a real deposit.
     await executeDeposit({
       userId,
       accountId: accountA,
@@ -79,10 +85,6 @@ suite('ledger integrity', () => {
   })
 
   afterAll(async () => {
-    // Transfers outlive their accounts (the FK is SetNull, because a bank never
-    // erases booked history), so they must be removed explicitly. Leaving them
-    // behind strands COMPLETED transfers with zero entries and breaks
-    // `npm run db:verify` for everyone who runs the suite.
     const accounts = await prisma.account.findMany({
       where: { userId: { in: [userId, otherUserId] } },
       select: { id: true },
@@ -119,7 +121,6 @@ suite('ledger integrity', () => {
     expect(source.balanceCents).toBe(75_000n)
     expect(destination.balanceCents).toBe(25_000n)
     expect(entries).toHaveLength(2)
-    // The defining property of double-entry: legs cancel out.
     expect(entries.reduce((sum, entry) => sum + entry.amountCents, 0n)).toBe(0n)
   })
 
@@ -146,7 +147,7 @@ suite('ledger integrity', () => {
 
     const source = await prisma.account.findUniqueOrThrow({ where: { id: accountA } })
 
-    expect(source.balanceCents).toBe(75_000n) // unchanged
+    expect(source.balanceCents).toBe(75_000n)
   })
 
   it('rolls back completely on failure — no orphan transfer rows', async () => {
@@ -169,7 +170,7 @@ suite('ledger integrity', () => {
   it('rejects a transfer from an account the caller does not own', async () => {
     await expect(
       executeTransfer({
-        userId: otherUserId, // not the owner of accountA
+        userId: otherUserId,
         sourceAccountId: accountA,
         destinationIban: ibanB,
         amountCents: 1_000n,
@@ -220,10 +221,8 @@ suite('ledger integrity', () => {
   })
 
   it('never lets concurrent transfers overdraw the account', async () => {
-    // Top up through the ledger (not a raw balance write) so the account stays
-    // reconcilable — the invariant test below compares balances against entries.
     const current = await prisma.account.findUniqueOrThrow({ where: { id: accountA } })
-    const target = 30_000n // exactly 3x the transfer amount
+    const target = 30_000n
 
     if (current.balanceCents < target) {
       await executeDeposit({
@@ -257,7 +256,6 @@ suite('ledger integrity', () => {
     const succeeded = results.filter((result) => result.status === 'fulfilled').length
     const final = await prisma.account.findUniqueOrThrow({ where: { id: accountA } })
 
-    // At most three can succeed, and the balance must never go negative.
     expect(succeeded).toBeLessThanOrEqual(3)
     expect(final.balanceCents).toBeGreaterThanOrEqual(0n)
     expect(final.balanceCents).toBe(30_000n - BigInt(succeeded) * 10_000n)
@@ -287,8 +285,6 @@ suite('ledger integrity', () => {
   })
 
   it('books a cross-currency transfer to another customer as external, revealing nothing', async () => {
-    // A EUR account owned by someone else must not be identifiable as internal:
-    // the transfer is accepted and recorded as an ordinary outbound payment.
     const stranger = await prisma.user.create({
       data: {
         email: `stranger-${Date.now()}@test.local`,
@@ -301,7 +297,6 @@ suite('ledger integrity', () => {
     })
 
     try {
-      // Fund independently — earlier tests may have drained this account.
       await executeDeposit({
         userId,
         accountId: accountA,
@@ -320,7 +315,6 @@ suite('ledger integrity', () => {
       expect(transfer.type).toBe('EXTERNAL')
       expect(transfer.destinationAccountId).toBeNull()
 
-      // The stranger's balance is untouched — no money crossed currencies.
       const untouched = await prisma.account.findUniqueOrThrow({
         where: { id: stranger.accounts[0]!.id },
       })

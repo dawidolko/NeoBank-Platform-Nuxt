@@ -1,4 +1,4 @@
-// A simulated card payment at a demo shop.
+/* A simulated card payment at a demo shop. */
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
 import { cardPaymentSchema, parseOrThrow, requireUuidParam } from '../../utils/validation'

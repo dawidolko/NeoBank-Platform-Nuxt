@@ -1,4 +1,5 @@
-// Creates a demo customer account.
+/* Creates a demo customer account.
+   user: Every new customer gets a primary checking account so the dashboard is never empty on first login. */
 import { prisma } from '../../utils/prisma'
 import { createSession, hashPassword } from '../../utils/auth'
 import { parseOrThrow, registerSchema } from '../../utils/validation'
@@ -23,8 +24,6 @@ export default defineEventHandler(async (event) => {
 
   const passwordHash = await hashPassword(input.password)
 
-  // Every new customer gets a primary checking account so the dashboard is
-  // never empty on first login.
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({
       data: {

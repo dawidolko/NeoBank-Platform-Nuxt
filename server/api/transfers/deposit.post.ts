@@ -1,4 +1,6 @@
-// Books a demo top-up.
+/* Books a demo top-up.
+   Simulated incoming funds. In a real deployment this would be driven by a payment-rail webhook rather than
+   by the account holder. */
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
 import { depositSchema, parseOrThrow } from '../../utils/validation'
@@ -7,10 +9,6 @@ import { serializeBigInt } from '../../utils/serialize'
 import { executeDeposit, TransferError } from '../../services/transfers'
 import { prisma } from '../../utils/prisma'
 
-/**
- * Simulated incoming funds. In a real deployment this would be driven by a
- * payment-rail webhook rather than by the account holder.
- */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
 

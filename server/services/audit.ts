@@ -1,4 +1,6 @@
-// Writes audit log entries, inside the caller transaction when given one.
+/* Writes audit log entries, inside the caller transaction when given one.
+   recordAudit: Append an audit record. Pass the transaction client when the audited change is part of a
+   transaction — the log must commit or roll back with the thing it describes. */
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 
@@ -13,12 +15,6 @@ export interface AuditInput {
 
 type Client = PrismaClient | Prisma.TransactionClient
 
-/**
- * Append an audit record.
- *
- * Pass the transaction client when the audited change is part of a
- * transaction — the log must commit or roll back with the thing it describes.
- */
 export async function recordAudit(client: Client, input: AuditInput): Promise<void> {
   await client.auditLog.create({
     data: {
@@ -32,7 +28,6 @@ export async function recordAudit(client: Client, input: AuditInput): Promise<vo
   })
 }
 
-/** Fire-and-forget variant for side-effects outside a transaction (e.g. logins). */
 export function recordAuditSafe(input: AuditInput): void {
   void recordAudit(prisma, input).catch(() => undefined)
 }

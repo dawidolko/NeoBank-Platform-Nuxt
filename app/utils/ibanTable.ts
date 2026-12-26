@@ -1,12 +1,10 @@
-// The IBAN length table of the checker page, with country names in the page's language.
+/* The IBAN length table of the checker page, with country names in the page's language.
+   POLISH_COUNTRIES: Polish names in Polish alphabetical order. Written down on purpose: names and sorting
+   from Intl differ between Node and browsers, and the page would then change under the reader when it wakes
+   up. */
 import { IBAN_REGISTRY } from '~~/shared/ibanRegistry'
 import type { Locale } from '~~/shared/site'
 
-/**
- * Polish names in Polish alphabetical order. Written down on purpose: names and
- * sorting from Intl differ between Node and browsers, and the page would then
- * change under the reader when it wakes up.
- */
 export const POLISH_COUNTRIES: Array<[code: string, name: string]> = [
   ['AL', 'Albania'],
   ['AD', 'Andora'],

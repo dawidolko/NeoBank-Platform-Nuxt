@@ -1,4 +1,4 @@
-// Moves a payment to another category.
+/* Moves a payment to another category. */
 import { requireUser } from '../../utils/auth'
 import { categoryChangeSchema, parseOrThrow, requireUuidParam } from '../../utils/validation'
 import { withDomainErrors } from '../../utils/http'

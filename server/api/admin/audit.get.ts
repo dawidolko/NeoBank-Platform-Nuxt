@@ -1,4 +1,5 @@
-// Paged audit log for administrators.
+/* Paged audit log for administrators.
+   logs: Addresses belong to the visitors behind the shared accounts, not to the seeded people. */
 import { paginate } from '../../utils/pagination'
 import { prisma } from '../../utils/prisma'
 import { requireRole } from '../../utils/auth'
@@ -32,7 +33,6 @@ export default defineEventHandler(async (event) => {
     })
 
   return serializeBigInt({
-    // Addresses belong to the visitors behind the shared accounts, not to the seeded people.
     logs: admin.demo ? logs.map((log) => ({ ...log, ipAddress: null })) : logs,
     pagination: {
       page: pagination.page,

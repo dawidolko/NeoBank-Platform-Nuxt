@@ -1,4 +1,5 @@
-<!-- Payments that go out by themselves: when, how much, pause and stop. -->
+<!-- Payments that go out by themselves: when, how much, pause and stop.
+     monthly: A month has four weekly payments or a little more; four keeps the figure honest and simple. -->
 <script setup lang="ts">
 import { toIban } from '~~/shared/polishAccount'
 
@@ -16,7 +17,6 @@ const [{ data, error, refresh }, { active, options }, { data: saved }] = await P
   useFetch<{ beneficiaries: Array<{ id: string; name: string; iban: string }> }>('/api/beneficiaries' as string, { headers }),
 ])
 const orders = computed(() => data.value?.orders ?? [])
-/** A month has four weekly payments or a little more; four keeps the figure honest and simple. */
 const monthly = computed(() => {
   const sums = new Map<string, bigint>()
   for (const order of orders.value.filter((item) => item.status === 'ACTIVE')) {

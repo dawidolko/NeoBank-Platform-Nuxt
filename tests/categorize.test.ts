@@ -1,4 +1,5 @@
-// Tests for spending categories.
+/* Tests for spending categories.
+   Otherwise moving money to your own savings would show up as an expense. */
 import { describe, expect, it } from 'vitest'
 import { CATEGORY_ICONS } from '../app/utils/categories'
 import en from '../app/locales/en'
@@ -34,7 +35,6 @@ describe('categorize', () => {
   })
 
   it('treats every internal transfer as a transfer, never as spending', () => {
-    // Otherwise moving money to your own savings would show up as an expense.
     expect(categorize('Monthly savings', 'INTERNAL')).toBe('TRANSFER')
     expect(categorize('Biedronka', 'INTERNAL')).toBe('TRANSFER')
   })

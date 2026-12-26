@@ -4,7 +4,6 @@ const props = defineProps<{ page: number; pages: number; total: number }>()
 const emit = defineEmits<{ change: [number] }>()
 const { t, tn } = useI18n()
 
-/** First, last and the neighbours of the current page; a gap is a zero. */
 const items = computed(() => {
   const wanted = [1, props.page - 1, props.page, props.page + 1, props.pages].filter((n) => n >= 1 && n <= props.pages)
   const list = [...new Set(wanted)]

@@ -1,4 +1,5 @@
-// Paged list of all transfers for administrators.
+/* Paged list of all transfers for administrators.
+   Bank-wide transfer ledger; the public demo administrator only sees transfers between seeded people. */
 import type { Prisma } from '@prisma/client'
 import { paginate } from '../../utils/pagination'
 import { prisma } from '../../utils/prisma'
@@ -7,7 +8,6 @@ import { visibleTransfers } from '../../utils/demo'
 import { adminTransferQuerySchema, parseOrThrow } from '../../utils/validation'
 import { serializeBigInt } from '../../utils/serialize'
 
-/** Bank-wide transfer ledger; the public demo administrator only sees transfers between seeded people. */
 export default defineEventHandler(async (event) => {
   const admin = requireRole(event, 'ADMIN')
 

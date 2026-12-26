@@ -1,11 +1,10 @@
-// Sets the low balance alert of an account.
+/* Sets the low balance alert of an account. */
 import { prisma } from '../../../utils/prisma'
 import { requireUser } from '../../../utils/auth'
 import { lowBalanceSchema, parseOrThrow, requireUuidParam } from '../../../utils/validation'
 import { parseAmountToCents } from '../../../utils/money'
 import { serializeBigInt } from '../../../utils/serialize'
 
-/** Set or clear the low-balance alert threshold for one account. */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   const id = requireUuidParam(getRouterParam(event, 'id'), 'Account')

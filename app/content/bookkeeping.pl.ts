@@ -1,4 +1,4 @@
-// Podwójny zapis księgowy na przykładzie, polski.
+/* Podwójny zapis księgowy na przykładzie, polski. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

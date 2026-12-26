@@ -1,4 +1,4 @@
-// IBAN checker, English.
+/* IBAN checker, English. */
 import { ibanLengthRows } from '~/utils/ibanTable'
 import type { PageContent } from '~~/shared/pageContent'
 

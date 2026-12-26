@@ -1,4 +1,4 @@
-// The ledger entries behind one transfer.
+/* The ledger entries behind one transfer. */
 import { requireUser } from '../../../utils/auth'
 import { requireUuidParam } from '../../../utils/validation'
 import { serializeBigInt } from '../../../utils/serialize'

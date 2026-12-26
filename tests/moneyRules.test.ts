@@ -1,4 +1,4 @@
-// Unit tests for round-ups, shares, splits, budgets, card limits and demo exchange.
+/* Unit tests for round-ups, shares, splits, budgets, card limits and demo exchange. */
 import { describe, expect, it } from 'vitest'
 import { convertCents } from '../server/utils/fx'
 import {

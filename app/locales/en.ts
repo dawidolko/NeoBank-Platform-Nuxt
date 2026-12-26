@@ -1,4 +1,4 @@
-// English texts of the interface. Plurals: 'one|other'. Every key also exists in pl.ts.
+/* English texts of the interface. Plurals: 'one|other'. Every key also exists in pl.ts. */
 const en = {
   'ui.optional': 'optional',
   'ui.clear': 'Clear',

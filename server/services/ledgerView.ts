@@ -1,4 +1,8 @@
-// "Show the ledger": the exact entries behind a transfer or a balance.
+/* "Show the ledger": the exact entries behind a transfer or a balance.
+   viewTransfer: The entries of one transfer (both transfers of an exchange). Balances are withheld for
+   accounts that are not the viewer's, unless an administrator may see that account: the public one only sees
+   accounts of seeded people.
+   viewAccount: An account's balance proved against the sum of every entry ever booked on it. */
 import type { Prisma } from '@prisma/client'
 import type { SessionUser } from '../utils/auth'
 import { visibleTransfers } from '../utils/demo'
@@ -18,7 +22,6 @@ const WITH_ENTRIES = {
 
 type Viewer = Pick<SessionUser, 'id' | 'role' | 'demo'>
 
-/** Own transfers for everybody; for an administrator also those the administrator lists show. */
 function readable(viewer: Viewer): Prisma.TransferWhereInput {
   const own: Prisma.TransferWhereInput = { entries: { some: { account: { userId: viewer.id } } } }
   if (viewer.role !== 'ADMIN') return own
@@ -26,11 +29,6 @@ function readable(viewer: Viewer): Prisma.TransferWhereInput {
   return viewer.demo ? { OR: [own, visibleTransfers(viewer)] } : visibleTransfers(viewer)
 }
 
-/**
- * The entries of one transfer (both transfers of an exchange). Balances are
- * withheld for accounts that are not the viewer's, unless an administrator may
- * see that account: the public one only sees accounts of seeded people.
- */
 export async function viewTransfer(viewer: Viewer, transferId: string) {
   const scope = readable(viewer)
   const transfer = await prisma.transfer.findFirst({ where: { AND: [{ id: transferId }, scope] }, include: WITH_ENTRIES })
@@ -45,7 +43,6 @@ export async function viewTransfer(viewer: Viewer, transferId: string) {
       })
     : [transfer]
 
-  // An exchange reads from what the viewer gave to what they got.
   const given = (item: (typeof related)[number]) => item.entries.some((entry) => entry.account.userId === viewer.id && entry.amountCents < 0n)
   const ordered = [...related].sort((a, b) => Number(given(b)) - Number(given(a)))
 
@@ -82,7 +79,6 @@ export async function viewTransfer(viewer: Viewer, transferId: string) {
   })
 }
 
-/** An account's balance proved against the sum of every entry ever booked on it. */
 export async function viewAccount(userId: string, accountId: string) {
   const account = await prisma.account.findFirst({ where: { id: accountId, userId } })
 

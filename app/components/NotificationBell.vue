@@ -1,4 +1,5 @@
-<!-- What happened on the accounts lately; opening the list marks it as read. -->
+<!-- What happened on the accounts lately; opening the list marks it as read.
+     The highlight stays for as long as the list is being read for the first time. -->
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 import type { IconName } from '~/utils/icons'
@@ -24,7 +25,6 @@ const ICONS_BY_KIND: Record<string, IconName> = {
 async function opened(toggle: (event: MouseEvent) => void, event: MouseEvent) {
   await refresh()
   toggle(event)
-  // The highlight stays for as long as the list is being read for the first time.
   if (unread.value) await $fetch('/api/notifications/read', { method: 'POST' }).then(() => setTimeout(refresh, 2500))
 }
 </script>

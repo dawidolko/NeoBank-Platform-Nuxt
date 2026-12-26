@@ -1,4 +1,5 @@
-// Opens a new account.
+/* Opens a new account.
+   overdraftCents: A credit account is the only kind that may run negative. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { accountCreateSchema, parseOrThrow } from '../../utils/validation'
@@ -30,7 +31,6 @@ export default defineEventHandler(async (event) => {
         type: input.type,
         currency: input.currency,
         userId: user.id,
-        // A credit account is the only kind that may run negative.
         overdraftCents: input.type === 'CREDIT' ? 500_000n : 0n,
       },
     })

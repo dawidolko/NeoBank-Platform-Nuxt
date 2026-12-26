@@ -10,7 +10,6 @@ const { t } = useI18n()
 const { id, describedBy, invalid } = useField()
 const input = ref<HTMLInputElement | null>(null)
 const revealed = ref(false)
-// The class belongs to the visible box, everything else to the field inside it.
 const attrs = useAttrs()
 const fieldAttrs = computed(() => ({ ...attrs, class: undefined }))
 

@@ -1,6 +1,10 @@
-// Transaction history: one filter for the screen and the CSV file, and changing a category by hand.
-// The search matches what the list shows: titles, references, shops, other customers by name, own accounts by name
-// and an exact amount such as 229,88. The bank's own treasury stays out, because the list never names it.
+/* Transaction history: one filter for the screen and the CSV file, and changing a category by hand. The search
+   matches what the list shows: titles, references, shops, other customers by name, own accounts by name and
+   an exact amount such as 229,88. The bank's own treasury stays out, because the list never names it.
+   accountId: Narrow to one account only when the caller actually owns it.
+   changeCategory: Move a payment to another category. Budgets and insights read the category from the
+   transfer, so both follow at once. An internal transfer has two customers or two own accounts behind it and
+   always stays a transfer. */
 import type { Category, Prisma } from '@prisma/client'
 import type { z } from 'zod'
 import { dayRange } from '../utils/bankDay'
@@ -15,7 +19,6 @@ export function amountInCents(text: string): bigint | null {
   return match ? BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0')) : null
 }
 
-/** Entries of the caller's own accounts that match the filters. */
 export async function historyWhere(
   userId: string,
   filter: z.infer<typeof historyFilterSchema>,
@@ -34,7 +37,6 @@ export async function historyWhere(
   const amount = searches.map(amountInCents).find((cents) => cents !== null)
 
   return {
-    // Narrow to one account only when the caller actually owns it.
     accountId: { in: filter.accountId && ids.includes(filter.accountId) ? [filter.accountId] : ids },
     ...(filter.direction ? { direction: filter.direction === 'IN' ? 'CREDIT' : 'DEBIT' } : {}),
     ...(filter.from || filter.to ? { bookedAt: dayRange(filter.from, filter.to) } : {}),
@@ -60,11 +62,6 @@ export async function historyWhere(
   }
 }
 
-/**
- * Move a payment to another category. Budgets and insights read the category
- * from the transfer, so both follow at once. An internal transfer has two
- * customers or two own accounts behind it and always stays a transfer.
- */
 export async function changeCategory(userId: string, entryId: string, category: Category) {
   await prisma.$transaction(async (tx) => {
     const entry = await tx.entry.findFirst({

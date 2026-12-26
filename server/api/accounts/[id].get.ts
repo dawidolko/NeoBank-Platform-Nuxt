@@ -1,4 +1,5 @@
-// One account with its cards and recent entries.
+/* One account with its cards and recent entries.
+   account: Scoped by userId — an id belonging to someone else reads as 404, not 403. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'
@@ -9,7 +10,6 @@ export default defineEventHandler(async (event) => {
   const user = requireUser(event)
   const id = requireUuidParam(getRouterParam(event, 'id'), 'Account')
 
-  // Scoped by userId — an id belonging to someone else reads as 404, not 403.
   const account = await prisma.account.findFirst({
     where: { id, userId: user.id },
     include: {

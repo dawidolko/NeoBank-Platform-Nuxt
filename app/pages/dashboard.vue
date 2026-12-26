@@ -1,4 +1,5 @@
-<!-- Overview: what I have, what moved lately, and the blocks the customer chose, in their own order. -->
+<!-- Overview: what I have, what moved lately, and the blocks the customer chose, in their own order.
+     untouched: A new customer has nothing to draw yet, only a first step to take. -->
 <script setup lang="ts">
 import type { EntryLike } from '~/components/EntryRow.vue'
 import type { BankAccount } from '~/composables/useAccounts'
@@ -41,7 +42,6 @@ const currency = computed(() => summary.value?.primaryCurrency ?? 'PLN')
 const others = computed(() => Object.entries(summary.value?.balancesByCurrency ?? {}).filter(([code]) => code !== currency.value))
 const flow = computed(() => summary.value?.flowByCurrency[currency.value])
 const trend = computed(() => (summary.value?.balanceTrend ?? []).map((point) => ({ label: date(point.date), value: toMajorUnits(point.balanceCents), text: money(point.balanceCents, currency.value) })))
-/** A new customer has nothing to draw yet, only a first step to take. */
 const untouched = computed(() => Boolean(accounts.value.length) && !data.value?.recentEntries.length)
 const change = computed(() => {
   const points = summary.value?.balanceTrend ?? []

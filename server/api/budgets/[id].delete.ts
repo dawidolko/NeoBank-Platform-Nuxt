@@ -1,4 +1,4 @@
-// Remove a budget.
+/* Remove a budget. */
 import { requireUser } from '../../utils/auth'
 import { requireUuidParam } from '../../utils/validation'
 import { withDomainErrors } from '../../utils/http'

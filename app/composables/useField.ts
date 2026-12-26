@@ -1,4 +1,4 @@
-// Lets a control find the label, hint and error of the UiField around it.
+/* Lets a control find the label, hint and error of the UiField around it. */
 import type { ComputedRef, InjectionKey } from 'vue'
 
 interface FieldContext {

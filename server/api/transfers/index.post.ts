@@ -1,4 +1,5 @@
-// Sends a transfer.
+/* Sends a transfer.
+   account: Amount is parsed in the source account's currency, so scale is correct. */
 import { requireUser } from '../../utils/auth'
 import { parseOrThrow, transferSchema } from '../../utils/validation'
 import { parseAmountToCents } from '../../utils/money'
@@ -14,7 +15,6 @@ export default defineEventHandler(async (event) => {
 
   const input = parseOrThrow(transferSchema, await readBody(event))
 
-  // Amount is parsed in the source account's currency, so scale is correct.
   const account = await prisma.account.findFirst({
     where: { id: input.sourceAccountId, userId: user.id },
     select: { currency: true },

@@ -1,4 +1,4 @@
-// Add or change an automatic rule of a goal.
+/* Add or change an automatic rule of a goal. */
 import { requireUser } from '../../utils/auth'
 import { parseOrThrow, requireUuidParam, ruleSchema } from '../../utils/validation'
 import { withDomainErrors } from '../../utils/http'

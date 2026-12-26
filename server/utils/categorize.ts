@@ -1,14 +1,10 @@
-// Assigns a spending category to a transfer from keyword rules.
+/* Assigns a spending category to a transfer from keyword rules.
+   RULES: Assigns a spending category from the transfer title. Deliberately keyword-based rather than ML: the
+   rules are auditable, run inside the write transaction with no network call, and a customer can see exactly
+   why something landed where it did. Unknown merchants fall to OTHER rather than being guessed at.
+   Money arriving from outside is income unless a rule says otherwise. */
 import type { Category, TransferType } from '@prisma/client'
 
-/**
- * Assigns a spending category from the transfer title.
- *
- * Deliberately keyword-based rather than ML: the rules are auditable, run
- * inside the write transaction with no network call, and a customer can see
- * exactly why something landed where it did. Unknown merchants fall to OTHER
- * rather than being guessed at.
- */
 const RULES: Array<{ category: Category; patterns: RegExp }> = [
   {
     category: 'GROCERIES',
@@ -36,7 +32,6 @@ const RULES: Array<{ category: Category; patterns: RegExp }> = [
 ]
 
 export function categorize(title: string, type: TransferType): Category {
-  // Money arriving from outside is income unless a rule says otherwise.
   if (type === 'DEPOSIT') {
     const matched = RULES.find((rule) => rule.patterns.test(title))
 

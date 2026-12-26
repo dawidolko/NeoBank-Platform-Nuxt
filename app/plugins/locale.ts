@@ -1,4 +1,4 @@
-// Picks the language of the first render and loads its messages before anything is drawn.
+/* Picks the language of the first render and loads its messages before anything is drawn. */
 import { matchSitePage, pickLocale } from '~~/shared/site'
 
 export default defineNuxtPlugin(async () => {

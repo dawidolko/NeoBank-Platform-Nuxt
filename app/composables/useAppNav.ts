@@ -1,4 +1,4 @@
-// The menu of the signed-in app, shared by the sidebar, the phone menu and the search.
+/* The menu of the signed-in app, shared by the sidebar, the phone menu and the search. */
 import type { IconName } from '~/utils/icons'
 
 export interface NavLink { to: string; label: string; icon: IconName }

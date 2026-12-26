@@ -1,4 +1,4 @@
-// Head tags and structured data for the pages search engines may index.
+/* Head tags and structured data for the pages search engines may index. */
 import { LOCALES, SITE_PAGES, SITE_URL, type SitePageKey } from '~~/shared/site'
 
 interface SeoText { title: string; description: string; h1: string; faq?: ReadonlyArray<{ q: string; a: string }> }

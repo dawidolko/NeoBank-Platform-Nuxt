@@ -1,4 +1,4 @@
-// Ask for money, or split a bill.
+/* Ask for money, or split a bill. */
 import { requireUser } from '../../utils/auth'
 import { prisma } from '../../utils/prisma'
 import { enforceRateLimit } from '../../utils/rateLimit'

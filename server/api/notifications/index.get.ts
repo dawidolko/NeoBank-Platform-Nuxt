@@ -1,4 +1,4 @@
-// Lists notifications and the unread count.
+/* Lists notifications and the unread count. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 

@@ -1,4 +1,5 @@
-// Every page of the public site in both languages: routes, sitemap, hreflang and menus all read this list.
+/* Every page of the public site in both languages: routes, sitemap, hreflang and menus all read this list.
+   updated: Day the text last changed; goes to the sitemap. Leave out to keep the page out of search. */
 export const LOCALES = ['en', 'pl'] as const
 export type Locale = (typeof LOCALES)[number]
 
@@ -7,7 +8,6 @@ export const SITE_URL = 'https://neobank.dawidolko.pl'
 interface SitePage {
   en: string
   pl: string
-  /** Day the text last changed; goes to the sitemap. Leave out to keep the page out of search. */
   updated?: string
 }
 
@@ -34,7 +34,6 @@ export type SitePageKey = keyof typeof SITE_PAGES
 
 const trim = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path)
 
-/** The site page behind a path, or null for a page of the signed-in app. */
 export function matchSitePage(path: string): { key: SitePageKey; locale: Locale } | null {
   const wanted = trim(path)
 
@@ -47,7 +46,6 @@ export function matchSitePage(path: string): { key: SitePageKey; locale: Locale 
   return null
 }
 
-/** First supported language of an Accept-Language header. */
 export function pickLocale(header: string | undefined): Locale {
   for (const part of (header ?? '').toLowerCase().split(',')) {
     const code = part.trim().slice(0, 2)

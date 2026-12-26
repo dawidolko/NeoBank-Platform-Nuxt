@@ -1,4 +1,5 @@
-// Savings goals: each goal is its own savings account plus optional automatic rules.
+/* Savings goals: each goal is its own savings account plus optional automatic rules.
+   deleteGoal: The target and its rules go. The account stays when it holds money and closes when it is empty. */
 import type { Currency } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { generateIban } from '../utils/iban'
@@ -37,7 +38,6 @@ export async function createGoal(userId: string, input: { name: string; targetCe
   })
 }
 
-/** The target and its rules go. The account stays when it holds money and closes when it is empty. */
 export async function deleteGoal(userId: string, goalId: string) {
   await prisma.$transaction(async (tx) => {
     const goal = await tx.savingsGoal.findFirst({ where: { id: goalId, userId }, select: { accountId: true } })

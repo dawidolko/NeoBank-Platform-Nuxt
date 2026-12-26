@@ -3,6 +3,10 @@
  *
  * Every amount in the system is a BigInt count of minor units (grosze, cents).
  * Floats never touch a balance — they only appear at the presentation edge.
+ * parseAmountToCents: Parse a human-entered amount ("1234.56", "1 234,56") into minor units. Throws on
+ * anything that isn't a clean, non-negative, correctly-scaled number.
+ * hasSufficientFunds: Would this debit push the account past its overdraft limit? Balance and overdraft are
+ * both minor units; overdraft is a positive allowance.
  */
 
 export const CURRENCY_MINOR_UNITS = {
@@ -21,10 +25,6 @@ export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
   GBP: '£',
 }
 
-/**
- * Parse a human-entered amount ("1234.56", "1 234,56") into minor units.
- * Throws on anything that isn't a clean, non-negative, correctly-scaled number.
- */
 export function parseAmountToCents(input: string | number, currency: CurrencyCode = 'PLN'): bigint {
   const scale = CURRENCY_MINOR_UNITS[currency]
   const raw = String(input).trim().replace(/\s/g, '').replace(',', '.')
@@ -46,7 +46,6 @@ export function parseAmountToCents(input: string | number, currency: CurrencyCod
   return cents
 }
 
-/** Render minor units as a plain decimal string ("123456" -> "1234.56"). */
 export function centsToDecimalString(cents: bigint, currency: CurrencyCode = 'PLN'): string {
   const scale = CURRENCY_MINOR_UNITS[currency]
   const negative = cents < 0n
@@ -58,10 +57,6 @@ export function centsToDecimalString(cents: bigint, currency: CurrencyCode = 'PL
   return `${negative ? '-' : ''}${whole}.${fraction}`
 }
 
-/**
- * Would this debit push the account past its overdraft limit?
- * Balance and overdraft are both minor units; overdraft is a positive allowance.
- */
 export function hasSufficientFunds(
   balanceCents: bigint,
   overdraftCents: bigint,

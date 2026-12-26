@@ -1,4 +1,4 @@
-// Pay, decline or cancel a request.
+/* Pay, decline or cancel a request. */
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
 import { parseOrThrow, requestActionSchema, requireUuidParam } from '../../utils/validation'

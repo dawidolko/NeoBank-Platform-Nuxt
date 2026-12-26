@@ -22,7 +22,6 @@ watch(entryId, (id) => {
   load()
 })
 
-/** The lists behind the panel show the category too. */
 const changed = () => Promise.all([load(), refreshNuxtData()])
 
 const again = computed(() => {

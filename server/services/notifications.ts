@@ -1,4 +1,10 @@
-// Creates customer notifications and the low balance alert.
+/* Creates customer notifications and the low balance alert.
+   notify: Append an in-app notification. Pass the transaction client when the notification describes
+   something being written in that transaction, so it commits or rolls back with it — a user must never be
+   told about a transfer that was subsequently rolled back.
+   checkLowBalance: Raise a low-balance alert if the account just crossed its threshold. Only fires on the
+   crossing, not on every subsequent transaction below it — otherwise a customer running a low balance would
+   be notified all day. */
 import type { NotificationKind, Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 
@@ -12,13 +18,6 @@ export interface NotificationInput {
   link?: string
 }
 
-/**
- * Append an in-app notification.
- *
- * Pass the transaction client when the notification describes something being
- * written in that transaction, so it commits or rolls back with it — a user
- * must never be told about a transfer that was subsequently rolled back.
- */
 export async function notify(client: Client, input: NotificationInput): Promise<void> {
   await client.notification.create({
     data: {
@@ -31,17 +30,10 @@ export async function notify(client: Client, input: NotificationInput): Promise<
   })
 }
 
-/** Fire-and-forget variant for side effects outside a transaction. */
 export function notifySafe(input: NotificationInput): void {
   void notify(prisma, input).catch(() => undefined)
 }
 
-/**
- * Raise a low-balance alert if the account just crossed its threshold.
- *
- * Only fires on the crossing, not on every subsequent transaction below it —
- * otherwise a customer running a low balance would be notified all day.
- */
 export async function checkLowBalance(
   client: Client,
   params: { accountId: string; userId: string; accountName: string; before: bigint; after: bigint },

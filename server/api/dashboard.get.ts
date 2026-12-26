@@ -1,4 +1,10 @@
-// Balances, money flow and recent activity for the dashboard.
+/* Balances, money flow and recent activity for the dashboard.
+   Everything the customer dashboard needs, in one round trip.
+   balancesByCurrency: Totals are grouped by currency — summing across currencies would be wrong.
+   flowRows: Grouped by account (not just direction) so each entry can be attributed to its own currency.
+   Adding EUR cents onto a PLN total would silently produce a figure that is not money in any currency.
+   days: Walk backwards from today's balance to the opening position, then forwards again to produce one
+   closing figure per day of the bank's calendar. */
 import { prisma } from '../utils/prisma'
 import { requireUser } from '../utils/auth'
 import { PARTY, showParties } from '../utils/party'
@@ -8,10 +14,8 @@ import { normalizeLayout } from '../../shared/overview'
 
 const RECENT_ENTRY_LIMIT = 7
 const FLOW_WINDOW_DAYS = 30
-/** Points on the balance sparkline. */
 const TREND_DAYS = 30
 
-/** Everything the customer dashboard needs, in one round trip. */
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
 
@@ -47,7 +51,6 @@ export default defineEventHandler(async (event) => {
       })
     : []
 
-  // Totals are grouped by currency — summing across currencies would be wrong.
   const balancesByCurrency = openAccounts.reduce<Record<string, bigint>>((acc, account) => {
     acc[account.currency] = (acc[account.currency] ?? 0n) + account.balanceCents
     return acc
@@ -56,9 +59,6 @@ export default defineEventHandler(async (event) => {
   const since = new Date()
   since.setDate(since.getDate() - FLOW_WINDOW_DAYS)
 
-  // Grouped by account (not just direction) so each entry can be attributed to
-  // its own currency. Adding EUR cents onto a PLN total would silently produce
-  // a figure that is not money in any currency.
   const flowRows = accountIds.length
     ? await prisma.entry.groupBy({
         by: ['accountId', 'direction'],
@@ -83,13 +83,10 @@ export default defineEventHandler(async (event) => {
     if (row.direction === 'CREDIT') {
       bucket.inflowCents += amount
     } else {
-      // Debits are stored negative; report the magnitude.
       bucket.outflowCents += amount < 0n ? -amount : amount
     }
   }
 
-  // Walk backwards from today's balance to the opening position, then forwards
-  // again to produce one closing figure per day of the bank's calendar.
   const days = Array.from({ length: TREND_DAYS + 1 }, (_, index) =>
     bankDay(new Date(Date.now() - (TREND_DAYS - index) * 86_400_000)),
   )

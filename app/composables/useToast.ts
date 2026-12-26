@@ -1,4 +1,4 @@
-// Shared toast queue for the outcome of a mutation.
+/* Shared toast queue for the outcome of a mutation. */
 export type ToastTone = 'success' | 'error' | 'info'
 
 export interface Toast {

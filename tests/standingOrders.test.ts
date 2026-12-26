@@ -1,4 +1,6 @@
-// Tests for schedule arithmetic.
+/* Tests for schedule arithmetic.
+   Naive month arithmetic turns 31 Jan into 3 Mar; a rent payment must not skip February entirely.
+   due: Chaining from the *due* date keeps the 10th on the 10th forever. */
 import { describe, expect, it } from 'vitest'
 import { nextDueDate } from '../server/services/standingOrders'
 
@@ -15,8 +17,6 @@ describe('nextDueDate', () => {
   })
 
   it('clamps to the last day of a shorter month instead of overflowing', () => {
-    // Naive month arithmetic turns 31 Jan into 3 Mar; a rent payment must not
-    // skip February entirely.
     expect(day(nextDueDate(at('2026-01-31'), 'MONTHLY'))).toBe('2026-02-28')
     expect(day(nextDueDate(at('2026-03-31'), 'MONTHLY'))).toBe('2026-04-30')
   })
@@ -31,7 +31,6 @@ describe('nextDueDate', () => {
   })
 
   it('anchors to the due date, so a late run does not drift later', () => {
-    // Chaining from the *due* date keeps the 10th on the 10th forever.
     let due = at('2026-01-10')
 
     for (let i = 0; i < 12; i += 1) due = nextDueDate(due, 'MONTHLY')

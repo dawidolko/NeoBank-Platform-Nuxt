@@ -1,4 +1,4 @@
-// Service worker. Each build gets its own cache name, which is how the page learns about a new version.
+/* Service worker. Each build gets its own cache name, which is how the page learns about a new version. */
 export const serviceWorker = (build: string) => `// NeoBank service worker, build ${build}
 const CACHE = 'neobank-${build}'
 const OFFLINE = '/offline.html'

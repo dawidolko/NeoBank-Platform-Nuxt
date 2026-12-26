@@ -16,7 +16,6 @@ const left = (budget: Budget) => {
 
   return cents < 0n ? t('budgets.over', { amount: money(-cents, budget.currency) }) : t('budgets.left', { amount: money(cents, budget.currency) })
 }
-/** Share of the month that has passed: spending ahead of this line runs out early. */
 const [year, monthNumber, day] = dayKey(new Date()).split('-').map(Number) as [number, number, number]
 const passed = Math.round((day / new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()) * 100)
 

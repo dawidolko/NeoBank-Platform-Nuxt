@@ -1,4 +1,4 @@
-// Issue a virtual card.
+/* Issue a virtual card. */
 import { requireUser } from '../../utils/auth'
 import { enforceRateLimit } from '../../utils/rateLimit'
 import { parseOrThrow, virtualCardSchema } from '../../utils/validation'

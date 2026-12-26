@@ -1,4 +1,4 @@
-// Renames an account.
+/* Renames an account. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 import { accountRenameSchema, parseOrThrow } from '../../utils/validation'

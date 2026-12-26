@@ -1,4 +1,6 @@
-<!-- The entries a transfer really wrote, with the sum that has to be zero. -->
+<!-- The entries a transfer really wrote, with the sum that has to be zero.
+     paired: Money that crosses the edge of the bank has one entry here; the other one is in somebody else's
+     books. -->
 <script setup lang="ts">
 interface Line { id: string; account: string; yours: boolean; amountCents: string; balanceAfterCents: string | null }
 interface Booked { id: string; reference: string; title: string; currency: string; sumCents: string; lines: Line[] }
@@ -8,7 +10,6 @@ const { t, ts } = useI18n()
 const { signedMoney, money } = useFormat()
 const { data, error, status } = await useFetch<{ transfers: Booked[] }>(() => `/api/ledger/transfer/${props.transferId}` as string, { headers: useApiHeaders(), lazy: true })
 const transfers = computed(() => data.value?.transfers ?? [])
-/** Money that crosses the edge of the bank has one entry here; the other one is in somebody else's books. */
 const paired = computed(() => transfers.value.some((item) => item.lines.length > 1))
 </script>
 

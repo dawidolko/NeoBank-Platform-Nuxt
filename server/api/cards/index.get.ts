@@ -1,4 +1,4 @@
-// The caller's cards with today's spending.
+/* The caller's cards with today's spending. */
 import { requireUser } from '../../utils/auth'
 import { serializeBigInt } from '../../utils/serialize'
 import { listCards } from '../../services/cards'

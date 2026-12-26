@@ -1,7 +1,9 @@
-// Reads a Polish account number (NRB): check digits, the bank behind it and the branch code's own check digit.
+/* Reads a Polish account number (NRB): check digits, the bank behind it and the branch code's own check digit.
+   POLISH_BANKS: The first four digits of the bank's code. Only banks that are certain are listed; the full
+   register is kept by NBP.
+   toIban: Polish customers write their number without the country code; the bank stores the IBAN. */
 import { ibanNumericForm, mod97 } from './ibanRegistry'
 
-/** The first four digits of the bank's code. Only banks that are certain are listed; the full register is kept by NBP. */
 export const POLISH_BANKS: Record<string, string> = {
   '1010': 'Narodowy Bank Polski',
   '1020': 'PKO Bank Polski',
@@ -26,7 +28,6 @@ const SORT_CODE_WEIGHTS = [3, 9, 7, 1, 3, 9, 7]
 
 export interface AccountReport {
   digits: string
-  /** "61 1090 1014 0000 0712 1981 2874" */
   grouped: string
   checkDigits: string
   sortCode: string
@@ -65,7 +66,6 @@ export function inspectPolishAccount(input: string): AccountReport {
   }
 }
 
-/** Polish customers write their number without the country code; the bank stores the IBAN. */
 export function toIban(input: string): string {
   const clean = input.replace(/[\s-]/g, '').toUpperCase()
 

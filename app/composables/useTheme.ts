@@ -1,15 +1,12 @@
-// Stores and applies the chosen colour theme.
+/* Stores and applies the chosen colour theme.
+   useTheme: Manual light/dark override on top of the OS preference. The stylesheet already keys off
+   `[data-theme]`; this writes that attribute and remembers the choice. A tiny inline script in nuxt.config
+   applies it before first paint so there is no flash of the wrong theme.
+   deviceDark: What is on the screen now; the server cannot know the device setting and assumes light. */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
 const STORAGE_KEY = 'neobank-theme'
 
-/**
- * Manual light/dark override on top of the OS preference.
- *
- * The stylesheet already keys off `[data-theme]`; this writes that attribute
- * and remembers the choice. A tiny inline script in nuxt.config applies it
- * before first paint so there is no flash of the wrong theme.
- */
 export function useTheme() {
   const preference = useState<ThemePreference>('theme', () => 'system')
 
@@ -32,7 +29,6 @@ export function useTheme() {
     apply(value)
   }
 
-  /** What is on the screen now; the server cannot know the device setting and assumes light. */
   const deviceDark = useState('theme:device', () => false)
   const dark = computed(() => (preference.value === 'system' ? deviceDark.value : preference.value === 'dark'))
 

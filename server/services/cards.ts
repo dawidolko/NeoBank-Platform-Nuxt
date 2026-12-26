@@ -1,4 +1,5 @@
-// Card controls, virtual cards and simulated card payments that obey those controls.
+/* Card controls, virtual cards and simulated card payments that obey those controls.
+   MERCHANT_IBAN: An account outside NeoBank that stands in for every demo shop. */
 import { randomInt } from 'node:crypto'
 import type { CardDesign } from '../../shared/cardDesigns'
 import { todayStart } from '../utils/bankDay'
@@ -8,7 +9,6 @@ import { executeTransfer, TransferError } from './transfers'
 
 const MAX_VIRTUAL_CARDS = 5
 
-/** An account outside NeoBank that stands in for every demo shop. */
 export const MERCHANT_IBAN = 'DE89370400440532013000'
 
 export async function listCards(userId: string) {

@@ -1,4 +1,4 @@
-// Polskie teksty interfejsu. Liczba mnoga: 'jeden|kilka|wiele'. Klucze takie same jak w en.ts.
+/* Polskie teksty interfejsu. Liczba mnoga: 'jeden|kilka|wiele'. Klucze takie same jak w en.ts. */
 import type { MessageKey } from './en'
 
 const pl: Record<MessageKey, string> = {

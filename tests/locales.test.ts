@@ -1,4 +1,5 @@
-// The two language files hold the same keys, the code asks only for keys that exist, and server messages have a Polish text.
+/* The two language files hold the same keys, the code asks only for keys that exist, and server messages have a
+   Polish text. */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'

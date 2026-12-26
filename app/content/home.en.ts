@@ -1,4 +1,4 @@
-// Home page, English.
+/* Home page, English. */
 export default {
   title: 'Banking app demo you can really use | NeoBank',
   description: 'Try a banking app demo with one click: send transfers, manage cards, split bills and see both sides of every payment. Pretend money, open source.',

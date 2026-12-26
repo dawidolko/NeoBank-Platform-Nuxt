@@ -1,5 +1,5 @@
-// One-click entry to the shared demo accounts; the server picks the account, no password is kept here.
-// It opens on the first screen, or on the one that was asked for.
+/* One-click entry to the shared demo accounts; the server picks the account, no password is kept here. It opens
+   on the first screen, or on the one that was asked for. */
 const DEMO_ROLES = {
   customer: { role: 'CUSTOMER', target: '/dashboard' },
   admin: { role: 'ADMIN', target: '/admin' },

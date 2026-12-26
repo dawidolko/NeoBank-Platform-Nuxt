@@ -4,6 +4,30 @@
  * Idempotent: every write is an upsert keyed on a natural identifier, and the
  * transaction history is only generated when an account has no entries yet.
  * Safe to run on every container boot.
+ * createRandom: Seeded PRNG (mulberry32). Demo data must be identical on every machine, so Math.random() is
+ * deliberately avoided.
+ * ibanFor: Deterministic IBAN from a stable key, so re-seeding reuses the same rows.
+ * bookTransfer: Book one historical transfer with balanced entries, keeping the running balance in `balances`
+ * so `balanceAfterCents` is accurate on every row.
+ * The mirror leg only exists when both sides are NeoBank accounts.
+ * demoAdminEmail: The administrator everybody may enter from the public page. It is marked as shared, so the
+ * server keeps it read-only.
+ * admin: The demo password is refreshed on update too, not only on account creation. Otherwise changing
+ * SEED_*_PASSWORD would have no effect on an existing account - and demo accounts are the ones that must
+ * match the credentials hinted on the login screen.
+ * A real administrator is a different address with its own secret password; never one with the published
+ * password.
+ * existingOrders: --- Standing orders Upserted on a natural key (owner + reference) so a re-run does not
+ * duplicate.
+ * --- Goals, budgets and a payment request No money moves here, so these are safe to add to a database with
+ * history.
+ * alreadyBooked: --- Transaction history Only generated once; a re-run leaves existing history untouched.
+ * planned: Every event is collected first and booked in date order below. Writing them as they are generated
+ * would stamp `balanceAfterCents` in category order rather than chronological order, so statements would show
+ * a running balance that never matches the dates beside it.
+ * dayIn: Days still in the future for the current month are folded back into the days that have already
+ * happened. Clamping them to `now` instead would stack a dozen events on one timestamp, so the statement
+ * would show a whole month of activity all labelled "Today".
  */
 import { PrismaClient, type Account, type Currency, type Prisma } from '@prisma/client'
 import argon2 from 'argon2'
@@ -18,12 +42,6 @@ const ARGON_OPTIONS = {
   parallelism: 1,
 } as const
 
-// --- Deterministic helpers --------------------------------------------------
-
-/**
- * Seeded PRNG (mulberry32). Demo data must be identical on every machine, so
- * Math.random() is deliberately avoided.
- */
 function createRandom(seed: number) {
   let state = seed
 
@@ -46,8 +64,6 @@ function randomInt(min: number, max: number): number {
   return Math.floor(random() * (max - min + 1)) + min
 }
 
-// --- IBAN (mirrors server/utils/iban.ts; seed runs outside Nitro) -----------
-
 const SORT_CODE = '10203040'
 
 function mod97(numeric: string): number {
@@ -66,7 +82,6 @@ function buildIban(accountNumber: string): string {
   return `PL${checkDigits}${bban}`
 }
 
-/** Deterministic IBAN from a stable key, so re-seeding reuses the same rows. */
 function ibanFor(key: string): string {
   let hash = 2166136261
   for (const char of key) {
@@ -75,8 +90,6 @@ function ibanFor(key: string): string {
   }
   return buildIban(String(hash >>> 0).padStart(16, '0').slice(-16))
 }
-
-// --- Demo catalogue ---------------------------------------------------------
 
 const SPEND_MERCHANTS = [
   ['Biedronka', 1_800, 16_500], ['Żabka', 600, 4_200], ['Lidl', 2_400, 19_800], ['Allegro', 2_900, 24_900],
@@ -109,8 +122,6 @@ function nextReference(): string {
   return `NB-${referenceCounter.toString(16).toUpperCase().padStart(8, '0')}`
 }
 
-// --- Ledger writer ----------------------------------------------------------
-
 interface LedgerOptions {
   account: Account
   counterAccount?: Account
@@ -123,10 +134,6 @@ interface LedgerOptions {
   externalIban?: string
 }
 
-/**
- * Book one historical transfer with balanced entries, keeping the running
- * balance in `balances` so `balanceAfterCents` is accurate on every row.
- */
 async function bookTransfer(
   tx: Prisma.TransactionClient,
   balances: Map<string, bigint>,
@@ -168,7 +175,6 @@ async function bookTransfer(
     },
   })
 
-  // The mirror leg only exists when both sides are NeoBank accounts.
   if (counterAccount) {
     const counterCurrent = balances.get(counterAccount.id) ?? 0n
     const counterAfter = isCredit ? counterCurrent - amountCents : counterCurrent + amountCents
@@ -187,12 +193,9 @@ async function bookTransfer(
   }
 }
 
-// --- Seed -------------------------------------------------------------------
-
 async function main() {
   console.log('🌱 Seeding NeoBank...')
 
-  // The administrator everybody may enter from the public page. It is marked as shared, so the server keeps it read-only.
   const demoAdminEmail = 'admin@neobank.dev'
   const demoAdminPassword = 'Admin12345!'
   const adminEmail = process.env.SEED_ADMIN_EMAIL || demoAdminEmail
@@ -205,13 +208,6 @@ async function main() {
     argon2.hash(customerPassword, ARGON_OPTIONS),
   ])
 
-  // --- Users ---------------------------------------------------------------
-  /*
-   * The demo password is refreshed on update too, not only on account creation.
-   * Otherwise changing SEED_*_PASSWORD would have no effect on an existing
-   * account - and demo accounts are the ones that must match the credentials
-   * hinted on the login screen.
-   */
   const admin = await prisma.user.upsert({
     where: { email: demoAdminEmail },
     update: { role: 'ADMIN', status: 'ACTIVE', passwordHash: adminHash, demo: true },
@@ -226,7 +222,6 @@ async function main() {
     },
   })
 
-  // A real administrator is a different address with its own secret password; never one with the published password.
   if (adminEmail !== demoAdminEmail) {
     if (adminPassword === demoAdminPassword) {
       console.warn('   SEED_ADMIN_EMAIL needs its own SEED_ADMIN_PASSWORD; no real administrator was created.')
@@ -274,7 +269,6 @@ async function main() {
 
   console.log(`   users: ${2 + secondaryCustomers.length}`)
 
-  // --- Accounts ------------------------------------------------------------
   const accountBlueprints: Array<{
     key: string
     userId: string
@@ -319,7 +313,6 @@ async function main() {
 
   console.log(`   accounts: ${accounts.size}`)
 
-  // --- Cards ---------------------------------------------------------------
   const mainAccount = accounts.get(`${customer.email}:main`)!
   const savingsAccount = accounts.get(`${customer.email}:savings`)!
   const eurAccount = accounts.get(`${customer.email}:eur`)!
@@ -336,7 +329,6 @@ async function main() {
     })
   }
 
-  // --- Beneficiaries -------------------------------------------------------
   for (const beneficiary of EXTERNAL_BANKS) {
     await prisma.beneficiary.upsert({
       where: { userId_iban: { userId: customer.id, iban: beneficiary.iban } },
@@ -350,8 +342,6 @@ async function main() {
     })
   }
 
-  // --- Standing orders -----------------------------------------------------
-  // Upserted on a natural key (owner + reference) so a re-run does not duplicate.
   const existingOrders = await prisma.standingOrder.count({ where: { userId: customer.id } })
 
   if (existingOrders === 0) {
@@ -386,7 +376,6 @@ async function main() {
     })
   }
 
-  // --- Low balance alert ---------------------------------------------------
   await prisma.account.update({
     where: { id: mainAccount.id },
     data: { lowBalanceCents: 500_000n },
@@ -415,8 +404,6 @@ async function main() {
     })
   }
 
-  // --- Goals, budgets and a payment request ---------------------------------
-  // No money moves here, so these are safe to add to a database with history.
   if ((await prisma.savingsGoal.count({ where: { userId: customer.id } })) === 0) {
     await prisma.savingsGoal.create({
       data: {
@@ -460,8 +447,6 @@ async function main() {
     })
   }
 
-  // --- Transaction history -------------------------------------------------
-  // Only generated once; a re-run leaves existing history untouched.
   const alreadyBooked = await prisma.entry.count({ where: { accountId: mainAccount.id } })
 
   if (alreadyBooked > 0) {
@@ -475,10 +460,6 @@ async function main() {
     .map((person) => accounts.get(`${person.email}:main`))
     .filter((account): account is Account => Boolean(account) && account!.currency === 'PLN')
 
-  // Every event is collected first and booked in date order below. Writing them
-  // as they are generated would stamp `balanceAfterCents` in category order
-  // rather than chronological order, so statements would show a running balance
-  // that never matches the dates beside it.
   const planned: LedgerOptions[] = []
   const now = new Date()
   const start = new Date(now)
@@ -487,7 +468,7 @@ async function main() {
   planned.push(
     {
       account: mainAccount,
-      amountCents: 1_250_000n, // 12 500.00 PLN
+      amountCents: 1_250_000n,
       title: 'Opening balance',
       type: 'DEPOSIT',
       direction: 'CREDIT',
@@ -495,7 +476,7 @@ async function main() {
     },
     {
       account: eurAccount,
-      amountCents: 320_000n, // 3 200.00 EUR
+      amountCents: 320_000n,
       title: 'Opening balance',
       type: 'DEPOSIT',
       direction: 'CREDIT',
@@ -519,10 +500,6 @@ async function main() {
     monthStart.setMonth(monthStart.getMonth() - monthsAgo)
     monthStart.setDate(1)
 
-    // Days still in the future for the current month are folded back into the
-    // days that have already happened. Clamping them to `now` instead would
-    // stack a dozen events on one timestamp, so the statement would show a
-    // whole month of activity all labelled "Today".
     const dayIn = (day: number, hour = 10) => {
       const daysAvailable = monthsAgo === 0 ? now.getDate() : 28
       const date = new Date(monthStart)
@@ -636,7 +613,6 @@ async function main() {
         await bookTransfer(tx, balances, event)
       }
 
-      // Persist the final running balances.
       for (const [accountId, balanceCents] of balances) {
         await tx.account.update({ where: { id: accountId }, data: { balanceCents } })
       }

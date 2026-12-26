@@ -1,15 +1,15 @@
-// Turns a failed API call into a message and per-field errors.
+/* Turns a failed API call into a message and per-field errors.
+   extractApiError: Normalizes a `$fetch` rejection into the field-error map the forms render. The server
+   always answers validation failures with `data.errors`, but network faults and unexpected 500s have no such
+   body — those collapse to `fallback`.
+   useFormErrors: Form state shared by every page that submits to the API: pending flag, per-field errors and
+   a single reset path. */
 export interface ApiErrorShape {
   errors: Record<string, string>
   message: string
   statusCode?: number
 }
 
-/**
- * Normalizes a `$fetch` rejection into the field-error map the forms render.
- * The server always answers validation failures with `data.errors`, but network
- * faults and unexpected 500s have no such body — those collapse to `fallback`.
- */
 export function extractApiError(error: unknown, fallback = ''): ApiErrorShape {
   const typed = error as {
     statusCode?: number
@@ -23,10 +23,6 @@ export function extractApiError(error: unknown, fallback = ''): ApiErrorShape {
   return { errors, message, statusCode: typed?.statusCode }
 }
 
-/**
- * Form state shared by every page that submits to the API: pending flag,
- * per-field errors and a single reset path.
- */
 export function useFormErrors() {
   const { t, ts } = useI18n()
   const errors = ref<Record<string, string>>({})
@@ -60,7 +56,6 @@ export function useFormErrors() {
     }
   }
 
-  /** The message that belongs to the whole form, in the page's language. */
   const formError = computed(() => ts(errors.value.form))
 
   return { errors, submitting, formError, clear, capture, submit }

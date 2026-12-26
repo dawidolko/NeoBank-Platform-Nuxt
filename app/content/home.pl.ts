@@ -1,4 +1,4 @@
-// Strona główna, polski.
+/* Strona główna, polski. */
 export default {
   title: 'Demo aplikacji bankowej, w której wszystko działa | NeoBank',
   description: 'Demo aplikacji bankowej na jedno kliknięcie: przelewy, karty, budżety i podgląd obu stron każdej płatności. Pieniądze są udawane, kod otwarty.',

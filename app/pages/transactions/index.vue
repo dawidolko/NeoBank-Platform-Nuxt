@@ -1,4 +1,5 @@
-<!-- The whole history: grouped by day, narrowed with search and chips, details at the side. -->
+<!-- The whole history: grouped by day, narrowed with search and chips, details at the side.
+     chosen: Only what is set; the same object goes to the list, the address and the CSV file. -->
 <script setup lang="ts">
 import type { EntryLike } from '~/components/EntryRow.vue'
 import { originalOfDemoText } from '~~/shared/serverText'
@@ -22,7 +23,6 @@ watch(search, (value) => {
 })
 watch(filters, () => { page.value = 1 })
 
-/** Only what is set; the same object goes to the list, the address and the CSV file. */
 const chosen = computed(() => Object.fromEntries(Object.entries(filters).filter(([, value]) => value)))
 const wanted = computed(() => {
   const alt = locale.value === 'pl' && filters.search ? originalOfDemoText(filters.search) : undefined

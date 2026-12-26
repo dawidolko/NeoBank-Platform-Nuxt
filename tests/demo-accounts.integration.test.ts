@@ -1,6 +1,9 @@
 /**
  * What a stranger may do with the public demo accounts. The real middleware and
  * the real handlers run on a small h3 app, so a missing check shows up here.
+ * endpoints: Every endpoint of the app, read from the files as Nitro does.
+ * BALANCE: Balances after each side, all different, so a leaked one is recognised.
+ * Nitro gives handlers these without an import.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +18,6 @@ const suite = process.env.DATABASE_URL ? describe : describe.skip
 const prisma = new PrismaClient()
 const api = fileURLToPath(new URL('../server/api', import.meta.url))
 
-/** Every endpoint of the app, read from the files as Nitro does. */
 const endpoints = (readdirSync(api, { recursive: true }) as string[])
   .filter((file) => file.endsWith('.ts'))
   .map((file) => {
@@ -31,7 +33,6 @@ suite('shared demo accounts', () => {
   const accounts: Record<string, string> = {}
   const transfers: Record<string, string> = {}
   const entries: Record<string, string> = {}
-  /** Balances after each side, all different, so a leaked one is recognised. */
   const BALANCE: Record<string, bigint> = { guide: 710001n, anna: 720002n, visitor: 730003n, owner: 740004n }
   let handle: (request: Request) => Promise<Response>
 
@@ -60,7 +61,6 @@ suite('shared demo accounts', () => {
   }
 
   beforeAll(async () => {
-    // Nitro gives handlers these without an import.
     for (const [name, value] of Object.entries(h3)) vi.stubGlobal(name, value)
     vi.stubGlobal('useRuntimeConfig', () => ({ sessionTtlHours: 1 }))
 

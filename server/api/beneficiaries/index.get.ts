@@ -1,4 +1,4 @@
-// Lists saved recipients.
+/* Lists saved recipients. */
 import { prisma } from '../../utils/prisma'
 import { requireUser } from '../../utils/auth'
 

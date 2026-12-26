@@ -1,4 +1,4 @@
-// Przykład Nuxt i Prisma, polski.
+/* Przykład Nuxt i Prisma, polski. */
 import type { PageContent } from '~~/shared/pageContent'
 
 export default {

@@ -3,7 +3,6 @@
  * strings here, so the client always receives exact minor-unit values.
  */
 
-/** Recursively convert BigInt values to strings. */
 export function serializeBigInt<T>(value: T): T {
   if (typeof value === 'bigint') return value.toString() as unknown as T
   if (value instanceof Date) return value as T
