@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 2.1.2, 2026-12-26
+
+New pictures for shared links.
 
 - Every shared page has a new picture: the page itself above a band with the logo, the name and the address.
 
